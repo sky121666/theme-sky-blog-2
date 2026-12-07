@@ -2,7 +2,7 @@
 
 > 🖥️ 一款为 Halo CMS 打造的复古终端风格主题，支持全键盘操作。
 
-[1.3.1 更新说明](docs/release-1.3.1.md) · [兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-11-24)
+[1.4.0 更新说明](docs/release-1.4.0.md) · [兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-07)
 
 ## ✨ 主要功能
 
@@ -21,7 +21,7 @@
 
 ### 页面切换
 
-Halo 渲染完整 HTML。站内普通链接和终端命令通过 Swup 4 切换正文，终端输入框与命令历史跨页保留。首页文章标题支持局部换页，主题按当前文章标识上报阅读计数并按需加载评论。浏览器前进、后退会恢复对应条目的阅读位置，文章底部的 `[BACK]` 可返回原列表。同页目录和评论链接可重复定位。登录、下载、插件公共布局和需要加载页面专属脚本的文章使用浏览器整页导航。
+Halo 渲染完整 HTML。全站首页、归档、分类、标签、作者列表及文章页（`Post`）、独立页（`SinglePage`）的站内链接与终端命令统一通过 Swup 4 切换 `#main` 正文，不保留任何 Pjax 兼容层；终端外壳、输入框与命令历史跨页持续保留。局部进入文章或独立页时，主题按资源标识（`posts` / `singlepages`）上报 Halo 阅读计数并按需懒加载评论组件。浏览器前进、后退会恢复对应条目的阅读位置，阅读页底部的 `[BACK]` 可返回原列表并高亮刚阅读的条目。同页目录和评论链接可重复定位。登录、退出、下载、插件公共布局以及包含页面专属 `<head>` 可执行脚本的页面使用浏览器整页导航。
 
 ### ⌨️ 键盘导航与指令
 
@@ -150,7 +150,7 @@ pnpm build
 `PUT /apis/api.console.halo.run/v1alpha1/themes/theme-sky-blog-2/reload` 重新载入主题元数据。
 仅重启容器不会刷新已安装主题版本。
 若站点启用了 Halo 页面缓存，旧的页面 HTML 可能继续引用上一版资源；Reload 后还需清理页面缓存，
-再用下方的 `smoke:live` 验证首页与列表页的真实导航。
+再用 `pnpm check:runtime-version` 确认首页已加载最新资源版本。
 
 ### 发布前检查
 
@@ -160,12 +160,7 @@ pnpm build
 pnpm audit --audit-level moderate
 ```
 
-`pnpm test` 使用 Node 原生测试运行器快速执行完整回归，并通过源码清单防止可执行模块漏测；
-`pnpm test:coverage` 在此基础上额外启用覆盖率门禁，全局要求行覆盖不低于 95%、分支覆盖不低于 85%、函数覆盖
-不低于 95%，并要求 `alpine.ts`、
-`navigation.ts`、`runtime.ts` 三个关键运行时文件的行、分支、函数覆盖率分别不低于 95%。测试覆盖 BFCache
-解锁、导航竞态与失败回滚、终端命令/历史/补全、页面数据与虚拟路径、任务列表、文章工具、插件契约、模板语义和
-发布包规则。`pnpm check` 执行本地测试和静态检查。`pnpm build` 生成并校验 ZIP，同时输出 SHA-256。
+`pnpm test` 使用 Node 原生测试运行器快速执行完整回归；`pnpm test:coverage` 在此基础上启用原生覆盖率门禁（`src/**/*.ts` 全局要求行覆盖不低于 85%、分支覆盖不低于 75%、函数覆盖不低于 85%）。测试覆盖 Swup 4 局部导航与整页回退、BFCache 解锁、终端命令/历史/补全、页面数据与虚拟路径、任务列表、文章工具、插件契约、模板语义和发布包规则。`pnpm check` 执行本地测试、插件契约、格式、元数据更新守卫和 Lint。`pnpm build` 生成并校验 ZIP，同时输出 SHA-256。
 也可以用 `pnpm verify:package -- --strict-dist` 单独复验已构建的包。
 
 ### 发布到 GitHub 和 Halo 应用市场
@@ -184,25 +179,6 @@ pnpm check:runtime-version
 
 如输出 `Runtime asset version mismatch`，说明 Halo 首页仍在引用旧版本资源，需要执行主题 Reload；
 若其他页面仍引用旧版本，还要清理 Halo 页面缓存。不需要上传 ZIP。
-
-需要验证本地 Halo 实际返回的文件内容、浏览器无缓存加载、真实局部导航和 390px 布局时，运行只读 smoke：
-
-```bash
-HALO_BASE_URL=http://127.0.0.1:8090 pnpm smoke:live
-```
-
-该命令会使用临时 Chrome profile，通过 CDP 禁用浏览器缓存并绕过 Service Worker，对比线上 CSS/JS 与
-`templates/assets` 的 SHA-256，并检查基础无障碍语义、稳定布局和横向溢出。日志记录首页 HTML、CSS、JS 字节数，
-以及桌面首页的 DOM 节点数、资源数和浏览器报告的传输字节数。
-
-导航测试先用 CDP 暂停首页到分类页的响应，在当前浏览器页签临时添加并激活 `#main` 链接，然后放行响应。请求结束后继续观察 1 秒，检查首页锚点、内容和命令行对象均保留，且主框架 Document 请求为零。
-随后再次点击分类链接，要求目标返回一次 HTML Fetch/XHR、主框架 Document 请求为零、终端输入框保持同一对象。
-最后点击分类页的登录链接，要求一次主框架 Document 请求，并在新文档中找到可见的登录表单。该样本需要向匿名访客显示登录入口。
-脚本只读访问站点，不调用 Reload API，也不修改 Halo 设置。
-
-`CHROME_PATH` 优先级最高；未指定时会依次尝试系统 Chrome/Chromium 与本机
-Playwright/Puppeteer 缓存的 Chrome for Testing 或 headless shell，且只在浏览器启动失败时切换候选程序。插件
-表面只报告 `observed` 或 `skipped`，没有真页样本不会伪装为通过；仅 HTTP 校验也不能满足完整 smoke 验收。
 
 如果本机环境变量中已有 `HALO_PAT`、`FIVEEE_PAT` 或 `HALO_TOKEN`，可调用 Halo Console reload 接口并自动复查版本：
 
@@ -288,15 +264,15 @@ theme-sky-blog-2/
 - ✅ **公共页面布局**由 `templates/layout.html` 提供。支持 Halo `html(head, content)` 契约的插件页面可使用主题的终端配色、导航和页脚。
 - ✅ **超链接卡片**：适配块级 `regular / small / grid` 与行内卡片的终端暗色变量。
 - ⚠️ **搜索入口**：提供 `[SEARCH]` 按钮和 `search` 命令，调用官方搜索组件 `SearchWidget.open()`；搜索能力依赖站点安装并启用搜索插件。预览模式下，支持 Navigation API 的浏览器会为同源搜索结果保留 `preview-theme`；其他浏览器沿用插件原始跳转。
-- ⚠️ **评论入口**：文章页通过 Halo `<halo:comment>` 扩展点加载官方 `PluginCommentWidget`，由 `[COMMENTS]` 设置控制。首页局部进入文章时，主题按文章标识延迟挂载评论组件，离开时解除观察。直达、刷新和未识别的评论入口沿用整页初始化。
-- ✅ **首页文章导航**：兼容的文章在同一文档内打开，每次进入时上报一次 Halo 阅读计数。需要独立加载插件资源的文章使用整页导航。
+- ⚠️ **评论入口**：文章页与独立页通过 Halo `<halo:comment>` 扩展点加载官方 `PluginCommentWidget`，由 `[COMMENTS]` 设置控制。Swup 局部进入时，主题按 `Post` / `SinglePage` 资源标识延迟挂载 `<comment-widget>` 自定义元素，离开时解除观察；直达、刷新和未识别的评论实现沿用整页初始化与退出边界。
+- ✅ **全站 Swup 局部导航**：首页、归档、分类、标签、作者列表与兼容的文章、独立页在同一文档内切换，每次进入时上报一次 Halo 阅读计数。需要独立加载页面专属 `<head>` 脚本的页面自动切换为整页导航。
 - ✅ **评论 3.4–3.5 主题契约**：补齐主色按钮文字变量，支持评论/回复固定链接的 hash 通知与重复定位；编辑、私有回复、属地及通知等业务行为由插件提供。
-- ⚠️ **Shiki**：支持 `shiki-code` 与 `extraPathPatterns` 的 `window.pjax:complete` 生命周期；页面元数据精确同步，Head 可执行脚本、外链资源或插件生命周期节点发生变化时自动降级为整页导航。未标记的内联 `<style>` 不参与 Head 生命周期比较；带 `data-theme-navigation-style` 的主题声明式样式仍纳入契约。
+- ⚠️ **Shiki**：支持服务端输出的 `<shiki-code>` 自定义元素在 Swup 局部换页下原生升级高亮；不再派发旧版 `pjax:complete` 兼容事件（因此不模拟 `extraPathPatterns` 在同 `<head>` 脚本路由间的客户端二次高亮）。页面元数据精确同步，Head 可执行脚本、外链资源或插件生命周期节点发生变化时自动降级为整页导航。未标记的内联 `<style>` 不参与 Head 生命周期比较；带 `data-theme-navigation-style` 的主题声明式样式仍纳入契约。
 - ✅ **认证入口**支持 Halo Pro 原生 ALTCHA 验证码。Passkey 2.0.0 的直达页使用插件已有的登录入口，并显示插件返回的错误提示。
 - ⚠️ **已有局部适配**包括 Vote 正文组件配色和 Lottery 的“活动不存在”空态。
 - ❌ **组件适配**：目前**暂未适配**相册等第三方插件。
 
-本版真页验收见 [1.3.1 兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-11-24)。`pnpm verify:plugin-contracts` 使用 [2026-07 历史插件契约](docs/plugin-adaptation.md) 检查仓库的四项静态集成守卫。
+本版真页验收见 [1.4.0 兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-07)。`pnpm verify:plugin-contracts` 使用 [2026-07 历史插件契约](docs/plugin-adaptation.md) 检查仓库的四项静态集成守卫。
 
 ## 📝 开源协议
 
