@@ -4,8 +4,11 @@ allowBuilds:
 overrides:
   # GHSA-rj75-hqrm-r3gf: Typography pins the vulnerable parser exactly.
   "@tailwindcss/typography@0.5.20>postcss-selector-parser": 6.1.5
-  # GHSA-3g3m-2fjr-6pw4: keep the override within archiver-utils' glob consumer.
-  "archiver-utils@5.0.2>glob": 14.0.2
-  # GHSA-g3hv-75wg-m249: glob 14 supports minimatch 11; glob 10 does not.
-  # Only override the audited ESLint consumers, preserving unrelated old majors.
-  minimatch@10.2.6: 11.0.1
+  # GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g: keep within archiver-utils' glob consumer.
+  "archiver-utils@5.0.2>glob": 14.0.6
+  # GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75:
+  # glob 14 supports minimatch 11; glob 10 does not. Only override audited ESLint and glob 14 consumers.
+  minimatch@10.2.6: 11.0.10
+  "glob@14.0.6>minimatch": 11.0.10
+  # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f: patch ESLint's cross-spawn 7.x chain.
+  "cross-spawn@>=7.0.0 <7.1.1": 7.1.1
