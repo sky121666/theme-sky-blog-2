@@ -11,58 +11,69 @@ const HEADING_SELECTOR = "h1, h2, h3";
 type TocListener = (items: ArticleTocItem[]) => void;
 const tocCache = new WeakMap<Element, ReturnType<typeof createTocIndex>>();
 
-function getMainScrollContainer() {
-  return document.getElementById("main");
-}
+const slugify = (text: string, index: number) =>
+  `toc-${
+    text
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/^-+|-+$/g, "") || "section"
+  }-${index + 1}`;
 
-function getScrollBehavior(): ScrollBehavior {
-  return getPreferredScrollBehavior();
-}
+function indexHeadings(content: Element): ArticleTocItem[] {
+  const headings = Array.from(content.querySelectorAll<HTMLHeadingElement>(HEADING_SELECTOR));
+  if (headings.length === 0) return [];
 
-function slugifyHeading(text: string, index: number) {
-  const normalized = text
-    .trim()
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "");
+  const headingSet = new Set<Element>(headings);
+  const reserved = new Map<string, HTMLHeadingElement>();
+  for (const h of headings) {
+    if (h.id && !reserved.has(h.id)) reserved.set(h.id, h);
+  }
 
-  return `toc-${normalized || "section"}-${index + 1}`;
-}
+  const seen = new Set<string>();
+  const nextSuffix = new Map<string, number>();
+  let externalIds: Set<string> | null = null;
+  const isTaken = (id: string, self: HTMLHeadingElement) => {
+    if (seen.has(id)) return true;
+    const owner = reserved.get(id);
+    if (owner && owner !== self) return true;
+    if (!externalIds) {
+      externalIds = new Set();
+      for (const el of content.ownerDocument.querySelectorAll("[id]")) {
+        if (el.id && !headingSet.has(el)) externalIds.add(el.id);
+      }
+    }
+    return externalIds.has(id);
+  };
 
-function indexHeadings(content: Element) {
   const items: ArticleTocItem[] = [];
-  content.querySelectorAll<HTMLHeadingElement>(HEADING_SELECTOR).forEach((heading, index) => {
+  headings.forEach((heading, index) => {
     const text = heading.textContent?.trim() ?? "";
     if (!text) {
+      if (heading.id) seen.add(heading.id);
       return;
     }
-
-    if (!heading.id) {
-      const baseId = slugifyHeading(text, index);
-      let id = baseId;
-      for (let suffix = 2; content.ownerDocument.getElementById(id); suffix += 1) {
-        id = `${baseId}-${suffix}`;
-      }
+    if (!heading.id || isTaken(heading.id, heading)) {
+      const base = heading.id || slugify(text, index);
+      let id = base;
+      let suffix = nextSuffix.get(base) ?? 2;
+      while (isTaken(id, heading)) id = `${base}-${suffix++}`;
+      nextSuffix.set(base, suffix);
       heading.id = id;
     }
-
+    seen.add(heading.id);
     items.push({ id: heading.id, level: Number(heading.tagName.slice(1)), text });
   });
-
   return items;
 }
 
-function containsHeading(node: Node) {
-  return node instanceof Element && (node.matches(HEADING_SELECTOR) || node.querySelector(HEADING_SELECTOR) !== null);
-}
+const containsHeading = (node: Node) =>
+  node instanceof Element && (node.matches(HEADING_SELECTOR) || node.querySelector(HEADING_SELECTOR) !== null);
 
 function changesToc(content: Element, { type, target, addedNodes, removedNodes }: MutationRecord) {
-  if (type === "attributes") {
-    return target !== content && (target as Element).matches(HEADING_SELECTOR);
-  }
-
-  const element = target instanceof Element ? target : target.parentElement;
-  const heading = element?.closest(HEADING_SELECTOR);
+  if (type === "attributes") return target !== content && (target as Element).matches(HEADING_SELECTOR);
+  const el = target instanceof Element ? target : target.parentElement;
+  const heading = el?.closest(HEADING_SELECTOR);
   return (
     (heading && heading !== content && content.contains(heading)) ||
     Array.from(addedNodes).some(containsHeading) ||
@@ -73,43 +84,31 @@ function changesToc(content: Element, { type, target, addedNodes, removedNodes }
 function createTocIndex(content: Element) {
   const listeners = new Set<TocListener>();
   let items = indexHeadings(content);
-  const hasHeadingChanges = (records: MutationRecord[]) => records.some((record) => changesToc(content, record));
-  const observer = new MutationObserver((records) => {
-    if (hasHeadingChanges(records)) {
-      if (listeners.size > 0) refresh();
-      else dispose();
-    }
-  });
-  observer.observe(content, { subtree: true, childList: true, characterData: true, attributeFilter: ["id"] });
-
-  function dispose() {
-    observer.disconnect();
-    tocCache.delete(content);
-  }
-
-  function refresh() {
-    const nextItems = indexHeadings(content);
-    // The generated IDs are already included in nextItems.
+  const hasChanges = (records: MutationRecord[]) => records.some((r) => changesToc(content, r));
+  const dispose = () => (observer.disconnect(), tocCache.delete(content));
+  const refresh = () => {
+    const next = indexHeadings(content);
     observer.takeRecords();
     if (
-      nextItems.length === items.length &&
-      nextItems.every(({ id, level, text }, index) => {
-        const previous = items[index];
-        return id === previous.id && level === previous.level && text === previous.text;
-      })
+      next.length === items.length &&
+      next.every((n, i) => n.id === items[i].id && n.level === items[i].level && n.text === items[i].text)
     ) {
       return;
     }
-    items = nextItems;
-    for (const listener of listeners) listener(items);
-  }
+    items = next;
+    for (const fn of listeners) fn(items);
+  };
+  const observer = new MutationObserver((records) => {
+    if (!hasChanges(records)) return;
+    if (listeners.size > 0) refresh();
+    else dispose();
+  });
+  observer.observe(content, { subtree: true, childList: true, characterData: true, attributeFilter: ["id"] });
 
-  function read() {
-    // Commands can run before the observer delivers the mutation batch.
-    if (hasHeadingChanges(observer.takeRecords())) refresh();
+  const read = () => {
+    if (hasChanges(observer.takeRecords())) refresh();
     return items;
-  }
-
+  };
   return {
     read,
     subscribe(listener: TocListener) {
@@ -124,83 +123,46 @@ function createTocIndex(content: Element) {
 }
 
 function getTocIndex(content: Element) {
-  const cached = tocCache.get(content);
-  if (cached) return cached;
-
-  const index = createTocIndex(content);
-  tocCache.set(content, index);
-  return index;
+  let cached = tocCache.get(content);
+  if (!cached) tocCache.set(content, (cached = createTocIndex(content)));
+  return cached;
 }
 
 export function getArticleToc(
-  content = getMainScrollContainer()?.querySelector(CONTENT_SELECTOR) ?? document.querySelector(CONTENT_SELECTOR),
+  content = document.getElementById("main")?.querySelector(CONTENT_SELECTOR) ??
+    document.querySelector(CONTENT_SELECTOR),
 ): ArticleTocItem[] {
   return content ? getTocIndex(content).read() : [];
 }
 
-export function observeArticleToc(content: Element, listener: TocListener) {
-  return getTocIndex(content).subscribe(listener);
-}
+export const observeArticleToc = (content: Element, listener: TocListener) => getTocIndex(content).subscribe(listener);
 
 export function formatArticleToc(items?: ArticleTocItem[]) {
-  if (window.haloData?.pageType !== "post") {
-    return "toc: only available on post pages";
-  }
-
+  if (window.haloData?.pageType !== "post") return "toc: only available on post pages";
   const headings = items ?? getArticleToc();
-  if (headings.length === 0) {
-    return "toc: no headings found in this article";
-  }
-
-  return headings
-    .map((item, index) => {
-      const indent = item.level > 2 ? "  " : "";
-      return `${String(index + 1).padStart(2, "0")}. ${indent}${item.text}`;
-    })
-    .join("\n");
+  if (headings.length === 0) return "toc: no headings found in this article";
+  return headings.map((h, i) => `${String(i + 1).padStart(2, "0")}. ${h.level > 2 ? "  " : ""}${h.text}`).join("\n");
 }
 
 export function scrollToArticleHeading(index: number): string | null {
-  if (window.haloData?.pageType !== "post") {
-    return "jump: only available on post pages";
-  }
-
-  const items = getArticleToc();
-  const target = items[index - 1];
-  if (!target) {
-    return `jump: heading ${index} not found`;
-  }
-
-  document.getElementById(target.id)?.scrollIntoView({
-    behavior: getScrollBehavior(),
-    block: "start",
-  });
-
+  if (window.haloData?.pageType !== "post") return "jump: only available on post pages";
+  const target = getArticleToc()[index - 1];
+  if (!target) return `jump: heading ${index} not found`;
+  document.getElementById(target.id)?.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: "start" });
   return null;
 }
 
-export function scrollMainToTop() {
-  getMainScrollContainer()?.scrollTo({
-    behavior: getScrollBehavior(),
-    top: 0,
-  });
-}
+export const scrollMainToTop = () =>
+  document.getElementById("main")?.scrollTo({ behavior: getPreferredScrollBehavior(), top: 0 });
 
 export function scrollMainToBottom() {
-  const main = getMainScrollContainer();
-  main?.scrollTo({
-    behavior: getScrollBehavior(),
-    top: main.scrollHeight,
-  });
+  const main = document.getElementById("main");
+  main?.scrollTo({ behavior: getPreferredScrollBehavior(), top: main.scrollHeight });
 }
 
 export async function copyArticleLink() {
-  if (window.haloData?.pageType !== "post") {
-    return "copy: only available on post pages";
-  }
-
+  if (window.haloData?.pageType !== "post") return "copy: only available on post pages";
   const url = new URL(window.haloData.currentPost?.permalink || window.location.href, window.location.href).href;
-
   try {
     await navigator.clipboard.writeText(url);
     return "Copied current article link.";

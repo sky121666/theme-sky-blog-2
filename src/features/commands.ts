@@ -1,3 +1,15 @@
+import { ensureHomePostsLoaded } from "../common/page-data";
+import type { DirectoryEntry } from "../common/types";
+import { openSearchWidget } from "../common/ui-actions";
+import {
+  getCurrentIndexPageContent,
+  getCurrentUser,
+  getDirectoryContent,
+  getParentPath,
+  resolvePath,
+  safeSegment,
+  virtualPathToUrl,
+} from "../common/virtual-fs";
 import {
   copyArticleLink,
   formatArticleToc,
@@ -5,19 +17,6 @@ import {
   scrollMainToTop,
   scrollToArticleHeading,
 } from "./article-tools";
-import {
-  getCurrentIndexPageContent,
-  getCurrentUser,
-  getDirectoryContent,
-  getParentPath,
-  resolvePath,
-  virtualPathToUrl,
-} from "../common/virtual-fs";
-import { ensureHomePostsLoaded } from "../common/page-data";
-import type { DirectoryEntry } from "../common/types";
-import { openSearchWidget } from "../common/ui-actions";
-
-// ── Types ──────────────────────────────────────────────────────────
 
 export interface CommandResult {
   navigate?: string;
@@ -25,186 +24,8 @@ export interface CommandResult {
   output?: string;
   showHelp?: boolean;
 }
-
-// ── Command implementations ────────────────────────────────────────
-
-function shouldLoadHomePostsForLookup(path: string) {
-  return path.startsWith("/") || path.startsWith("~/") || window.haloData?.pageType !== "index";
-}
-
-async function handleCd(path: string, currentPath: string): Promise<CommandResult> {
-  if (!path || path === ".") {
-    return {};
-  }
-
-  if (path === ".." || path === "../") {
-    const parentPath = getParentPath(currentPath);
-    const url = virtualPathToUrl(parentPath);
-    return url ? { navigate: url } : { newPath: parentPath };
-  }
-
-  const targetPath = resolvePath(path, currentPath);
-  let url = virtualPathToUrl(targetPath);
-
-  const directRootEntry = targetPath.startsWith("~/blog/") && getParentPath(targetPath) === "~/blog";
-  if (!url && directRootEntry && shouldLoadHomePostsForLookup(path)) {
-    await ensureHomePostsLoaded({ waitForRefresh: true });
-    url = virtualPathToUrl(targetPath);
-  }
-
-  if (url) {
-    return { navigate: url };
-  }
-
-  const content = getDirectoryContent(targetPath);
-
-  if (content === undefined) {
-    return { output: `cd: '${targetPath}' is not loaded on this page` };
-  }
-
-  if (!content) {
-    return { output: `cd: no such file or directory: ${path}` };
-  }
-
-  return { newPath: targetPath };
-}
-
-function formatDirectoryDate(value: string | null | undefined): string {
-  if (!value) {
-    return "—";
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return "—";
-  }
-
-  const parts = new Intl.DateTimeFormat(document.documentElement.lang || "zh-CN", {
-    day: "2-digit",
-    hour: "2-digit",
-    hourCycle: "h23",
-    minute: "2-digit",
-    month: "short",
-  }).formatToParts(date);
-  const part = (type: string) => parts.find((item) => item.type === type)?.value || "";
-  const monthIndex = parts.findIndex((item) => item.type === "month");
-  const monthSuffix = parts[monthIndex + 1]?.type === "literal" ? parts[monthIndex + 1].value.trim() : "";
-  return `${part("month")}${monthSuffix} ${part("day")} ${part("hour")}:${part("minute")}`;
-}
-
-async function handleLs(args: string, currentPath: string): Promise<string> {
-  const targetPath = args ? resolvePath(args, currentPath) : currentPath;
-  const currentIndexPage = !args && targetPath === "~/blog" && window.haloData?.pageType === "index";
-
-  if (targetPath === "~/blog" && !currentIndexPage) {
-    await ensureHomePostsLoaded({ waitForRefresh: true });
-  }
-
-  let content = currentIndexPage ? getCurrentIndexPageContent() : getDirectoryContent(targetPath);
-
-  if (content === null && args) {
-    const parentPath = getParentPath(targetPath);
-    const segment = targetPath.slice(parentPath.length + 1);
-    const matchesSegment = (item: DirectoryEntry) => (item.slug || item.name) === segment;
-    const currentPageFiles =
-      parentPath === "~/blog" && window.haloData?.pageType === "index"
-        ? getCurrentIndexPageContent().filter((entry) => entry.type === "file")
-        : [];
-    let entry = currentPageFiles.find(matchesSegment) ?? getDirectoryContent(parentPath)?.find(matchesSegment);
-    if (!entry && parentPath === "~/blog" && targetPath.startsWith("~/blog/") && shouldLoadHomePostsForLookup(args)) {
-      await ensureHomePostsLoaded({ waitForRefresh: true });
-      entry = getDirectoryContent(parentPath)?.find(matchesSegment);
-    }
-
-    if (entry?.type === "file") {
-      content = [entry];
-    } else if (entry?.type === "dir") {
-      return `ls: '${targetPath}' is not loaded on this page; use 'cd ${targetPath}' to open it`;
-    }
-  }
-
-  if (content === undefined) {
-    return `ls: '${targetPath}' is not loaded on this page; use 'cd ${targetPath}' to open it`;
-  }
-
-  if (!content) {
-    return `ls: cannot access '${targetPath}': No such file or directory`;
-  }
-
-  if (content.length === 0) {
-    return "(empty directory)";
-  }
-
-  const lines = content.map((item) => {
-    const permissions = item.type === "dir" ? "drwxr-xr-x" : "-rw-r--r--";
-    const size = item.type === "dir" ? "-" : "4.0K";
-    const date = formatDirectoryDate(item.date);
-    const suffix = item.type === "dir" ? "/" : "";
-    return `${permissions}  ${size} ${getCurrentUser()}  staff  ${date}  ${item.name}${suffix}`;
-  });
-
-  return `Showing ${content.length} ${content.length === 1 ? "entry" : "entries"} ${args ? `in ${targetPath}` : "on this page"}\n${lines.join("\n")}`;
-}
-
-function handleNavPost(direction: "next" | "prev"): CommandResult {
-  const url = direction === "next" ? window.haloData?.nextPost : window.haloData?.prevPost;
-
-  if (!url) {
-    return {
-      output: direction === "next" ? "No next article available." : "No previous article available.",
-    };
-  }
-
-  return { navigate: url };
-}
-
-function handlePage(next: boolean): CommandResult {
-  if (document.querySelector("[data-empty-page]")) {
-    return { output: "No items on this page. Use the first-page link to return." };
-  }
-
-  const pagination = window.haloData?.pagination;
-
-  if (!pagination) {
-    return { output: "Pagination not available on this page." };
-  }
-
-  const targetUrl = next ? pagination.nextUrl : pagination.prevUrl;
-
-  if (!targetUrl) {
-    return {
-      output: next ? "Already at the last page." : "Already at the first page.",
-    };
-  }
-
-  return { navigate: targetUrl };
-}
-
-function handleSearch(args: string): CommandResult {
-  if (openSearchWidget()) {
-    return args ? { output: `Search widget opened. Type keyword in the search box: ${args}` } : {};
-  }
-
-  return {
-    output: "SearchWidget is not loaded. Please install and enable the official Halo search widget plugin.",
-  };
-}
-
-function handleJump(args: string): CommandResult {
-  const index = Number.parseInt(args, 10);
-  if (!Number.isFinite(index) || index < 1) {
-    return { output: "jump: usage: jump <number>" };
-  }
-
-  const output = scrollToArticleHeading(index);
-  return output ? { output } : {};
-}
-
-// ── Command definitions ───────────────────────────────────────────
-
 type CommandHandler = (args: string, currentPath: string) => CommandResult | Promise<CommandResult>;
-
-interface CommandDefinition {
+interface CommandDef {
   names: string[];
   handler: CommandHandler;
   description: string;
@@ -214,9 +35,131 @@ interface CommandDefinition {
   postHelp?: { usage: string; description: string };
 }
 
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+const formattedDates = new Map<string, string>();
+const shouldLoadHomePosts = (path: string) =>
+  path.startsWith("/") || path.startsWith("~/") || window.haloData?.pageType !== "index";
+const DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: "2-digit",
+  hour: "2-digit",
+  hourCycle: "h23",
+  minute: "2-digit",
+  month: "short",
+};
+
+function getDateFormatter(lang: string): Intl.DateTimeFormat {
+  let fmt = dateFormatters.get(lang);
+  if (!fmt) {
+    try {
+      fmt = new Intl.DateTimeFormat(lang, DATE_FORMAT_OPTIONS);
+    } catch {
+      fmt = new Intl.DateTimeFormat("zh-CN", DATE_FORMAT_OPTIONS);
+    }
+    if (dateFormatters.size >= 16) dateFormatters.clear();
+    dateFormatters.set(lang, fmt);
+  }
+  return fmt;
+}
+
+function formatDirectoryDate(value?: string | null): string {
+  if (!value) return "—";
+  const lang = document.documentElement.lang || "zh-CN";
+  const cacheKey = `${lang}|${value}`;
+  const cached = formattedDates.get(cacheKey);
+  if (cached !== undefined) return cached;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  const parts = getDateFormatter(lang).formatToParts(date);
+  const part = (t: string) => parts.find((p) => p.type === t)?.value || "";
+  const mIdx = parts.findIndex((p) => p.type === "month");
+  const mSuffix = parts[mIdx + 1]?.type === "literal" ? parts[mIdx + 1].value.trim() : "";
+  const formatted = `${part("month")}${mSuffix} ${part("day")} ${part("hour")}:${part("minute")}`;
+  if (formattedDates.size >= 256) formattedDates.clear();
+  formattedDates.set(cacheKey, formatted);
+  return formatted;
+}
+
+async function handleCd(path: string, currentPath: string): Promise<CommandResult> {
+  if (!path || path === ".") return {};
+  if (path === ".." || path === "../") {
+    const parent = getParentPath(currentPath);
+    const url = virtualPathToUrl(parent);
+    return url ? { navigate: url } : { newPath: parent };
+  }
+  const targetPath = resolvePath(path, currentPath);
+  let url = virtualPathToUrl(targetPath);
+  if (!url && targetPath.startsWith("~/blog/") && getParentPath(targetPath) === "~/blog" && shouldLoadHomePosts(path)) {
+    await ensureHomePostsLoaded();
+    url = virtualPathToUrl(targetPath);
+  }
+  if (url) return { navigate: url };
+  const content = getDirectoryContent(targetPath);
+  if (content === undefined) return { output: `cd: '${targetPath}' is not loaded on this page` };
+  return content ? { newPath: targetPath } : { output: `cd: no such file or directory: ${path}` };
+}
+
+async function handleLs(args: string, currentPath: string): Promise<string> {
+  const targetPath = args ? resolvePath(args, currentPath) : currentPath;
+  const currentIndexPage = !args && targetPath === "~/blog" && window.haloData?.pageType === "index";
+  if (targetPath === "~/blog" && !currentIndexPage) await ensureHomePostsLoaded();
+
+  let content = currentIndexPage ? getCurrentIndexPageContent() : getDirectoryContent(targetPath);
+  if (content === null && args) {
+    const parent = getParentPath(targetPath);
+    const seg = targetPath.slice(parent.length + 1);
+    const match = (item: DirectoryEntry) => safeSegment(item.slug || item.name) === seg;
+    const localFiles =
+      parent === "~/blog" && window.haloData?.pageType === "index"
+        ? getCurrentIndexPageContent().filter((e) => e.type === "file")
+        : [];
+    let entry = localFiles.find(match) ?? getDirectoryContent(parent)?.find(match);
+    if (!entry && parent === "~/blog" && targetPath.startsWith("~/blog/") && shouldLoadHomePosts(args)) {
+      await ensureHomePostsLoaded();
+      entry = getDirectoryContent(parent)?.find(match);
+    }
+    if (entry?.type === "file") content = [entry];
+    else if (entry?.type === "dir")
+      return `ls: '${targetPath}' is not loaded on this page; use 'cd ${targetPath}' to open it`;
+  }
+
+  if (content === undefined) return `ls: '${targetPath}' is not loaded on this page; use 'cd ${targetPath}' to open it`;
+  if (!content) return `ls: cannot access '${targetPath}': No such file or directory`;
+  if (content.length === 0) return "(empty directory)";
+
+  const user = getCurrentUser();
+  const lines = content.map((item) => {
+    const isDir = item.type === "dir";
+    return `${isDir ? "drwxr-xr-x  -" : "-rw-r--r--  4.0K"} ${user}  staff  ${formatDirectoryDate(item.date)}  ${item.name}${isDir ? "/" : ""}`;
+  });
+  return `Showing ${content.length} ${content.length === 1 ? "entry" : "entries"} ${args ? `in ${targetPath}` : "on this page"}\n${lines.join("\n")}`;
+}
+
+function handlePage(next: boolean): CommandResult {
+  if (document.querySelector("[data-empty-page]"))
+    return { output: "No items on this page. Use the first-page link to return." };
+  const pagination = window.haloData?.pagination;
+  if (!pagination) return { output: "Pagination not available on this page." };
+  const url = next ? pagination.nextUrl : pagination.prevUrl;
+  return url ? { navigate: url } : { output: next ? "Already at the last page." : "Already at the first page." };
+}
+
+function handleNavPost(dir: "next" | "prev"): CommandResult {
+  const url = dir === "next" ? window.haloData?.nextPost : window.haloData?.prevPost;
+  return url
+    ? { navigate: url }
+    : { output: dir === "next" ? "No next article available." : "No previous article available." };
+}
+
+function handleJump(args: string): CommandResult {
+  const trimmed = args.trim();
+  if (!/^[1-9]\d*$/.test(trimmed)) return { output: "jump: usage: jump <number>" };
+  const output = scrollToArticleHeading(Number(trimmed));
+  return output ? { output } : {};
+}
+
 const listDirectory: CommandHandler = async (args, path) => ({ output: await handleLs(args, path) });
 
-const commands: CommandDefinition[] = [
+const commands: CommandDef[] = [
   {
     names: ["cd"],
     handler: handleCd,
@@ -237,14 +180,7 @@ const commands: CommandDefinition[] = [
   { names: ["pu", "ppage"], handler: () => handlePage(false), description: "Previous page", page: "list" },
   { names: ["next"], handler: () => handleNavPost("next"), description: "Next article", page: "post" },
   { names: ["prev"], handler: () => handleNavPost("prev"), description: "Previous article", page: "post" },
-  {
-    names: ["back"],
-    handler: () => {
-      window.history.back();
-      return {};
-    },
-    description: "Browser back",
-  },
+  { names: ["back"], handler: () => (window.history.back(), {}), description: "Browser back" },
   {
     names: ["toc"],
     handler: () => ({ output: formatArticleToc() }),
@@ -259,22 +195,8 @@ const commands: CommandDefinition[] = [
     argument: "value",
     usage: "jump <n>",
   },
-  {
-    names: ["top"],
-    handler: () => {
-      scrollMainToTop();
-      return {};
-    },
-    description: "Scroll to top",
-  },
-  {
-    names: ["bottom"],
-    handler: () => {
-      scrollMainToBottom();
-      return {};
-    },
-    description: "Scroll to bottom",
-  },
+  { names: ["top"], handler: () => (scrollMainToTop(), {}), description: "Scroll to top" },
+  { names: ["bottom"], handler: () => (scrollMainToBottom(), {}), description: "Scroll to bottom" },
   {
     names: ["copy"],
     handler: async () => ({ output: await copyArticleLink() }),
@@ -283,78 +205,60 @@ const commands: CommandDefinition[] = [
   },
   { names: ["help"], handler: () => ({ showHelp: true }), description: "Show this help" },
   { names: ["clear"], handler: () => ({}), description: "Clear output" },
-  { names: ["search"], handler: handleSearch, description: "Open search", argument: "value" },
+  {
+    names: ["search"],
+    handler: (args) =>
+      openSearchWidget()
+        ? args
+          ? { output: `Search widget opened. Type keyword in the search box: ${args}` }
+          : {}
+        : { output: "SearchWidget is not loaded. Please install and enable the official Halo search widget plugin." },
+    description: "Open search",
+    argument: "value",
+  },
 ];
 
-const commandRegistry = new Map(commands.flatMap((command) => command.names.map((name) => [name, command] as const)));
-const listCommands = commands.filter((command) => command.page !== "post");
-const postCommands = commands.filter((command) => command.page !== "list");
-const standaloneCommands = commands.filter((command) => !command.page);
+const commandRegistry = new Map(commands.flatMap((c) => c.names.map((n) => [n, c] as const)));
+const NAV_HELP = `\n\nNavigation:\n  ↑/↓           - Command history\n  Tab           - Auto-complete\n  Enter         - Execute`;
 
-const navigationHelp = `
-
-Navigation:
-  ↑/↓           - Command history
-  Tab           - Auto-complete
-  Enter         - Execute`;
-
-function formatHelp(title: string, availableCommands: CommandDefinition[], isPost = false) {
-  const lines = availableCommands.map((command) => {
-    const postHelp = isPost ? command.postHelp : undefined;
-    const usage = postHelp?.usage ?? command.usage ?? command.names.join(" / ");
-    return `  ${usage.padEnd(13)} - ${postHelp?.description ?? command.description}`;
+function formatHelp(title: string, available: CommandDef[], isPost = false) {
+  const lines = available.map((c) => {
+    const postHelp = isPost ? c.postHelp : undefined;
+    const usage = postHelp?.usage ?? c.usage ?? c.names.join(" / ");
+    return `  ${usage.padEnd(13)} - ${postHelp?.description ?? c.description}`;
   });
-  return `${title}\n${lines.join("\n")}${navigationHelp}`;
+  return `${title}\n${lines.join("\n")}${NAV_HELP}`;
 }
 
+const listCommands = commands.filter((c) => c.page !== "post");
+const postCommands = commands.filter((c) => c.page !== "list");
+const standaloneCommands = commands.filter((c) => !c.page);
 export const LIST_HELP = formatHelp("List Page Commands:", listCommands);
 export const POST_HELP = formatHelp("Post Page Commands:", postCommands, true);
-const commandContexts = {
-  list: { commands: listCommands, help: LIST_HELP },
-  post: { commands: postCommands, help: POST_HELP },
-  standalone: {
-    commands: standaloneCommands,
-    help: formatHelp("Standalone Page Commands:", standaloneCommands),
-  },
-};
+const STANDALONE_HELP = formatHelp("Standalone Page Commands:", standaloneCommands);
 
-function getCommandContext(isPost = window.haloData?.pageType === "post") {
-  if (isPost) {
-    return commandContexts.post;
-  }
-  return window.haloData?.pageType === "page" ? commandContexts.standalone : commandContexts.list;
-}
+const getContext = (isPost = window.haloData?.pageType === "post") =>
+  isPost
+    ? { commands: postCommands, help: POST_HELP }
+    : window.haloData?.pageType === "page"
+      ? { commands: standaloneCommands, help: STANDALONE_HELP }
+      : { commands: listCommands, help: LIST_HELP };
 
-export function getCommandHelp(): string {
-  return getCommandContext().help;
-}
+export const getCommandHelp = () => getContext().help;
+export const supportsPathCompletion = (cmd: string) =>
+  ["path", "optional-path"].includes(commandRegistry.get(cmd)?.argument ?? "");
+export const isListingCommand = (cmd: string) => commandRegistry.get(cmd.toLowerCase())?.handler === listDirectory;
 
 export function getCommandNameSuggestions(prefix: string, isPost?: boolean): string[] {
-  return getCommandContext(isPost).commands.flatMap(({ names, argument }) => {
+  return getContext(isPost).commands.flatMap(({ names, argument }) => {
     const suffix = argument === "path" || argument === "value" ? " " : "";
-    return names.filter((name) => name.startsWith(prefix)).map((name) => name + suffix);
+    return names.filter((n) => n.startsWith(prefix)).map((n) => n + suffix);
   });
 }
-
-export function supportsPathCompletion(command: string): boolean {
-  const argument = commandRegistry.get(command)?.argument;
-  return argument === "path" || argument === "optional-path";
-}
-
-export function isListingCommand(command: string): boolean {
-  return commandRegistry.get(command.toLowerCase())?.handler === listDirectory;
-}
-
-// ── Command dispatcher ─────────────────────────────────────────────
 
 export async function dispatchCommand(command: string, args: string, currentPath: string): Promise<CommandResult> {
   const handler = commandRegistry.get(command.toLowerCase())?.handler;
-
-  if (handler) {
-    return handler(args, currentPath);
-  }
-
-  return {
-    output: `bash: ${command}: command not found. Type 'help' for available commands.`,
-  };
+  return handler
+    ? handler(args, currentPath)
+    : { output: `bash: ${command}: command not found. Type 'help' for available commands.` };
 }
