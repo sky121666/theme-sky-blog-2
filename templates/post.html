@@ -68,6 +68,8 @@
                 <li :data-toc-level="item.level">
                   <a
                     :href="'#' + encodeURIComponent(item.id)"
+                    :data-toc-active="activeHeadingId === item.id ? 'true' : null"
+                    :aria-current="activeHeadingId === item.id ? 'location' : null"
                     class="hover:text-terminal-green inline-flex min-h-10 cursor-pointer items-center bg-transparent p-0 text-left font-mono text-inherit transition-colors md:min-h-0"
                   >
                     <span x-text="item.text"></span>
@@ -97,22 +99,63 @@
         <halo:comment group="content.halo.run" kind="Post" th:attr="name=${post.metadata.name}"></halo:comment>
       </section>
 
+      <!-- Adjacent Posts Navigation -->
+      <th:block th:with="postCursor=${postFinder.cursor(post.metadata.name)}">
+        <nav
+          th:if="${postCursor != null and (postCursor.hasPrevious() or postCursor.hasNext())}"
+          aria-label="Adjacent articles"
+          class="terminal-adjacent-posts"
+        >
+          <a
+            th:if="${postCursor.hasPrevious()}"
+            th:href="@{${postCursor.previous.status.permalink}}"
+            th:title="${postCursor.previous.spec.title}"
+            class="terminal-adjacent-link"
+          >
+            <span class="terminal-adjacent-kicker" aria-hidden="true">&lt; PREV</span>
+            <span class="terminal-adjacent-title" th:text="${postCursor.previous.spec.title}">Previous article</span>
+          </a>
+          <a
+            th:if="${postCursor.hasNext()}"
+            th:href="@{${postCursor.next.status.permalink}}"
+            th:title="${postCursor.next.spec.title}"
+            class="terminal-adjacent-link terminal-adjacent-link--next"
+          >
+            <span class="terminal-adjacent-kicker" aria-hidden="true">NEXT &gt;</span>
+            <span class="terminal-adjacent-title" th:text="${postCursor.next.spec.title}">Next article</span>
+          </a>
+        </nav>
+      </th:block>
+
       <!-- Return to the source page or move to the virtual parent directory. -->
       <div class="mb-8 flex flex-wrap gap-3">
         <button
           type="button"
           data-terminal-action="source-back"
           th:data-home-url="@{/}"
-          class="requires-theme-runtime border-terminal-green text-terminal-green hover:bg-terminal-green hover:text-terminal-black inline-flex min-h-10 cursor-pointer items-center border bg-transparent px-4 py-1 font-mono transition-colors"
+          class="requires-theme-runtime terminal-action-btn border-terminal-green text-terminal-green hover:bg-terminal-green hover:text-terminal-black inline-flex min-h-10 cursor-pointer items-center border bg-transparent px-4 py-1 font-mono transition-colors"
         >
           [BACK]
         </button>
         <a
           th:href="@{/}"
-          class="border-terminal-green text-terminal-green hover:bg-terminal-green hover:text-terminal-black inline-flex min-h-10 items-center border px-4 py-1 font-mono transition-colors"
+          class="terminal-action-btn border-terminal-green text-terminal-green hover:bg-terminal-green hover:text-terminal-black inline-flex min-h-10 items-center border px-4 py-1 font-mono transition-colors"
         >
           cd ..
         </a>
+        <button
+          type="button"
+          data-terminal-action="copy-link"
+          data-copy-state="idle"
+          aria-label="Copy article link"
+          class="requires-theme-runtime terminal-action-btn border-terminal-dim text-terminal-green hover:border-terminal-green hover:bg-terminal-green hover:text-terminal-black inline-flex min-h-10 cursor-pointer items-center border bg-transparent px-4 py-1 font-mono transition-colors"
+        >
+          <span class="terminal-copy-stack" aria-hidden="true">
+            <span class="terminal-copy-idle">[COPY LINK]</span>
+            <span class="terminal-copy-done">[COPIED]</span>
+            <span class="terminal-copy-failed">[FAILED]</span>
+          </span>
+        </button>
       </div>
     </div>
   </th:block>

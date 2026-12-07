@@ -54,8 +54,8 @@
         <!-- Auto-generated ASCII Art from config or site title -->
         <pre
           x-data="asciiTitle($el.getAttribute('data-title'), $el.getAttribute('data-font'))"
-          th:data-title="${theme.config.basic.ascii_title_text != null and theme.config.basic.ascii_title_text != '' ? theme.config.basic.ascii_title_text : site.title}"
-          th:data-font="${theme.config.basic.ascii_font != null ? theme.config.basic.ascii_font : 'Standard'}"
+          th:data-title="${theme.config.basic?.ascii_title_text != null and theme.config.basic.ascii_title_text != '' ? theme.config.basic.ascii_title_text : site.title}"
+          th:data-font="${theme.config.basic?.ascii_font != null ? theme.config.basic.ascii_font : 'Standard'}"
           x-text="asciiArt"
           class="terminal-ascii-title text-terminal-green hidden text-xs leading-none font-bold whitespace-pre opacity-80 md:block md:text-sm"
         ></pre>
@@ -133,6 +133,7 @@
               "title": /*[[${post != null ? post.spec.title : null}]]*/ null
             },
             "currentPage": {
+              "name": /*[[${singlePage != null ? singlePage.metadata.name : null}]]*/ null,
               "permalink": /*[[${singlePage != null ? singlePage.status.permalink : null}]]*/ null,
               "slug": /*[[${singlePage != null ? singlePage.spec.slug : null}]]*/ null,
               "title": /*[[${singlePage != null ? singlePage.spec.title : null}]]*/ null
@@ -311,7 +312,7 @@
               </button>
             </nav>
             <div class="flex flex-col text-right md:flex-row md:gap-4 md:text-left">
-              <div th:if="${theme.config.footer.icp}">
+              <div th:if="${theme.config.footer?.icp}">
                 <a
                   href="https://beian.miit.gov.cn/"
                   target="_blank"
@@ -320,7 +321,7 @@
                   th:text="${theme.config.footer.icp}"
                 ></a>
               </div>
-              <div th:if="${theme.config.footer.police_icp}">
+              <div th:if="${theme.config.footer?.police_icp}">
                 <a
                   href="http://www.beian.gov.cn/portal/registerSystemInfo"
                   target="_blank"
@@ -338,7 +339,7 @@
         </div>
       </div>
     </div>
-    <th:block th:if="${theme.config.footer.custom_head}">
+    <th:block th:if="${theme.config.footer?.custom_head}">
       <th:block th:utext="${theme.config.footer.custom_head}"></th:block>
     </th:block>
     <halo:footer />

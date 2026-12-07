@@ -54,6 +54,14 @@
   padding: max(1rem, var(--terminal-page-gutter));
 }
 
+#error-heading {
+  text-wrap: balance;
+}
+
+.terminal-panel-content p {
+  text-wrap: pretty;
+}
+
 .terminal-shell > #main {
   min-block-size: 0;
 }
@@ -110,6 +118,20 @@
   max-block-size: min(28dvh, 14rem);
   overflow: auto;
   overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .terminal-command-output,
+  #terminal-command-help {
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      translate var(--duration-fast) var(--ease-out-strong);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
 }
 
 /* The shared style element carries the same mode on every server-rendered page. */

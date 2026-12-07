@@ -22,6 +22,20 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   display: none;
 }
 
+.terminal-content:lang(zh) {
+  text-autospace: normal;
+  text-spacing-trim: trim-start;
+}
+
+.reader-title,
+.terminal-content :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+.terminal-content :where(p, li, blockquote, figcaption) {
+  text-wrap: pretty;
+}
+
 .reader-title,
 .terminal-content :is(h1, h2, h3, h4, h5, h6) {
   color: var(--terminal-reading-heading);
@@ -38,6 +52,10 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   border-style: var(--terminal-rule-style);
 }
 
+.reader-toc {
+  interpolate-size: allow-keywords;
+}
+
 .reader-toc summary {
   gap: 0.5rem;
 }
@@ -48,10 +66,39 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   border-inline-end: 1px solid currentColor;
   border-block-end: 1px solid currentColor;
   transform: rotate(-45deg);
+  transition: transform var(--duration-base) var(--ease-out-strong);
 }
 
 .reader-toc[open] .reader-toc-marker {
   transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reader-toc::details-content {
+    overflow: hidden;
+    block-size: 0;
+    opacity: 0;
+    transition:
+      block-size var(--duration-base) var(--ease-out-strong),
+      opacity var(--duration-fast) var(--ease-out),
+      content-visibility var(--duration-base) allow-discrete;
+  }
+
+  .reader-toc[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+
+  .reader-toc[open] nav {
+    transition:
+      opacity var(--duration-fast) var(--ease-out) 25ms,
+      translate var(--duration-base) var(--ease-out-strong) 25ms;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
 }
 
 .reader-toc nav {
@@ -84,9 +131,22 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   text-shadow: none;
 }
 
+.reader-toc a[data-toc-active="true"] {
+  color: var(--terminal-text);
+  text-decoration: underline;
+  text-decoration-style: solid;
+  text-underline-offset: 0.25em;
+}
+
+.reader-toc li:has(> a[data-toc-active="true"])::marker {
+  color: var(--terminal-text);
+}
+
 .terminal-content :is(code, pre, kbd, samp, shiki-code),
 .terminal-content :is(h1, h2, h3, h4, h5, h6)::before {
   font-family: var(--terminal-font-family);
+  text-autospace: no-autospace;
+  text-spacing-trim: normal;
 }
 
 .terminal-content :is(h4, h5, h6)::before {
@@ -172,14 +232,22 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   text-decoration-style: dashed;
   text-underline-offset: 3px;
   transition:
-    background-color 0.2s,
-    color 0.2s;
+    background-color var(--duration-fast) var(--ease-out-strong),
+    color var(--duration-fast) var(--ease-out-strong);
 }
 
-.terminal-content a:hover {
+.terminal-content a:active {
   background: var(--terminal-text);
   color: var(--terminal-bg);
   text-decoration: none;
+}
+
+@media (hover: hover) {
+  .terminal-content a:hover {
+    background: var(--terminal-text);
+    color: var(--terminal-bg);
+    text-decoration: none;
+  }
 }
 
 /* Inline Code */
@@ -209,7 +277,7 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   position: relative;
 }
 
-.terminal-content pre::before {
+.terminal-content pre:not([data-code-enhanced], shiki-code pre)::before {
   content: "$ cat code.sh";
   display: block;
   color: var(--terminal-dim);
@@ -217,6 +285,192 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   margin-bottom: 0.5rem;
   border-bottom: 1px dashed var(--terminal-dim);
   padding-bottom: 0.5rem;
+}
+
+.terminal-code-bar {
+  position: sticky;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-end: 0.625rem;
+  border-block-end: 1px dashed var(--terminal-dim);
+  padding-block-end: 0.5rem;
+  color: var(--terminal-dim);
+  font-family: var(--terminal-font-family);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  user-select: none;
+}
+
+.terminal-code-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-code-copy {
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  padding: 0.125rem 0.25rem;
+  color: var(--terminal-secondary);
+  font-family: var(--terminal-font-family);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out-strong),
+    transform var(--duration-press) var(--ease-out-strong);
+}
+
+.terminal-code-copy:focus-visible {
+  color: var(--terminal-text);
+  outline: 1px solid var(--terminal-text);
+  outline-offset: 2px;
+}
+
+.terminal-code-copy:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+@media (hover: hover) {
+  .terminal-code-copy:hover {
+    color: var(--terminal-text);
+  }
+}
+
+.terminal-copy-stack {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+
+.terminal-copy-stack > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  transition:
+    opacity var(--duration-fast) var(--ease-out-strong),
+    translate var(--duration-fast) var(--ease-out-strong);
+}
+
+[data-copy-state="idle"] .terminal-copy-idle,
+:not([data-copy-state]) > .terminal-copy-stack > .terminal-copy-idle {
+  opacity: 1;
+  translate: 0 0;
+}
+
+[data-copy-state="idle"] :is(.terminal-copy-done, .terminal-copy-failed),
+:not([data-copy-state]) > .terminal-copy-stack > :is(.terminal-copy-done, .terminal-copy-failed) {
+  opacity: 0;
+  translate: 0 4px;
+  pointer-events: none;
+}
+
+[data-copy-state="copied"] .terminal-copy-idle,
+[data-copy-state="failed"] .terminal-copy-idle {
+  opacity: 0;
+  translate: 0 -4px;
+  pointer-events: none;
+}
+
+[data-copy-state="copied"] .terminal-copy-done {
+  opacity: 1;
+  translate: 0 0;
+  color: var(--terminal-text);
+}
+
+[data-copy-state="copied"] .terminal-copy-failed {
+  opacity: 0;
+  translate: 0 4px;
+  pointer-events: none;
+}
+
+[data-copy-state="failed"] .terminal-copy-failed {
+  opacity: 1;
+  translate: 0 0;
+}
+
+[data-copy-state="failed"] .terminal-copy-done {
+  opacity: 0;
+  translate: 0 4px;
+  pointer-events: none;
+}
+
+.terminal-adjacent-posts {
+  display: grid;
+  gap: 0.625rem;
+  margin-block-end: 1.25rem;
+}
+
+@media (width >= 48rem) {
+  .terminal-adjacent-posts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.terminal-adjacent-link {
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: var(--terminal-control-height);
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.125rem;
+  border: 1px dashed var(--terminal-rule-color);
+  padding: 0.5rem 0.75rem;
+  color: var(--terminal-reading-text);
+  font-family: var(--terminal-font-family);
+  text-decoration: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-out-strong),
+    background-color var(--duration-fast) var(--ease-out-strong),
+    transform var(--duration-press) var(--ease-out-strong);
+}
+
+.terminal-adjacent-link--next {
+  text-align: right;
+}
+
+@media (width >= 48rem) {
+  .terminal-adjacent-link--next:only-child {
+    grid-column: 2;
+  }
+}
+
+.terminal-adjacent-link:focus-visible {
+  border-color: var(--terminal-text);
+  border-style: solid;
+  outline: 1px solid var(--terminal-text);
+  outline-offset: 2px;
+}
+
+.terminal-adjacent-link:active {
+  background: var(--terminal-selection-color);
+  border-color: var(--terminal-text);
+  transform: translateY(1px) scale(0.99);
+}
+
+@media (hover: hover) {
+  .terminal-adjacent-link:hover {
+    border-color: var(--terminal-text);
+    border-style: solid;
+    background: var(--terminal-selection-color);
+  }
+}
+
+.terminal-adjacent-kicker {
+  color: var(--terminal-dim);
+  font-size: 0.75rem;
+}
+
+.terminal-adjacent-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--terminal-text);
+  font-size: 0.8125rem;
 }
 
 .terminal-content pre code {
@@ -397,8 +651,10 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   letter-spacing: 0.05em;
 }
 
-.terminal-content table tr:hover {
-  background: color-mix(in srgb, var(--terminal-text) 5%, transparent);
+@media (hover: hover) {
+  .terminal-content table tr:hover {
+    background: color-mix(in srgb, var(--terminal-text) 5%, transparent);
+  }
 }
 
 /* Images */
@@ -571,14 +827,18 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   border: 1px solid var(--terminal-dim) !important;
   margin: 0.5rem 0;
   background: color-mix(in srgb, var(--terminal-bg) 40%, transparent) !important;
-  transition: all 0.2s;
+  transition:
+    background-color var(--duration-fast) var(--ease-out-strong),
+    border-color var(--duration-fast) var(--ease-out-strong);
   font-family: var(--terminal-font-family);
 }
 
-.terminal-content hyperlink-card:hover,
-.terminal-content hyperlink-inline-card:hover {
-  background: color-mix(in srgb, var(--terminal-text) 10%, transparent) !important;
-  border-color: var(--terminal-text) !important;
+@media (hover: hover) {
+  .terminal-content hyperlink-card:hover,
+  .terminal-content hyperlink-inline-card:hover {
+    background: color-mix(in srgb, var(--terminal-text) 10%, transparent) !important;
+    border-color: var(--terminal-text) !important;
+  }
 }
 
 .terminal-content hyperlink-card a,

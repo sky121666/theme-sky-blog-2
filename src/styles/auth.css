@@ -70,6 +70,7 @@
   font-weight: 700;
   line-height: 1.25;
   text-shadow: none;
+  text-wrap: balance;
 }
 
 .terminal-gateway #login-form .login-row {
@@ -98,8 +99,14 @@
   color: var(--terminal-bg) !important;
 }
 
-.terminal-gateway #login-form > .form-item > button[type="submit"]:hover {
-  background: color-mix(in srgb, var(--terminal-text) 84%, white) !important;
+.terminal-gateway #login-form > .form-item > button[type="submit"]:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+@media (hover: hover) {
+  .terminal-gateway #login-form > .form-item > button[type="submit"]:hover {
+    background: color-mix(in srgb, var(--terminal-text) 84%, white) !important;
+  }
 }
 
 .terminal-gateway ::placeholder {
@@ -119,7 +126,9 @@
   width: 100% !important;
   outline: none !important;
   box-shadow: none !important;
-  transition: all 0.3s ease;
+  transition:
+    border-color var(--duration-base) var(--ease-out-strong),
+    box-shadow var(--duration-base) var(--ease-out-strong);
 }
 
 /* Override browser autofill white background */
@@ -155,15 +164,26 @@
   width: 100% !important;
   cursor: pointer !important;
   margin-top: 1.5rem !important;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--duration-fast) var(--ease-out-strong),
+    color var(--duration-fast) var(--ease-out-strong),
+    border-color var(--duration-fast) var(--ease-out-strong),
+    box-shadow var(--duration-fast) var(--ease-out-strong),
+    transform var(--duration-press) var(--ease-out-strong);
   position: relative;
   overflow: hidden;
 }
 
-.auth-form-terminal button:hover {
-  background: var(--terminal-text) !important;
-  color: var(--terminal-bg) !important;
-  box-shadow: 0 0 15px var(--terminal-glow) !important;
+.auth-form-terminal button:not(.password-toggle-button):active {
+  transform: translateY(1px) scale(0.99);
+}
+
+@media (hover: hover) {
+  .auth-form-terminal button:hover {
+    background: var(--terminal-text) !important;
+    color: var(--terminal-bg) !important;
+    box-shadow: 0 0 15px var(--terminal-glow) !important;
+  }
 }
 
 .auth-form-terminal button:focus-visible,
@@ -186,9 +206,14 @@
   box-shadow: none !important;
 }
 
-.auth-form-terminal .password-toggle-button:hover,
 .auth-form-terminal .password-toggle-button:focus-visible {
   color: var(--terminal-text) !important;
+}
+
+@media (hover: hover) {
+  .auth-form-terminal .password-toggle-button:hover {
+    color: var(--terminal-text) !important;
+  }
 }
 
 .auth-form-terminal label {
@@ -211,9 +236,11 @@
   border-bottom: 1px dashed var(--terminal-dim);
 }
 
-.auth-form-terminal a:hover {
-  color: var(--terminal-text) !important;
-  border-bottom-style: solid;
+@media (hover: hover) {
+  .auth-form-terminal a:hover {
+    color: var(--terminal-text) !important;
+    border-bottom-style: solid;
+  }
 }
 
 /* auth-passkey 1.0.4 injects these status messages into the shared login form. */
@@ -268,15 +295,20 @@
   font-family: var(--terminal-font-family) !important;
   cursor: pointer !important;
   border-radius: 0 !important;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--duration-fast) var(--ease-out-strong),
+    color var(--duration-fast) var(--ease-out-strong),
+    transform var(--duration-press) var(--ease-out-strong);
   width: auto !important;
   margin-top: 0 !important;
   padding: 0.5rem !important;
 }
 
-.auth-form-terminal altcha-widget button:hover {
-  background: var(--terminal-text) !important;
-  color: var(--terminal-bg) !important;
+@media (hover: hover) {
+  .auth-form-terminal altcha-widget button:hover {
+    background: var(--terminal-text) !important;
+    color: var(--terminal-bg) !important;
+  }
 }
 
 /* Checkbox styling for ALTCHA */
@@ -340,8 +372,10 @@
   text-decoration: underline dashed !important;
 }
 
-.auth-form-terminal altcha-widget a:hover {
-  color: var(--terminal-text) !important;
+@media (hover: hover) {
+  .auth-form-terminal altcha-widget a:hover {
+    color: var(--terminal-text) !important;
+  }
 }
 
 .auth-form-terminal .social-auth-provider-form button {
@@ -386,11 +420,13 @@
   font-size: 0.75rem;
   color: var(--terminal-dim);
   font-family: var(--terminal-font-family);
-  transition: color 0.2s ease;
+  transition: color var(--duration-fast) var(--ease-out-strong);
 }
 
-.auth-form-terminal .terminal-checkbox + label:hover {
-  color: var(--terminal-text);
+@media (hover: hover) {
+  .auth-form-terminal .terminal-checkbox + label:hover {
+    color: var(--terminal-text);
+  }
 }
 
 .auth-form-terminal .terminal-checkbox + label::before {
@@ -402,14 +438,18 @@
   font-size: 0.85rem;
   color: var(--terminal-dim);
   font-family: var(--terminal-font-family);
-  transition: all 0.2s ease;
+  transition:
+    color var(--duration-fast) var(--ease-out-strong),
+    text-shadow var(--duration-fast) var(--ease-out-strong);
   letter-spacing: -2px;
 }
 
 /* Hover State */
-.auth-form-terminal .terminal-checkbox + label:hover::before {
-  color: var(--terminal-text);
-  text-shadow: 0 0 6px color-mix(in srgb, var(--terminal-text) 50%, transparent);
+@media (hover: hover) {
+  .auth-form-terminal .terminal-checkbox + label:hover::before {
+    color: var(--terminal-text);
+    text-shadow: 0 0 6px color-mix(in srgb, var(--terminal-text) 50%, transparent);
+  }
 }
 
 /* Checked State */
@@ -489,13 +529,15 @@
   color: var(--terminal-dim);
   text-decoration: none;
   font-family: inherit;
-  transition: color 0.2s;
+  transition: color var(--duration-fast) var(--ease-out-strong);
 }
 
-.auth-form-terminal .form-item-extra-link:hover {
-  color: var(--terminal-text);
-  text-decoration: underline;
-  text-decoration-style: dashed;
+@media (hover: hover) {
+  .auth-form-terminal .form-item-extra-link:hover {
+    color: var(--terminal-text);
+    text-decoration: underline;
+    text-decoration-style: dashed;
+  }
 }
 
 .auth-form-terminal,

@@ -18,6 +18,13 @@
   );
   --terminal-glow: color-mix(in srgb, var(--terminal-text) 60%, transparent);
   --scanline-color: color-mix(in srgb, var(--terminal-bg) 50%, transparent);
+  --ease-out: cubic-bezier(0, 0, 0.58, 1);
+  --ease-out-strong: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.42, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.42, 0, 0.58, 1);
+  --duration-press: 110ms;
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
 }
 
 html.terminal-theme.color-scheme-dark {
@@ -62,6 +69,7 @@ html.terminal-theme.color-scheme-dark {
 html.terminal-theme,
 body {
   background-color: var(--terminal-bg);
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -117,11 +125,42 @@ body {
 .reader-back {
   color: var(--terminal-secondary);
   font-size: 0.75rem;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out-strong),
+    transform var(--duration-press) var(--ease-out-strong);
 }
 
-.reader-back:is(:hover, :focus-visible) {
+.reader-back:focus-visible {
   color: var(--terminal-text);
+  outline: 1px solid var(--terminal-text);
+  outline-offset: 2px;
+}
+
+.reader-back:active {
+  color: var(--terminal-text);
+  transform: translateY(1px);
+}
+
+@media (hover: hover) {
+  .reader-back:hover {
+    color: var(--terminal-text);
+  }
+}
+
+/* Tactile press feedback for terminal action controls */
+:is(.reader-actions button, .file-list-pagination a, .terminal-action-btn) {
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast) var(--ease-out-strong),
+    color var(--duration-fast) var(--ease-out-strong),
+    border-color var(--duration-fast) var(--ease-out-strong),
+    transform var(--duration-press) var(--ease-out-strong);
+}
+
+:is(.reader-actions button, .file-list-pagination a, .terminal-action-btn):active {
+  transform: translateY(1px) scale(0.985);
 }
 
 @media (width < 48rem) {
@@ -169,6 +208,19 @@ body {
     max-height: calc(var(--terminal-keyboard-height, 100dvh) * 0.45);
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reader-tools="expanded"] #terminal-tools {
+      transition:
+        opacity 180ms var(--ease-out),
+        translate 200ms var(--ease-out-strong);
+
+      @starting-style {
+        opacity: 0;
+        translate: 0 6px;
+      }
+    }
   }
 
   [data-reader-tools] .terminal-command-line {
@@ -294,12 +346,15 @@ strong,
   border-radius: 0;
 }
 
-.scrollbar-terminal::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--terminal-text) 50%, transparent);
-  box-shadow: 0 0 4px var(--terminal-glow);
+@media (hover: hover) {
+  .scrollbar-terminal::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--terminal-text) 50%, transparent);
+    box-shadow: 0 0 4px var(--terminal-glow);
+  }
 }
 
 .scrollbar-terminal {
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--terminal-text) 30%, transparent) transparent;
 }
@@ -317,9 +372,11 @@ strong,
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--terminal-text) 60%, transparent),
+    color-mix(in srgb, var(--terminal-text) 72%, transparent),
     transparent
   );
+  background-repeat: no-repeat;
+  background-size: 45% 100%;
   content: "";
   opacity: 0;
   pointer-events: none;
@@ -330,23 +387,66 @@ strong,
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .terminal-shell-header pre[data-ascii-ready="true"] {
+    animation: ascii-boot-scan 180ms var(--ease-out-strong) both;
+  }
+
   .terminal-viewport > div:has(> #main)::before {
-    transition: opacity 120ms ease-out;
+    transition: opacity 120ms var(--ease-out);
   }
 
   .terminal-viewport > div:has(> #main[aria-busy="true"])::before {
     transition-delay: 160ms;
+    animation: terminal-busy-scan 960ms var(--ease-in-out) 160ms infinite;
   }
 
   .terminal-viewport #main {
-    animation: page-enter 200ms cubic-bezier(0.2, 0.65, 0.3, 1);
+    animation: page-enter-forward 180ms var(--ease-out-strong);
+  }
+
+  .terminal-viewport #main[data-nav-direction="back"] {
+    animation: page-enter-back 180ms var(--ease-out-strong);
   }
 }
 
-@keyframes page-enter {
+@keyframes ascii-boot-scan {
   from {
-    opacity: 0.82;
-    translate: 0 4px;
+    opacity: 0.32;
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    opacity: 0.8;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes terminal-busy-scan {
+  0% {
+    background-position: -60% 0;
+  }
+
+  100% {
+    background-position: 160% 0;
+  }
+}
+
+@keyframes page-enter-forward {
+  from {
+    opacity: 0.84;
+    translate: 0 5px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes page-enter-back {
+  from {
+    opacity: 0.84;
+    translate: 0 -5px;
   }
 
   to {

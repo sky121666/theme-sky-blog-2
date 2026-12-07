@@ -65,13 +65,13 @@
           <div class="flex flex-wrap gap-3">
             <a
               th:href="@{/}"
-              class="border-terminal-green text-terminal-green hover:bg-terminal-green hover:text-terminal-black focus-visible:outline-terminal-green inline-flex min-h-11 items-center border px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              class="terminal-action-btn border-terminal-green text-terminal-green hover:bg-terminal-green hover:text-terminal-black focus-visible:outline-terminal-green inline-flex min-h-11 items-center border px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
               >cd / <span class="ml-2 font-normal">返回首页</span></a
             >
             <a
               th:if="${error.status == 401 or error.status == 403}"
               th:href="@{/login}"
-              class="border-terminal-dim text-terminal-green hover:border-terminal-green focus-visible:outline-terminal-green inline-flex min-h-11 items-center border px-4 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              class="terminal-action-btn border-terminal-dim text-terminal-green hover:border-terminal-green focus-visible:outline-terminal-green inline-flex min-h-11 items-center border px-4 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
               >login <span class="ml-2">登录</span></a
             >
             <button
@@ -80,7 +80,7 @@
               onclick="
                 window.history.length > 1 ? window.history.back() : (window.location.href = this.dataset.homeUrl)
               "
-              class="border-terminal-dim text-terminal-green hover:border-terminal-green focus-visible:outline-terminal-green inline-flex min-h-11 cursor-pointer items-center border bg-transparent px-4 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              class="terminal-action-btn border-terminal-dim text-terminal-green hover:border-terminal-green focus-visible:outline-terminal-green inline-flex min-h-11 cursor-pointer items-center border bg-transparent px-4 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               back <span class="ml-2">返回上页</span>
             </button>

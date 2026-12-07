@@ -28,9 +28,50 @@
 
 .home-file-row {
   position: relative;
-  transition:
-    background-color 140ms ease,
-    box-shadow 140ms ease;
+}
+
+@media (hover: hover) {
+  .home-file-row {
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out);
+  }
+
+  .home-file-row:is(.is-selected, :focus-within) {
+    transition-duration: 50ms;
+    transition-timing-function: var(--ease-out-strong);
+  }
+
+  .home-file-row:not(.is-selected, :focus-within):hover {
+    background: color-mix(in srgb, var(--terminal-text) 5%, transparent);
+  }
+
+  .home-file-row:not(.is-selected, :focus-within):hover .home-file-title {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}
+
+.home-file-row:active:not(.is-selected) {
+  background: var(--terminal-selection-color);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-file-row[data-returned-post="true"] {
+    animation: terminal-row-locate 620ms var(--ease-out-strong);
+  }
+}
+
+@keyframes terminal-row-locate {
+  0% {
+    background: color-mix(in srgb, var(--terminal-text) 22%, transparent);
+    box-shadow: inset 3px 0 var(--terminal-text);
+  }
+
+  100% {
+    background: transparent;
+    box-shadow: inset 0 0 transparent;
+  }
 }
 
 .home-file-title {
@@ -49,11 +90,6 @@
 
 .terminal-directory-row .home-file-title {
   color: var(--terminal-text);
-}
-
-.home-file-row:not(.is-selected, :focus-within):hover .home-file-title {
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
 }
 
 .home-file-row:is(.is-selected, :focus-within) {
@@ -140,6 +176,79 @@
 .terminal-list-total {
   color: var(--terminal-secondary);
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.terminal-empty-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+  margin-block-start: 0.75rem;
+  border: 1px dashed var(--terminal-rule-color);
+  background: color-mix(in srgb, var(--terminal-text) 3%, var(--terminal-bg));
+  padding: 0.75rem 0.875rem;
+  color: var(--terminal-secondary);
+  font-family: var(--terminal-font-family);
+  font-size: 0.8125rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .terminal-empty-state {
+    transition:
+      opacity 240ms var(--ease-out),
+      translate 240ms var(--ease-out-strong);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+}
+
+.terminal-empty-badge {
+  color: var(--terminal-dim);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.terminal-empty-action {
+  margin-inline-start: auto;
+  display: inline-flex;
+  min-block-size: 2.25rem;
+  align-items: center;
+  border: 1px solid var(--terminal-rule-color);
+  padding-inline: 0.625rem;
+  color: var(--terminal-text);
+  font-size: 0.75rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast) var(--ease-out-strong),
+    color var(--duration-fast) var(--ease-out-strong),
+    border-color var(--duration-fast) var(--ease-out-strong),
+    transform var(--duration-press) var(--ease-out-strong);
+}
+
+.terminal-empty-action:focus-visible {
+  border-color: var(--terminal-text);
+  outline: 1px solid var(--terminal-text);
+  outline-offset: 2px;
+}
+
+.terminal-empty-action:active {
+  background: var(--terminal-text);
+  color: var(--terminal-bg);
+  transform: translateY(1px) scale(0.985);
+}
+
+@media (hover: hover) {
+  .terminal-empty-action:hover {
+    border-color: var(--terminal-text);
+    background: var(--terminal-text);
+    color: var(--terminal-bg);
+  }
 }
 
 :root:has(> head > style[data-terminal-layout="unix"]) {

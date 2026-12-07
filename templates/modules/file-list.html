@@ -66,6 +66,11 @@
   <th:block th:fragment="directories(entries, prefix)">
     <th:block th:replace="~{modules/file-list :: gridHeader('POSTS', null)}"></th:block>
     <th:block th:replace="~{modules/file-list :: parentShortcut('/', null)}"></th:block>
+    <div th:if="${#lists.isEmpty(entries)}" class="terminal-empty-state" role="status">
+      <span class="terminal-empty-badge" aria-hidden="true">[0 ENTRIES]</span>
+      <span>(empty directory)</span>
+      <a th:href="@{/}" class="terminal-empty-action">cd /</a>
+    </div>
     <ul
       th:unless="${#lists.isEmpty(entries)}"
       class="terminal-file-entries font-mono text-xs md:space-y-1 md:text-sm"
@@ -80,7 +85,7 @@
   </th:block>
 
   <ul
-    th:fragment="postList(entries, showDetails, fullNavigation)"
+    th:fragment="postList(entries, showDetails)"
     th:unless="${#lists.isEmpty(entries)}"
     th:with="datePattern=${showDetails and theme.config.appearance?.terminal_layout != 'unix' ? 'MMM dd HH:mm' : 'MM-dd HH:mm'}"
     class="terminal-file-entries font-mono text-xs md:space-y-1 md:text-sm"
@@ -102,7 +107,6 @@
     >
       <a
         th:href="@{${post.status.permalink}}"
-        th:attr="data-navigation=${fullNavigation ? 'full' : null}"
         class="home-file-title flex min-h-10 min-w-0 items-center py-1 md:min-h-0"
       >
         <span class="min-w-0" th:text="${post.spec.title}">Post Title</span>
@@ -128,19 +132,23 @@
     </li>
   </ul>
 
-  <p
+  <div
     th:fragment="emptyPage(result, firstUrl, emptyText, outOfRangeText)"
     th:if="${#lists.isEmpty(result.items)}"
-    class="text-terminal-dim mt-4 text-sm"
+    class="terminal-empty-state"
+    role="status"
   >
-    <span th:if="${result.total == 0}" th:text="${emptyText}">No posts yet.</span>
-    <span th:if="${result.total > 0}" data-empty-page>
+    <th:block th:if="${result.total == 0}">
+      <span class="terminal-empty-badge" aria-hidden="true">[0 FILES]</span>
+      <span th:text="${emptyText}">No posts yet.</span>
+      <a th:if="${firstUrl != '/'}" th:href="@{/}" class="terminal-empty-action">cd /</a>
+    </th:block>
+    <span th:if="${result.total > 0}" data-empty-page class="contents">
+      <span class="terminal-empty-badge" aria-hidden="true">[EOF]</span>
       <span th:text="${outOfRangeText}">No posts on this page.</span>
-      <a th:href="@{${firstUrl}}" class="text-terminal-green underline decoration-dotted underline-offset-4"
-        >Return to the first page</a
-      >.
+      <a th:href="@{${firstUrl}}" class="terminal-empty-action">&lt;&lt; Return to the first page</a>
     </span>
-  </p>
+  </div>
 
   <div
     th:fragment="pagination(result, label)"
