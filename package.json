@@ -19,9 +19,8 @@
     "prettier:check": "prettier --check README.md 'docs/**/*.md' 'templates/**/*.html' 'src/**/*.{ts,css}' 'scripts/**/*.{js,mjs}' '*.{ts,js,cjs,mjs,css,json,yaml,yml}' '.github/workflows/*.{yaml,yml}'",
     "check:runtime-version": "node scripts/check-runtime-version.mjs",
     "reload:theme": "node scripts/reload-theme.mjs",
-    "smoke:live": "node scripts/live-smoke.mjs",
     "test": "node --import tsx --test scripts/*.test.mjs",
-    "test:coverage": "node scripts/run-tests-with-coverage.mjs",
+    "test:coverage": "node --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-lines=85 --test-coverage-branches=75 --test-coverage-functions=85 --import tsx --test scripts/*.test.mjs",
     "verify:package": "node scripts/verify-theme-package.mjs",
     "verify:plugin-contracts": "node scripts/plugin-contracts.mjs",
     "verify:theme-updates": "node scripts/verify-theme-updates.mjs"

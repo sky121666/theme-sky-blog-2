@@ -1,47 +1,29 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
-
-import { findStaleThemePackages } from "./dist-packages.mjs";
-import { PACKAGE_EXCLUDE_ENTRIES } from "./package-rules.mjs";
-import { rewriteZipDeterministically } from "./reproducible-zip.mjs";
-import { readThemeMetadata, readThemePackageName } from "./theme-metadata.mjs";
+import { PACKAGE_EXCLUDE_ENTRIES, rewriteZipDeterministically } from "./package-verification.mjs";
+import { readThemeMetadata, readThemePackageName } from "./workflow-rules.mjs";
 
 const packageFileName = readThemePackageName();
 const packagePath = join("dist", packageFileName);
-
-if (!existsSync(packagePath)) {
-  throw new Error(`Theme package not found: ${packagePath}`);
-}
+if (!existsSync(packagePath)) throw new Error(`Theme package not found: ${packagePath}`);
 
 const { name: themeName } = readThemeMetadata();
-const distEntries = readdirSync("dist", { withFileTypes: true })
-  .filter((entry) => entry.isFile())
-  .map((entry) => entry.name);
-
-for (const stalePackage of findStaleThemePackages({
-  entries: distEntries,
-  expectedPackageName: packageFileName,
-  themeName,
-})) {
-  unlinkSync(join("dist", stalePackage));
-  console.log(`Removed stale theme package dist/${stalePackage}`);
+for (const entry of readdirSync("dist", { withFileTypes: true })
+  .filter((e) => e.isFile())
+  .map((e) => e.name)) {
+  if (entry.startsWith(`${themeName}-`) && entry.endsWith(".zip") && entry !== packageFileName) {
+    unlinkSync(join("dist", entry));
+    console.log(`Removed stale theme package dist/${entry}`);
+  }
 }
 
 for (const entry of PACKAGE_EXCLUDE_ENTRIES) {
   try {
-    execFileSync("zip", ["-q", "-d", packagePath, entry], {
-      stdio: "pipe",
-    });
+    execFileSync("zip", ["-q", "-d", packagePath, entry], { stdio: "pipe" });
     console.log(`Removed ${entry} from ${packagePath}`);
   } catch (error) {
-    if (error.code === "ENOENT") {
-      throw new Error("Missing zip command. Install zip before running pnpm build.", { cause: error });
-    }
-
-    if (error.status !== 12) {
-      throw error;
-    }
+    if (error.status !== 12) throw error;
   }
 }
 

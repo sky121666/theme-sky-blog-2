@@ -1,8 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
-import { assertReleaseState } from "./release-guard-core.mjs";
-import { readThemeMetadata } from "./theme-metadata.mjs";
+import { assertReleaseState, readThemeMetadata } from "./workflow-rules.mjs";
 
 function readArgument(name) {
   const inlinePrefix = `${name}=`;

@@ -1,5 +1,5 @@
 import { collectAssetVersions, fetchHomeHtml, normalizeBaseUrl } from "./runtime-assets.mjs";
-import { readThemeMetadata } from "./theme-metadata.mjs";
+import { readThemeMetadata } from "./workflow-rules.mjs";
 
 async function waitForRuntimeVersion(baseUrl, themeName, expectedVersion, timeoutMs = 30_000) {
   const startedAt = Date.now();

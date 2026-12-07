@@ -1,5 +1,5 @@
 import { collectAssetVersions, fetchHomeHtml, normalizeBaseUrl } from "./runtime-assets.mjs";
-import { readThemeMetadata } from "./theme-metadata.mjs";
+import { readThemeMetadata } from "./workflow-rules.mjs";
 
 async function main() {
   const { name, version: expectedVersion } = readThemeMetadata();

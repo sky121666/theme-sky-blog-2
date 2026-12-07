@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { ESLint } from "eslint";
+
+import {
+  REQUIRED_PACKAGE_FILES,
+  createPackageIntegrityRecord,
+  validatePackageEntries,
+  validatePackageIntegrityRecord,
+  validatePackageMetadata,
+  validatePackageSelection,
+} from "./package-verification.mjs";
+import {
+  collectActionReferences,
+  isPinnedActionReference,
+  parseThemeMetadata,
+  validateFormKitSchema,
+  validateReleaseState,
+  yamlScalarAtPath,
+} from "./workflow-rules.mjs";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const require = createRequire(import.meta.url);
+
+test("package selection, entries, metadata, and SHA-256 integrity records reject invalid inputs", () => {
+  assert.deepEqual(
+    validatePackageSelection({
+      allowHistorical: false,
+      distPackageNames: ["theme-sky-blog-2-1.4.0.zip"],
+      expectedPackageName: "theme-sky-blog-2-1.4.0.zip",
+    }),
+    [],
+  );
+  assert.equal(
+    validatePackageSelection({
+      allowHistorical: false,
+      distPackageNames: ["a.zip", "b.zip"],
+      expectedPackageName: "a.zip",
+    }).length,
+    1,
+  );
+
+  assert.deepEqual(validatePackageEntries(REQUIRED_PACKAGE_FILES), []);
+  assert.ok(validatePackageEntries([...REQUIRED_PACKAGE_FILES, "../escape", "package.json"]).length >= 2);
+
+  const sizes = Object.fromEntries(
+    REQUIRED_PACKAGE_FILES.filter((f) => f.startsWith("templates/assets/")).map((f) => [f, 128]),
+  );
+  assert.deepEqual(
+    validatePackageMetadata({
+      assetSizes: sizes,
+      expectedName: "theme-sky-blog-2",
+      expectedPackageName: "theme-sky-blog-2-1.4.0.zip",
+      expectedVersion: "1.4.0",
+      packageBytes: 2048,
+      packageFileName: "theme-sky-blog-2-1.4.0.zip",
+      packageManifest: { name: "theme-sky-blog-2", version: "1.4.0" },
+      packagedTheme: { name: "theme-sky-blog-2", version: "1.4.0" },
+    }),
+    [],
+  );
+
+  const sha = "a".repeat(64);
+  const rec = createPackageIntegrityRecord({ packagePath: "dist/theme-sky-blog-2-1.4.0.zip", sha256: sha });
+  assert.deepEqual(
+    validatePackageIntegrityRecord({
+      expectedPackagePath: "dist/theme-sky-blog-2-1.4.0.zip",
+      expectedSha256: sha,
+      integrityRecord: rec,
+    }),
+    [],
+  );
+  assert.ok(
+    validatePackageIntegrityRecord({
+      expectedPackagePath: "dist/theme-sky-blog-2-1.4.0.zip",
+      expectedSha256: sha,
+      integrityRecord: "tampered",
+    }).length > 0,
+  );
+});
+
+test("release state, pinned CD workflow actions, and FormKit schema validation hold", () => {
+  assert.deepEqual(
+    validateReleaseState({
+      expectedCommit: "abc",
+      headCommit: "abc",
+      packageName: "theme-sky-blog-2",
+      packageVersion: "1.4.0",
+      releaseTag: "v1.4.0",
+      tagCommit: "abc",
+      themeName: "theme-sky-blog-2",
+      themeVersion: "1.4.0",
+    }),
+    [],
+  );
+  assert.ok(
+    validateReleaseState({
+      headCommit: "a",
+      packageName: "x",
+      packageVersion: "1.0.0",
+      releaseTag: "v2",
+      tagCommit: "b",
+      themeName: "y",
+      themeVersion: "bad",
+    }).length >= 4,
+  );
+
+  const theme = parseThemeMetadata("metadata:\n  name: theme-sky-blog-2\nspec:\n  version: 1.4.0\n");
+  assert.equal(theme.version, "1.4.0");
+  assert.equal(yamlScalarAtPath("a:\n  b: 'val'\n", ["a", "b"]), "val");
+  assert.equal(isPinnedActionReference(`org/repo@${"f".repeat(40)}`), true);
+  assert.equal(isPinnedActionReference("org/repo@v1"), false);
+  assert.deepEqual(collectActionReferences("jobs:\n  p:\n    uses: org/repo@v1\n"), ["org/repo@v1"]);
+  assert.ok(
+    validateFormKitSchema(
+      "- $formkit: text\n  id: a\n  name: a\n- $formkit: text\n  id: b\n  name: b\n  if: $get(missing).value\n",
+    ).length > 0,
+  );
+});
+
+test("glob and ESLint matcher overrides remain compatible with theme sources and exclusions", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "theme-pkg-glob-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  for (const f of ["templates/index.html", "templates/pages/关于 页面.html", "templates/assets/main.js.map"]) {
+    await mkdir(dirname(join(dir, f)), { recursive: true });
+    await writeFile(join(dir, f), "fixture");
+  }
+  const pkgReq = createRequire(require.resolve("@halo-dev/theme-package-cli/package.json"));
+  const utils = createRequire(pkgReq.resolve("archiver"))("archiver-utils");
+  assert.deepEqual(
+    utils.file.expand({ cwd: dir, dot: true, filter: "isFile" }, ["templates/**/*", "!**/*.map"]).sort(),
+    ["templates/index.html", "templates/pages/关于 页面.html"],
+  );
+
+  const eslint = new ESLint({ cwd: root, cache: false, fix: false });
+  assert.equal(await eslint.isPathIgnored("src/common/navigation.ts"), false);
+  assert.equal(await eslint.isPathIgnored("templates/assets/main.iife.js"), true);
+});

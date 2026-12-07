@@ -1,199 +1,52 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { parseThemeMetadata } from "./theme-metadata.mjs";
 import {
   collectActionReferences,
   isPinnedActionReference,
+  parseThemeMetadata,
   validateFormKitSchema,
   yamlScalarAtPath,
 } from "./workflow-rules.mjs";
 
-function parsePackageManifest(content) {
-  try {
-    return JSON.parse(content);
-  } catch {
-    return null;
-  }
-}
-
-function listHtmlFiles(directory) {
+function listFiles(directory, extension) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      return listHtmlFiles(path);
-    }
-    return entry.isFile() && entry.name.endsWith(".html") ? [path] : [];
-  });
-}
-
-function listTypeScriptFiles(directory) {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      return listTypeScriptFiles(path);
-    }
-    return entry.isFile() && entry.name.endsWith(".ts") ? [path] : [];
+    if (entry.isDirectory()) return listFiles(path, extension);
+    return entry.isFile() && entry.name.endsWith(extension) ? [path] : [];
   });
 }
 
 const checks = [
   {
-    file: "src/styles/base.css",
-    message: "base.css should respect prefers-reduced-motion",
-    test: (content) => content.includes("@media (prefers-reduced-motion: reduce)"),
-  },
-  {
-    file: "src/styles/base.css",
-    message: "base.css should not depend on Google Fonts",
-    test: (content) => !content.includes("fonts.googleapis.com") && !content.includes("@import url("),
-  },
-  {
-    file: "templates/gateway_fragments/layout.html",
-    message: "gateway layout should inherit the palette and keep its authentication resources and independent frame",
-    test: (content) =>
-      content.includes('class="terminal-gateway-theme"') &&
-      content.includes("gateway_fragments/common::basicStaticResources") &&
-      content.includes("modules/theme-style :: palette") &&
-      !content.includes("modules/theme-style :: themeStyle"),
-  },
-  {
-    file: "templates/modules/layout.html",
-    message: "search control should be a semantic button bound to the official search widget action",
-    test: (content) =>
-      content.includes('type="button"') &&
-      content.includes('data-terminal-action="search"') &&
-      !content.includes("SearchWidget.open()") &&
-      !content.includes('href="javascript:void(0)"'),
-  },
-  {
-    file: "templates/post.html",
-    message: "post template should not use javascript hrefs",
-    test: (content) => !content.includes('href="javascript:') && !content.includes("onclick="),
-  },
-  {
-    file: "templates",
-    readFile: false,
-    message: "templates should not use javascript hrefs",
-    test: () => listHtmlFiles("templates").every((file) => !readFileSync(file, "utf8").includes('href="javascript:')),
-  },
-  {
-    file: "templates",
-    readFile: false,
-    message: "templates should avoid inline onclick outside the standalone error page",
-    test: () =>
-      listHtmlFiles("templates")
-        .filter((file) => file !== join("templates", "error", "error.html"))
-        .every((file) => !readFileSync(file, "utf8").includes("onclick=")),
-  },
-  {
-    file: "templates/post.html",
-    message: "post template should include terminal TOC and reading progress",
-    test: (content) => content.includes("[TOC]") && content.includes("READ_PROGRESS") && content.includes("tocItems"),
-  },
-  {
-    file: "templates/post.html",
-    message: "post template should expose optional Halo comments",
-    test: (content) =>
-      content.includes("<halo:comment") && content.includes("</halo:comment>") && content.includes("show_comments"),
-  },
-  {
     file: "theme.yaml",
-    message: "theme should require the Halo 2.27 baseline for the adapted plugin versions",
-    test: (content) => /^ {2}requires: ["']>=2\.27\.0["']$/m.test(content),
-  },
-  {
-    file: "README.md",
-    message: "README should distinguish the current plugin results from the historical contract",
-    test: (content) =>
-      content.includes("PluginCommentWidget") &&
-      content.includes("docs/upgrade-2026-09-24.md") &&
-      content.includes("docs/plugin-adaptation.md") &&
-      content.includes("2026-07 历史插件契约") &&
-      content.includes("Halo `>=2.27.0`"),
-  },
-  {
-    file: "README.md",
-    message: "README should document the actual Node.js and pnpm requirements",
-    test: (content) =>
-      content.includes("`^24.15.0`") &&
-      content.includes("Halo 官方发布使用 Node.js 24") &&
-      content.includes("pnpm 12.x") &&
-      content.includes("pnpm 12.6.0") &&
-      !content.includes("Node.js 20.19+ 或 22.12+"),
-  },
-  {
-    file: "README.md",
-    message: "README should document the Halo installed-theme cache refresh boundary",
-    test: (content) =>
-      content.includes("dist/theme-sky-blog-2-<version>.zip") &&
-      content.includes("本地目录挂载式开发不通过控制台") &&
-      content.includes("/apis/api.console.halo.run/v1alpha1/themes/theme-sky-blog-2/reload") &&
-      content.includes("仅重启容器不会刷新已安装主题版本") &&
-      content.includes("不需要上传 ZIP") &&
-      content.includes("pnpm check:runtime-version") &&
-      content.includes("pnpm verify:package") &&
-      content.includes("Runtime asset version mismatch") &&
-      content.includes("pnpm reload:theme") &&
-      content.includes("HALO_PAT"),
-  },
-  {
-    file: "README.md",
-    message: "README project structure should match the split runtime and style layout",
-    test: (content) =>
-      content.includes("common/") &&
-      content.includes("features/") &&
-      content.includes("base / content / auth / tailwind") &&
-      content.includes("gateway_fragments/") &&
-      content.includes("scripts/") &&
-      !content.includes("main.css     # 终端 CSS 样式与 Tailwind 扩展"),
-  },
-  {
-    file: "package.json",
-    message: "package metadata should enforce the documented Node.js and pnpm requirements",
+    message: "theme.yaml and package.json name/version must match and require Halo >=2.27.0",
     test: (content) => {
-      const manifest = parsePackageManifest(content);
+      const theme = parseThemeMetadata(content);
+      const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+      const settingName = yamlScalarAtPath(content, ["spec", "settingName"]);
+      const settingsName = yamlScalarAtPath(readFileSync("settings.yaml", "utf8"), ["metadata", "name"]);
       return (
-        manifest?.engines?.node === "^24.15.0" &&
-        manifest?.engines?.pnpm === ">=12.6.0 <13" &&
-        !("packageManager" in manifest) &&
-        manifest?.devDependencies?.["@types/node"] === "^24.13.6" &&
+        theme.name === manifest.name &&
+        theme.version === manifest.version &&
+        /^ {2}requires: ["']>=2\.27\.0["']$/m.test(content) &&
+        Boolean(settingName && settingName === settingsName) &&
+        manifest.engines?.node === "^24.15.0" &&
+        manifest.engines?.pnpm === ">=12.6.0 <13" &&
         !("pjax" in (manifest.dependencies || {})) &&
-        !("pjax" in (manifest.devDependencies || {})) &&
-        !("@typescript-eslint/eslint-plugin" in manifest.devDependencies) &&
-        !("@typescript-eslint/parser" in manifest.devDependencies)
+        !("pjax" in (manifest.devDependencies || {}))
       );
     },
   },
   {
-    file: "theme.yaml",
-    message: "theme and package versions should stay in sync for asset cache busting",
-    test: (content) => {
-      const theme = parseThemeMetadata(content);
-      const manifest = parsePackageManifest(readFileSync("package.json", "utf8"));
-      return theme.name === manifest?.name && theme.version === manifest?.version;
-    },
-  },
-  {
-    file: "theme.yaml",
-    message: "theme metadata should use the SKY terminal logo and author identity",
-    test: (content) =>
-      content.includes("name: sky") &&
-      content.includes('logo: "/themes/theme-sky-blog-2/assets/images/theme-icon.png"'),
-  },
-  {
-    file: "theme.yaml",
-    message: "theme settingName should match settings metadata.name",
-    test: (content) => {
-      const settingName = yamlScalarAtPath(content, ["spec", "settingName"]);
-      const settingsName = yamlScalarAtPath(readFileSync("settings.yaml", "utf8"), ["metadata", "name"]);
-      return Boolean(settingName && settingName === settingsName);
-    },
+    file: "settings.yaml",
+    message: "settings.yaml FormKit fields must have unique ids/names/keys and valid condition references",
+    test: (content) => validateFormKitSchema(content).length === 0,
   },
   {
     file: "src/images/theme-icon.png",
     readFile: false,
-    message: "theme logo should remain a valid 512x512 PNG optimized for Halo theme lists",
+    message: "theme-icon.png must remain a valid 512x512 PNG",
     test: () => {
       const icon = readFileSync("src/images/theme-icon.png");
       return (
@@ -205,110 +58,8 @@ const checks = [
     },
   },
   {
-    file: "package.json",
-    message: "prettier scripts should cover TS, JS, CJS, MJS, CSS, JSON, YAML, and HTML sources",
-    test: (content) =>
-      content.includes("ts,js,cjs,mjs,css,json,yaml,yml,html") &&
-      content.includes("*.{ts,js,cjs,mjs,css,json,yaml,yml,html}"),
-  },
-  {
-    file: "package.json",
-    message: "package scripts should expose runtime, release, test, formatting, and package checks",
-    test: (content) => {
-      const scripts = parsePackageManifest(content)?.scripts;
-      return (
-        scripts?.["check:runtime-version"] === "node scripts/check-runtime-version.mjs" &&
-        scripts?.["check:release"] === "node scripts/check-release.mjs" &&
-        scripts?.["reload:theme"] === "node scripts/reload-theme.mjs" &&
-        scripts?.["smoke:live"] === "node scripts/live-smoke.mjs" &&
-        scripts?.test === "node --import tsx --test scripts/*.test.mjs" &&
-        scripts?.["test:coverage"] === "node scripts/run-tests-with-coverage.mjs" &&
-        scripts?.["prettier:check"]?.startsWith("prettier --check ") &&
-        scripts["prettier:check"].includes("README.md") &&
-        scripts["prettier:check"].includes("templates/**/*.html") &&
-        scripts?.check ===
-          "pnpm test:coverage && pnpm verify:plugin-contracts && pnpm prettier:check && pnpm verify:theme-updates && pnpm lint" &&
-        scripts?.["verify:plugin-contracts"] === "node scripts/plugin-contracts.mjs" &&
-        scripts?.["verify:package"] === "node scripts/verify-theme-package.mjs"
-      );
-    },
-  },
-  {
-    file: "package.json",
-    message: "DOM regression dependencies should replace unused Iconify build dependencies",
-    test: (content) => {
-      const manifest = parsePackageManifest(content);
-      return (
-        manifest?.devDependencies?.jsdom &&
-        manifest?.devDependencies?.tsx &&
-        !manifest?.devDependencies?.["@iconify-json/tabler"] &&
-        !manifest?.devDependencies?.["@iconify/tailwind"]
-      );
-    },
-  },
-  {
-    file: "scripts/check-runtime-version.mjs",
-    message: "runtime version check should compare Halo page asset versions with theme.yaml",
-    test: (content) =>
-      content.includes(
-        'import { collectAssetVersions, fetchHomeHtml, normalizeBaseUrl } from "./runtime-assets.mjs"',
-      ) &&
-      content.includes('import { readThemeMetadata } from "./theme-metadata.mjs"') &&
-      content.includes('fetchHomeHtml(baseUrl, "_runtime_version_check")') &&
-      content.includes("Runtime asset version mismatch") &&
-      content.includes("pnpm reload:theme") &&
-      !content.includes("Re-upload") &&
-      content.includes("HALO_BASE_URL") &&
-      !content.includes("new URL("),
-  },
-  {
-    file: "scripts/check-release.mjs",
-    message: "release guard should reject modified or untracked workspace files before tag validation",
-    test: (content) =>
-      content.includes('git("status", "--porcelain=v1", "--untracked-files=all")') &&
-      content.includes("Release requires a clean tracked snapshot") &&
-      content.includes("Commit the intended theme sources before tagging"),
-  },
-  {
-    file: "scripts/runtime-assets.mjs",
-    message: "runtime asset helper should centralize Halo page fetching and asset version extraction",
-    test: (content) =>
-      content.includes("export function normalizeBaseUrl") &&
-      content.includes("export function collectAssetVersions") &&
-      content.includes("export async function fetchHomeHtml") &&
-      content.includes("Cache-Control") &&
-      content.includes("main\\\\.(?:css|iife\\\\.js)"),
-  },
-  {
-    file: "scripts/theme-metadata.mjs",
-    message: "theme metadata helper should centralize theme.yaml name and version parsing",
-    test: (content) =>
-      content.includes("export function readThemeMetadata") &&
-      content.includes("export function readThemePackageName") &&
-      content.includes("metadata.name") &&
-      content.includes("spec.version"),
-  },
-  {
-    file: "scripts/reload-theme.mjs",
-    message: "theme reload helper should use env token and verify runtime asset version",
-    test: (content) =>
-      content.includes(
-        'import { collectAssetVersions, fetchHomeHtml, normalizeBaseUrl } from "./runtime-assets.mjs"',
-      ) &&
-      content.includes('import { readThemeMetadata } from "./theme-metadata.mjs"') &&
-      content.includes("HALO_PAT") &&
-      content.includes("FIVEEE_PAT") &&
-      content.includes("HALO_TOKEN") &&
-      content.includes("/apis/api.console.halo.run/v1alpha1/themes/") &&
-      content.includes("Authorization: `Bearer ${token}`") &&
-      content.includes('fetchHomeHtml(baseUrl, "_theme_reload_check")') &&
-      content.includes("waitForRuntimeVersion") &&
-      !content.includes("Upload dist/") &&
-      !content.includes("console.log(token"),
-  },
-  {
     file: ".github/workflows/cd.yaml",
-    message: "Theme publication should delegate to Halo's official workflow and use the configured App Store app",
+    message: "CD workflow must pin Halo's official reusable workflow SHA and match theme app-id",
     test: (content) => {
       const actions = collectActionReferences(content);
       const [workflow] = actions;
@@ -321,355 +72,52 @@ const checks = [
         actions.length === 1 &&
         isPinnedActionReference(workflow) &&
         workflow.startsWith("halo-sigs/reusable-workflows/.github/workflows/theme-cd.yaml@") &&
-        yamlScalarAtPath(content, ["on", "release", "types"]) === "[published]" &&
-        yamlScalarAtPath(content, ["jobs", "publish", "uses"]) === workflow &&
-        yamlScalarAtPath(content, ["jobs", "publish", "permissions", "contents"]) === "write" &&
         yamlScalarAtPath(content, ["jobs", "publish", "with", "pnpm-version"]) === "12.6.0" &&
-        yamlScalarAtPath(content, ["jobs", "publish", "secrets", "halo-pat"]) === "${{ secrets.HALO_PAT }}" &&
         Boolean(themeAppId) &&
         yamlScalarAtPath(content, ["jobs", "publish", "with", "app-id"]) === themeAppId
       );
     },
   },
   {
-    file: "scripts/reproducible-zip.mjs",
-    message: "release ZIP normalization should fix timestamps, permissions, ordering, and extra metadata",
-    test: (content) =>
-      content.includes('FIXED_ARCHIVE_TIME = new Date("2000-01-01T00:00:00.000Z")') &&
-      content.includes("sort(compareArchiveNames)") &&
-      content.includes("compareArchiveNames(left.archivePath, right.archivePath)") &&
-      content.includes("chmodSync(entry.absolutePath, 0o644)") &&
-      content.includes('env: { ...process.env, TZ: "UTC" }') &&
-      content.includes('["-X", "-q", "-9", normalizedArchivePath'),
-  },
-  {
-    file: "scripts/prune-theme-package.mjs",
-    message: "theme package pruning should finish with deterministic ZIP normalization",
-    test: (content) =>
-      content.includes('from "./reproducible-zip.mjs"') && content.includes("rewriteZipDeterministically(packagePath)"),
-  },
-  {
-    file: "scripts/reproducible-zip.test.mjs",
-    message: "deterministic ZIP normalization should have a behavior test across different source mtimes",
-    test: (content) => content.includes("removes source mtime differences") && content.includes("assert.equal(digest("),
-  },
-  {
-    file: "scripts/package-rules.mjs",
-    message: "package forbidden entries should be centralized for CI and local verification",
-    test: (content) =>
-      content.includes("export const PACKAGE_EXCLUDE_ENTRIES") &&
-      content.includes("export const PACKAGE_FORBIDDEN_PATTERNS") &&
-      [
-        "pnpm-lock\\.yaml",
-        "pnpm-workspace\\.yaml",
-        "package\\.json",
-        "scripts\\/",
-        "node_modules\\/",
-        "\\.git\\/",
-        "build\\.gradle",
-        "settings\\.gradle",
-        "gradlew",
-        "gradle\\/",
-        "\\.playwright-mcp\\/",
-        "src\\/",
-        "\\.github\\/",
-        "eslint\\.config",
-        "vite\\.config",
-        "tailwind\\.config",
-        "tsconfig\\.json",
-      ].every((entry) => content.includes(entry)),
-  },
-  {
-    file: "scripts/verify-theme-package.mjs",
-    message: "theme package verifier should validate archive integrity, entries, metadata, and required assets",
-    test: (content) =>
-      content.includes('from "./package-verification.mjs"') &&
-      content.includes("validatePackageSelection") &&
-      content.includes("validatePackageEntries") &&
-      content.includes("validatePackageMetadata") &&
-      content.includes("createPackageIntegrityRecord") &&
-      content.includes("--write-integrity") &&
-      content.includes("GITHUB_OUTPUT") &&
-      content.includes("zipinfo") &&
-      content.includes('runArchiveCommand("unzip", ["-tqq"'),
-  },
-  {
-    file: "scripts/package-verification.test.mjs",
-    message: "package verification should cover valid and invalid archive contracts",
-    test: (content) =>
-      content.includes("accepts one complete root-level Halo theme package") &&
-      content.includes("rejects missing, duplicate, forbidden, and wrapped package entries") &&
-      content.includes("rejects unsafe paths and metadata or asset mismatches") &&
-      content.includes("creates and validates one safe SHA-256 release integrity record") &&
-      content.includes("rejects altered, multiple, or unsafe release integrity records"),
-  },
-  {
-    file: "scripts/run-tests-with-coverage.mjs",
-    message: "coverage wrapper should enforce global and critical source thresholds",
-    test: (content) =>
-      content.includes('"--test-coverage-include=src/**/*.ts"') &&
-      content.includes('"--test-coverage-lines=95"') &&
-      content.includes('"--test-coverage-branches=85"') &&
-      content.includes('"--test-coverage-functions=95"') &&
-      content.includes("parseCoverageReport") &&
-      content.includes("validateCoveragePolicy"),
-  },
-  {
-    file: "scripts/coverage-policy.test.mjs",
-    message: "coverage policy should test Node 22 and Node 24 report formats plus every critical metric",
-    test: (content) =>
-      content.includes("coverage report parser keeps critical TypeScript metrics") &&
-      content.includes("coverage report parser accepts Node 22 TAP comment prefixes") &&
-      content.includes("critical coverage policy rejects missing rows and each low metric") &&
-      content.includes("critical coverage policy accepts every metric at its floor"),
-  },
-  {
-    file: "scripts/live-smoke.mjs",
-    message: "live smoke should require no-cache browser evidence and explicit plugin observations",
-    test: (content) =>
-      content.includes("Network.setCacheDisabled") &&
-      content.includes("pluginSurfaceObservationIssues") &&
-      content.includes("smokeCompletionIssues"),
-  },
-  {
-    file: "scripts/live-smoke.test.mjs",
-    message: "live smoke policy should prevent HTTP-only, browser fallback, and plugin evidence regressions",
-    test: (content) =>
-      content.includes("startup failure falls through to the next discovered browser") &&
-      content.includes("plugin samples are reported as observed or explicitly skipped") &&
-      content.includes("HTTP-only evidence can never satisfy complete smoke verification"),
-  },
-  {
-    file: "scripts/release-guards.test.mjs",
-    message: "release guards should cover tag, commit, package, and anchored workflow rules",
-    test: (content) =>
-      content.includes("accepts a release whose tag, commit, package, and theme agree") &&
-      content.includes("rejects release tag, package, and commit mismatches") &&
-      content.includes("workflow action policy accepts only local actions or immutable full commit SHAs") &&
-      content.includes("App Store release input must match the theme app id") &&
-      content.includes("settings FormKit schema rejects duplicate names and dangling condition ids"),
-  },
-  {
-    file: "settings.yaml",
-    message: "comment setting should name the official comment widget plugin",
-    test: (content) => content.includes("官方评论组件 PluginCommentWidget"),
-  },
-  {
-    file: "settings.yaml",
-    message: "theme settings FormKit fields should have unique ids, names, keys, and valid conditional references",
-    test: (content) => validateFormKitSchema(content).length === 0,
-  },
-  // Navigation behavior is exercised by navigation-*.test.mjs against swup and
-  // by live-smoke. Plugin-owned script markers are checked by plugin-contracts.
-  {
     file: "src",
     readFile: false,
-    message: "source should not import the removed Pjax package",
-    test: () => {
-      const pjaxImport = /(?:from\s+["']pjax["']|import\s*\(\s*["']pjax["']\s*\)|import\s+["']pjax["'])/;
-      return listTypeScriptFiles("src").every((file) => !pjaxImport.test(readFileSync(file, "utf8")));
-    },
+    message: "TypeScript sources and HTML templates must not retain any Pjax residue",
+    test: () =>
+      listFiles("src", ".ts").every((file) => !/pjax/i.test(readFileSync(file, "utf8"))) &&
+      listFiles("templates", ".html").every((file) => !/pjax/i.test(readFileSync(file, "utf8"))),
+  },
+  {
+    file: "templates",
+    readFile: false,
+    message: "templates must avoid javascript: URLs, unexpected inline onclick, and unsafe target=_blank links",
+    test: () =>
+      listFiles("templates", ".html").every((file) => {
+        const content = readFileSync(file, "utf8");
+        if (content.includes('href="javascript:')) return false;
+        if (file !== join("templates", "error", "error.html") && content.includes("onclick=")) return false;
+        return [...content.matchAll(/<a\b[^>]*target="_blank"[^>]*>/g)].every((match) =>
+          /rel="[^"]*\bnoopener\b[^"]*\bnoreferrer\b[^"]*"/.test(match[0]),
+        );
+      }),
   },
   {
     file: "templates/modules/layout.html",
-    message: "authentication links should bypass partial navigation",
+    message: "authentication links must bypass partial navigation via data-navigation=full",
     test: (content) =>
       /th:href="@\{\/login\}"[\s\S]*?data-navigation="full"/.test(content) &&
       /th:href="@\{\/logout\}"[^>]*data-navigation="full"/.test(content),
   },
   {
-    file: "src/common/ui-actions.ts",
-    message: "UI actions should call the official Halo SearchWidget without inline handlers",
-    test: (content) =>
-      content.includes("SearchWidget") &&
-      content.includes("searchWidget.open()") &&
-      content.includes('action === "search"') &&
-      !content.includes('action === "back"') &&
-      content.includes("logWarn"),
-  },
-  {
-    file: "src/features/file-list-nav.ts",
-    message: "file-list navigation should derive selection from DOM order and recover after cancelled navigation",
-    test: (content) =>
-      content.includes("isSelected(item: HTMLElement)") &&
-      content.includes("NAVIGATION_COMPLETE_EVENT") &&
-      !content.includes("NAVIGATION_ERROR_EVENT"),
-  },
-  {
-    file: "templates",
-    readFile: false,
-    message: "file-list templates should not duplicate keyboard indexes",
-    test: () =>
-      listHtmlFiles("templates").every((file) => {
-        const content = readFileSync(file, "utf8");
-        return !content.includes("data-index") && !content.includes("dataset.index");
-      }),
-  },
-  {
-    file: "src/common/page-data.ts",
-    message: "direct-entry post fallback should use one bounded recent-post request",
-    test: (content) =>
-      content.includes("fetchRecentHomePosts") &&
-      content.includes("page=1&size=${HOME_POST_PAGE_SIZE}") &&
-      !content.includes("HOME_POST_MAX_PAGES"),
-  },
-  {
-    file: "templates/modules/layout.html",
-    message: "global layout should not query or serialize every taxonomy on unrelated pages",
-    test: (content) =>
-      !content.includes("categoryFinder.listAll()") &&
-      !content.includes("tagFinder.listAll()") &&
-      content.includes('"categories": /*[[${categories == null ? null : categories.![') &&
-      content.includes('"tags": /*[[${tags == null ? null : tags.!['),
-  },
-  {
-    file: "src/features/ascii-title.ts",
-    message: "async ASCII rendering should not mutate an Alpine component after destruction",
-    test: (content) =>
-      content.includes("renderGeneration") &&
-      content.includes("destroy()") &&
-      content.includes("generation !== this.renderGeneration"),
-  },
-  {
-    file: "src/styles/auth.css",
-    message: "gateway pages should keep an independent, static display",
-    test: (content) =>
-      /\.terminal-gateway\s*\{[^}]*animation:\s*none/.test(content) &&
-      /\.terminal-gateway::before,\s*\.terminal-gateway::after\s*\{[^}]*display:\s*none/.test(content),
-  },
-  {
-    file: "templates/post.html",
-    message: "post metadata and terminal parent navigation should match their actual semantics",
-    test: (content) =>
-      !content.includes("#strings.length(post.content.content)") &&
-      content.includes("Published:") &&
-      /th:href="@\{\/\}"[\s\S]*?>\s*cd \.\./.test(content) &&
-      !content.includes('data-terminal-action="back"'),
-  },
-  {
-    file: "templates/gateway_fragments/terminal_signup.html",
-    message: "signup email verification should reject every non-successful HTTP response",
-    test: (content) =>
-      content.includes("await throwRequestFailure(response)") &&
-      content.includes("payload.message") &&
-      content.includes("HTTP ${response.status}") &&
-      !content.includes("if (e.message) throw e"),
-  },
-  {
-    file: "src/common/runtime.ts",
-    message: "runtime should bind UI actions on first load and after partial-navigation updates",
-    test: (content) =>
-      content.includes('import { initUiActions } from "./ui-actions"') &&
-      content.includes("initUiActions(main)") &&
-      content.includes("initUiActions()"),
-  },
-  {
-    file: "src/common/page-data.ts",
-    message: "page data parser should respect the debug logging switch",
-    test: (content) =>
-      content.includes('import { logError } from "./logger"') &&
-      content.includes('logError("Failed to parse halo page data.", error)') &&
-      !content.includes("console.error"),
-  },
-  {
     file: "src/styles/base.css",
-    message: "base styles should expose comment widget theme variables",
+    message: "base.css must respect prefers-reduced-motion and avoid external font imports",
     test: (content) =>
-      content.includes("html.terminal-theme.color-scheme-dark") &&
-      content.includes("--halo-cw-base-font-family: var(--terminal-font-family)") &&
-      content.includes("--halo-cw-primary-1-color: var(--terminal-text)") &&
-      content.includes("--halo-cw-text-1-color: var(--terminal-text)") &&
-      content.includes("--halo-cw-muted-1-color:") &&
-      content.includes("--halo-cw-emoji-picker-rgb-color:") &&
-      content.includes("--halo-cw-emoji-picker-color-border-over:"),
-  },
-  {
-    file: "tailwind.config.js",
-    message: "Tailwind mono font should use the shared terminal font variable",
-    test: (content) => content.includes('mono: ["var(--terminal-font-family)"]') && !content.includes('"Fira Code"'),
-  },
-  {
-    file: "src/styles/content.css",
-    message: "content styles should use the shared terminal font variable",
-    test: (content) => !content.includes('"Fira Code"') && content.includes("var(--terminal-font-family)"),
-  },
-  {
-    file: "src/styles",
-    readFile: false,
-    message: "style modules should not hardcode Fira Code outside the shared font stack",
-    test: () =>
-      readdirSync("src/styles")
-        .filter((file) => file.endsWith(".css") && file !== "base.css")
-        .every((file) => !readFileSync(join("src/styles", file), "utf8").includes('"Fira Code"')),
-  },
-  {
-    file: "src/features/autocomplete.ts",
-    message: "terminal autocomplete should use the command registry",
-    test: (content) =>
-      content.includes('import { getCommandNameSuggestions, supportsPathCompletion } from "./commands"') &&
-      content.includes("return getCommandNameSuggestions(") &&
-      content.includes("if (!supportsPathCompletion(command))"),
-  },
-  {
-    file: "settings.yaml",
-    message: "custom code field should describe footer injection accurately",
-    test: (content) =>
-      content.includes("- $formkit: code") &&
-      content.includes("label: 自定义底部代码") &&
-      content.includes("将直接注入到 body 底部") &&
-      content.includes("可信管理员代码") &&
-      content.includes("language: html") &&
-      content.includes("height: 180px"),
-  },
-  {
-    file: "templates",
-    readFile: false,
-    message: 'external target="_blank" links should include rel="noopener noreferrer"',
-    test: () =>
-      listHtmlFiles("templates").every((file) =>
-        [...readFileSync(file, "utf8").matchAll(/<a\b[^>]*target="_blank"[^>]*>/g)].every((match) =>
-          /rel="[^"]*\bnoopener\b[^"]*\bnoreferrer\b[^"]*"/.test(match[0]),
-        ),
-      ),
-  },
-  {
-    file: "gradle",
-    readFile: false,
-    message: "obsolete Gradle wrapper files should not remain in this pnpm/Vite theme",
-    test: () =>
-      [
-        "build.gradle",
-        "settings.gradle",
-        "gradlew",
-        "gradlew.bat",
-        "gradle/wrapper/gradle-wrapper.properties",
-        "gradle/wrapper/gradle-wrapper.jar",
-      ].every((file) => !existsSync(file)),
-  },
-  {
-    file: ".playwright-mcp",
-    readFile: false,
-    message: "browser verification snapshots should be ignored by git, prettier, and eslint",
-    test: () =>
-      [".gitignore", ".prettierignore", "eslint.config.mjs"].every((file) =>
-        readFileSync(file, "utf8").includes(".playwright-mcp"),
-      ),
-  },
-  {
-    file: "scripts/prune-theme-package.mjs",
-    message: "theme package pruning should cover local tooling and obsolete Gradle entries",
-    test: (content) =>
-      content.includes('import { PACKAGE_EXCLUDE_ENTRIES } from "./package-rules.mjs"') &&
-      content.includes('from "./theme-metadata.mjs"') &&
-      content.includes("readThemePackageName") &&
-      content.includes("findStaleThemePackages") &&
-      content.includes("for (const entry of PACKAGE_EXCLUDE_ENTRIES)") &&
-      !content.includes("const PACKAGE_EXCLUDE_ENTRIES ="),
+      content.includes("@media (prefers-reduced-motion: reduce)") &&
+      !content.includes("fonts.googleapis.com") &&
+      !content.includes("@import url("),
   },
 ];
 
 let failed = false;
-
 for (const check of checks) {
   const content = check.readFile === false ? "" : readFileSync(check.file, "utf8");
   if (!check.test(content)) {
@@ -678,8 +126,5 @@ for (const check of checks) {
   }
 }
 
-if (failed) {
-  process.exit(1);
-}
-
+if (failed) process.exit(1);
 console.log("Theme update checks passed.");

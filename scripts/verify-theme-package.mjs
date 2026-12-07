@@ -21,7 +21,7 @@ import {
   validatePackageMetadata,
   validatePackageSelection,
 } from "./package-verification.mjs";
-import { parseThemeMetadata, readThemeMetadata, readThemePackageName } from "./theme-metadata.mjs";
+import { parseThemeMetadata, readThemeMetadata, readThemePackageName } from "./workflow-rules.mjs";
 
 const packagePath = join("dist", readThemePackageName());
 const packageFileName = basename(packagePath);
