@@ -1,6 +1,6 @@
 # 主题本地插件兼容契约（2026-07 历史快照）
 
-本页保留 2026-07-17/18 的 Halo、插件版本和真页证据。当前版本见 [1.3.1 兼容与验收](upgrade-2026-09-24.md#latest-2026-11-24)。下方的 `confirmed` 对应表内记录的版本和日期，验证器沿用此历史基线检查四个主题集成守卫。
+本页保留 2026-07-17/18 的 Halo、插件版本和真页证据基线；`Static-only / live-not-run surfaces` 与 `repository-static` 条目用于校验当前仓库 `HEAD` 的静态集成守卫是否完整。当前版本见 [1.4.0 兼容与验收](upgrade-2026-09-24.md#latest-2026-12-07)。下方的 `confirmed` 对应表内记录的版本和日期，验证器沿用此历史基线检查四个主题集成守卫。
 
 本历史矩阵严格区分以下四类版本：
 
@@ -51,16 +51,16 @@
 
 `Surface IDs` 是静态契约验证器读取的机器真值，必须与源码守卫一一对应；自然语言描述只用于解释范围，不能替代或扩张这些 ID。
 
-| Plugin                  | Static-only surface                                                                                | Surface IDs                                                                                                   | State                         |
-| ----------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `PluginSearchWidget`    | 终端 `search` 命令与搜索 CSS 变量                                                                  | `terminal-search-command`, `search-css-variables`                                                             | static-guarded / live-not-run |
-| `PluginCommentWidget`   | SinglePage guard / 资源标识、评论 CSS 变量与 `data-pjax` 内联模块重放                              | `single-page-comment-guard`, `comment-resource-identity`, `comment-css-variables`, `comment-data-pjax-replay` | static-guarded / live-not-run |
-| `plugin-shiki`          | `extraPathPatterns` 的 window `pjax:complete` 事件、完整 head 生命周期边界与可选插件最低 Halo 版本 | `shiki-extra-path-event`, `head-lifecycle-boundary`, `shiki-minimum-halo-version`                             | static-guarded / live-not-run |
-| `editor-hyperlink-card` | 官方链接卡片 CSS 变量                                                                              | `hyperlink-card-css-variables`                                                                                | static-guarded / live-not-run |
+| Plugin                  | Static-only surface                                                                     | Surface IDs                                                                                                        | State                         |
+| ----------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| `PluginSearchWidget`    | 终端 `search` 命令与搜索 CSS 变量                                                       | `terminal-search-command`, `search-css-variables`                                                                  | static-guarded / live-not-run |
+| `PluginCommentWidget`   | SinglePage guard / 资源标识、评论 CSS 变量与 Swup 评论组件托管生命周期                  | `single-page-comment-guard`, `comment-resource-identity`, `comment-css-variables`, `comment-swup-widget-lifecycle` | static-guarded / live-not-run |
+| `plugin-shiki`          | `shiki-code` 自定义元素无 Pjax 事件边界、完整 head 生命周期边界与可选插件最低 Halo 版本 | `shiki-custom-element-boundary`, `head-lifecycle-boundary`, `shiki-minimum-halo-version`                           | static-guarded / live-not-run |
+| `editor-hyperlink-card` | 官方链接卡片 CSS 变量                                                                   | `hyperlink-card-css-variables`                                                                                     | static-guarded / live-not-run |
 
-`PluginCommentWidget 3.1.2` 的 `<halo:comment>` 输出包含显式 opt-in 的内联 `<script type="module" data-pjax>`，模块负责导入 `comment-widget.js` 并对当前内容标识调用 `init()`。主题的原生局部导航必须重放该内联模块，并通过模块执行完成信号等待 `init()` 调用结束，不能依赖内联 module 不稳定的 `load` 事件而固定等待超时；带 `src` 的 opt-in 模块只允许同源 HTTP(S) 地址，并使用逐次导航标识绕过浏览器 module map 的单次求值限制。当前真页从首页进入测试文章时先发出局部导航 Fetch，随后因目标 Head 插件生命周期契约不同而正确退化为整页 Document；因此本轮真页证据确认的是契约判定、整页退化和组件渲染，内联模块重放仍只记为静态守卫表面。
+`PluginCommentWidget` 的 `<halo:comment>` 输出包含导入同源 `comment-widget.js` 并调用 `init()` 的内联 `<script type="module">`（上游模板带有 `data-pjax` 属性）。主题在 Swup 局部导航期间不保留通用的模块重放器，也不耦合 `data-pjax` 选择器，而是由 `post-navigation.ts` 精确识别官方 `Post` / `SinglePage` 评论初始化块、移除内联脚本并按需加载 `comment-widget` 自定义元素，再通过 `IntersectionObserver` 在进入视口或命中 `#halo-comment` 锚点时挂载组件、离开页面时断开观察器。未识别的第三方评论实现保持 `data-navigation-exit="full"` 整页回退保护。
 
-`plugin-shiki 1.4.1` 的普通 Post / SinglePage 会由服务端输出 `shiki-code`；它的 `extraPathPatterns` 客户端渲染器位于 `<head>`，通过 `window` 监听 `pjax:complete`。主题不恢复 Pjax 依赖：当前页与目标页除 title、SEO meta、canonical / alternate / prev / next、JSON-LD 及未标记内联 `<style>` 外的可执行与外链资源契约一致时，在原生局部导航替换和模块重放完成后向 `window` 派发兼容事件；页面元数据按目标响应精确替换，可执行脚本、外链资源或扩展生命周期节点一旦新增、移除或变化就改用整页导航，让浏览器完整创建或释放页面生命周期。未标记的内联 `<style>` 不参与 Head 生命周期比较；带 `data-theme-navigation-style` 的主题声明式样式仍纳入契约，并在变化时触发整页导航。当前环境没有配置 extra path 真页样本，所以该表面仍明确记为 `live-not-run`。
+`plugin-shiki` 在普通 `Post` / `SinglePage` 下由服务端输出 `<shiki-code>` 自定义元素，Swup 替换 `#main` 时浏览器自动升级并渲染 Shadow DOM 高亮，无需也不再派发任何 Pjax 兼容事件。当前页与目标页除 title、SEO meta、canonical / alternate / prev / next、JSON-LD 及未标记内联 `<style>` 外的可执行与外链资源契约一致时直接完成 Swup 替换；页面元数据按目标响应精确同步，可执行脚本、外链资源或扩展生命周期节点变化时自动切换为整页导航。未标记的内联 `<style>` 不参与 Head 生命周期比较；带 `data-theme-navigation-style` 的主题声明式样式仍纳入契约。
 
 ## Halo core surfaces
 
@@ -76,25 +76,25 @@
 
 后续真页补测应追加新的证据行；只有 `Evidence type=live-page`、`Result=pass` 且 `Environment` 不是 `repository`，同时 `Plugin`、`Version`、`Scope` 与矩阵表面相符时，才同步更新矩阵的 `Tested version` 和 `Status`。`not-run`、静态检查或仅安装成功都不能替代真页结论。
 
-| Evidence ID                  | Date         | Environment                      | Plugin                  | Version                   | Result | Scope                                                                                                                                              | Notes                                                                        | Evidence type       |
-| ---------------------------- | ------------ | -------------------------------- | ----------------------- | ------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------- |
-| `live-search-2026-07-17`     | `2026-07-17` | local Halo 2.25.4                | `PluginSearchWidget`    | `1.7.1`                   | `pass` | 页脚搜索按钮渲染并打开搜索弹窗                                                                                                                     | 真页交互通过                                                                 | `live-page`         |
-| `live-hyperlink-2026-07-17`  | `2026-07-17` | local Halo 2.25.4                | `editor-hyperlink-card` | `1.9.2`                   | `pass` | 文章页 3 个块卡片和 1 个行内卡片渲染                                                                                                               | 真页 DOM 与样式通过                                                          | `live-page`         |
-| `live-comment-2026-07-17`    | `2026-07-17` | local Halo 2.25.4                | `PluginCommentWidget`   | `3.1.2`                   | `pass` | 首页局部导航进入文章、内联模块执行完成、`<comment-widget>` 懒加载渲染与页面就绪时序                                                                | 临时开启评论后真页通过；`page-ready` 约 167 ms；已恢复 `show_comments=false` | `live-page`         |
-| `live-shiki-2026-07-17`      | `2026-07-17` | local Halo 2.25.4                | `plugin-shiki`          | `1.4.1`                   | `pass` | 局部导航进入代码文章后 `shiki-code` 自定义元素、Shadow DOM 高亮、语言标题与代码内容渲染                                                            | 真页识别 26 个 `shiki-code`，高亮输出通过                                    | `live-page`         |
-| `live-search-2026-07-18`     | `2026-07-18` | local Halo 2.25.4 / theme 1.2.11 | `PluginSearchWidget`    | `1.7.1`                   | `pass` | 页脚搜索按钮渲染，搜索弹窗打开/关闭，Escape 后焦点恢复至 `[SEARCH]` 按钮                                                                           | 前台资源为 `v=1.2.11`；无脚本异常                                            | `live-page`         |
-| `live-hyperlink-2026-07-18`  | `2026-07-18` | local Halo 2.25.4 / theme 1.2.11 | `editor-hyperlink-card` | `1.9.2`                   | `pass` | 文章页 3 个块卡片和 1 个行内卡片在 390 px 视口全部可见                                                                                             | 页面、main 均无横向溢出；无脚本异常                                          | `live-page`         |
-| `live-comment-2026-07-18`    | `2026-07-18` | local Halo 2.25.4 / theme 1.2.11 | `PluginCommentWidget`   | `3.1.2`                   | `pass` | 首页点击文章先发起局部导航 Fetch；Head 生命周期差异触发完整 Document 退化，滚动入视口后 `<comment-widget>` 建立 Shadow DOM 并渲染                  | 临时开启真页测试后已恢复 `show_comments=false`；无脚本异常                   | `live-page`         |
-| `live-shiki-2026-07-18`      | `2026-07-18` | local Halo 2.25.4 / theme 1.2.11 | `plugin-shiki`          | `1.4.1`                   | `pass` | 代码文章 26 个 `shiki-code` 均建立可见 Shadow DOM；390 px 下页面无横向溢出                                                                         | 主题容器与代码组件均未越出视口；无脚本异常                                   | `live-page`         |
-| `static-contract-2026-07-18` | `2026-07-18` | repository                       | all listed surfaces     | `theme.yaml spec.version` | `pass` | 模板 guard / tag、`SearchWidget.open()`、CSS DOM / 变量、`data-pjax` 重放、完整 head 边界、页面元数据同步、BFCache 解锁、Halo / Shiki 最低版本条件 | `node scripts/plugin-contracts.mjs`、DOM 回归与 Node 测试通过                | `repository-static` |
+| Evidence ID                  | Date         | Environment                      | Plugin                  | Version                   | Result | Scope                                                                                                                                                             | Notes                                                                        | Evidence type       |
+| ---------------------------- | ------------ | -------------------------------- | ----------------------- | ------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------- |
+| `live-search-2026-07-17`     | `2026-07-17` | local Halo 2.25.4                | `PluginSearchWidget`    | `1.7.1`                   | `pass` | 页脚搜索按钮渲染并打开搜索弹窗                                                                                                                                    | 真页交互通过                                                                 | `live-page`         |
+| `live-hyperlink-2026-07-17`  | `2026-07-17` | local Halo 2.25.4                | `editor-hyperlink-card` | `1.9.2`                   | `pass` | 文章页 3 个块卡片和 1 个行内卡片渲染                                                                                                                              | 真页 DOM 与样式通过                                                          | `live-page`         |
+| `live-comment-2026-07-17`    | `2026-07-17` | local Halo 2.25.4                | `PluginCommentWidget`   | `3.1.2`                   | `pass` | 首页局部导航进入文章、内联模块执行完成、`<comment-widget>` 懒加载渲染与页面就绪时序                                                                               | 临时开启评论后真页通过；`page-ready` 约 167 ms；已恢复 `show_comments=false` | `live-page`         |
+| `live-shiki-2026-07-17`      | `2026-07-17` | local Halo 2.25.4                | `plugin-shiki`          | `1.4.1`                   | `pass` | 局部导航进入代码文章后 `shiki-code` 自定义元素、Shadow DOM 高亮、语言标题与代码内容渲染                                                                           | 真页识别 26 个 `shiki-code`，高亮输出通过                                    | `live-page`         |
+| `live-search-2026-07-18`     | `2026-07-18` | local Halo 2.25.4 / theme 1.2.11 | `PluginSearchWidget`    | `1.7.1`                   | `pass` | 页脚搜索按钮渲染，搜索弹窗打开/关闭，Escape 后焦点恢复至 `[SEARCH]` 按钮                                                                                          | 前台资源为 `v=1.2.11`；无脚本异常                                            | `live-page`         |
+| `live-hyperlink-2026-07-18`  | `2026-07-18` | local Halo 2.25.4 / theme 1.2.11 | `editor-hyperlink-card` | `1.9.2`                   | `pass` | 文章页 3 个块卡片和 1 个行内卡片在 390 px 视口全部可见                                                                                                            | 页面、main 均无横向溢出；无脚本异常                                          | `live-page`         |
+| `live-comment-2026-07-18`    | `2026-07-18` | local Halo 2.25.4 / theme 1.2.11 | `PluginCommentWidget`   | `3.1.2`                   | `pass` | 首页点击文章先发起局部导航 Fetch；Head 生命周期差异触发完整 Document 退化，滚动入视口后 `<comment-widget>` 建立 Shadow DOM 并渲染                                 | 临时开启真页测试后已恢复 `show_comments=false`；无脚本异常                   | `live-page`         |
+| `live-shiki-2026-07-18`      | `2026-07-18` | local Halo 2.25.4 / theme 1.2.11 | `plugin-shiki`          | `1.4.1`                   | `pass` | 代码文章 26 个 `shiki-code` 均建立可见 Shadow DOM；390 px 下页面无横向溢出                                                                                        | 主题容器与代码组件均未越出视口；无脚本异常                                   | `live-page`         |
+| `static-contract-2026-07-18` | `2026-07-18` | repository                       | all listed surfaces     | `theme.yaml spec.version` | `pass` | 模板 guard / tag、`SearchWidget.open()`、CSS DOM / 变量、Swup 评论组件托管与无 Pjax 边界、完整 head 边界、页面元数据同步、BFCache 解锁、Halo / Shiki 最低版本条件 | `node scripts/plugin-contracts.mjs`、DOM 回归与 Node 测试通过                | `repository-static` |
 
 ## Static validation
 
 运行：
 
 ```bash
-node scripts/plugin-contracts.mjs
-node --test scripts/plugin-contracts.test.mjs
+pnpm verify:plugin-contracts
+pnpm test
 ```
 
 验证器只证明仓库内契约仍存在，不会把静态通过自动解释为插件真页兼容。新增插件版本时，应按以下顺序更新：安装态证据 → source 基线审计 → 本地契约审查 → 真页测试 → `Tested version` / `Status`。
