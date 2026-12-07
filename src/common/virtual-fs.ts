@@ -1,41 +1,23 @@
 import type { DirectoryEntry, HaloCurrentRef, HaloPostRecord, HaloTaxonomyRecord } from "./types";
 
-// ── Taxonomy / Post accessors ──────────────────────────────────────
-
-export function getTaxonomyName(item: HaloTaxonomyRecord) {
-  return item.spec?.displayName || item.spec?.slug || item.metadata?.name || "unknown";
+export function safeSegment(value: string | null | undefined, fallback = "unknown") {
+  const normalized = (value?.trim() || fallback).replaceAll("/", "-");
+  return normalized === "." || normalized === ".." || normalized === "~" ? fallback : normalized;
 }
+const appendSegment = (root: string, seg: string) =>
+  `${root.endsWith("/") ? root.slice(0, -1) : root}/${encodeURIComponent(seg)}`;
 
-export function getTaxonomySlug(item: HaloTaxonomyRecord) {
-  return item.spec?.slug || item.metadata?.name || getTaxonomyName(item);
-}
-
-export function getPostName(item: HaloPostRecord) {
-  return item.spec?.title || item.spec?.slug || item.metadata?.name || "untitled";
-}
-
-export function getPostSlug(item: HaloPostRecord) {
-  return item.spec?.slug || item.metadata?.name || getPostName(item);
-}
-
-function getSafePathSegment(value: string | null | undefined) {
-  return (value || "unknown").replaceAll("/", "-");
-}
-
-function appendRouteSegment(root: string, segment: string) {
-  const normalizedRoot = root.endsWith("/") ? root.slice(0, -1) : root;
-  return `${normalizedRoot}/${encodeURIComponent(segment)}`;
-}
-
-export function getRefSlug(ref: HaloCurrentRef | null | undefined) {
-  return getSafePathSegment(ref?.slug || ref?.title || ref?.displayName || "unknown");
-}
-
-export function getCurrentUser() {
-  return window.haloData?.user || "user";
-}
-
-// ── Directory entries ──────────────────────────────────────────────
+export const getTaxonomyName = (item: HaloTaxonomyRecord) =>
+  item.spec?.displayName || item.spec?.slug || item.metadata?.name || "unknown";
+export const getTaxonomySlug = (item: HaloTaxonomyRecord) =>
+  safeSegment(item.spec?.slug || item.metadata?.name || getTaxonomyName(item));
+export const getPostName = (item: HaloPostRecord) =>
+  item.spec?.title || item.spec?.slug || item.metadata?.name || "untitled";
+export const getPostSlug = (item: HaloPostRecord) =>
+  safeSegment(item.spec?.slug || item.metadata?.name || getPostName(item), "untitled");
+export const getRefSlug = (ref: HaloCurrentRef | null | undefined) =>
+  safeSegment(ref?.slug || ref?.title || ref?.displayName || ref?.name || "unknown");
+export const getCurrentUser = () => window.haloData?.user || "user";
 
 export function mapPostsToDirectoryEntries(posts: HaloPostRecord[]): DirectoryEntry[] {
   return posts.map((post) => ({
@@ -47,268 +29,158 @@ export function mapPostsToDirectoryEntries(posts: HaloPostRecord[]): DirectoryEn
   }));
 }
 
+function mapTaxonomies(items: HaloTaxonomyRecord[]): DirectoryEntry[] {
+  return items.map((item) => ({
+    count: item.postCount || 0,
+    date: item.metadata?.creationTimestamp || null,
+    name: getTaxonomyName(item),
+    permalink: item.status?.permalink || null,
+    slug: getTaxonomySlug(item),
+    type: "dir",
+  }));
+}
+
 export function getCurrentIndexPageContent(): DirectoryEntry[] {
   const main = document.getElementById("main");
-  const rootDirectories = getDirectoryContent("~/blog") ?? [];
-  const visibleDirectories = rootDirectories.filter(
-    (entry) =>
-      entry.type === "dir" &&
-      (entry.name === "categories" || entry.name === "tags") &&
-      main?.querySelector(`#link-${entry.name}`),
+  const dirs = (getDirectoryContent("~/blog") ?? []).filter(
+    (e) => e.type === "dir" && (e.name === "categories" || e.name === "tags") && main?.querySelector(`#link-${e.name}`),
   );
-
-  return [...visibleDirectories, ...mapPostsToDirectoryEntries(window.haloData?.currentPosts || [])];
+  return [...dirs, ...mapPostsToDirectoryEntries(window.haloData?.currentPosts || [])];
 }
 
 export function getDirectoryContent(path: string): DirectoryEntry[] | null | undefined {
+  const data = window.haloData;
   if (path === "~/blog") {
     return [
-      {
-        ...(window.haloData?.categoriesLoaded ? { count: window.haloData.categories.length } : {}),
-        name: "categories",
-        type: "dir",
-      },
-      {
-        ...(window.haloData?.tagsLoaded ? { count: window.haloData.tags.length } : {}),
-        name: "tags",
-        type: "dir",
-      },
-      {
-        name: "archives",
-        type: "dir",
-      },
-      ...mapPostsToDirectoryEntries(window.haloData?.homePosts || []),
+      { ...(data?.categoriesLoaded ? { count: data.categories.length } : {}), name: "categories", type: "dir" },
+      { ...(data?.tagsLoaded ? { count: data.tags.length } : {}), name: "tags", type: "dir" },
+      { name: "archives", type: "dir" },
+      ...mapPostsToDirectoryEntries(data?.homePosts || []),
     ];
   }
+  if (path === "~/blog/archives")
+    return data?.pageType === "archives" ? mapPostsToDirectoryEntries(data.currentPosts) : null;
+  if (path === "~/blog/categories") return data?.categoriesLoaded ? mapTaxonomies(data.categories || []) : undefined;
+  if (path === "~/blog/tags") return data?.tagsLoaded ? mapTaxonomies(data.tags || []) : undefined;
 
-  if (path === "~/blog/archives") {
-    return window.haloData?.pageType === "archives" ? mapPostsToDirectoryEntries(window.haloData.currentPosts) : null;
-  }
-
-  if (path === "~/blog/categories") {
-    if (!window.haloData?.categoriesLoaded) {
-      return undefined;
+  for (const [prefix, type, ref] of [
+    ["~/blog/categories/", "category", data?.currentCategory],
+    ["~/blog/tags/", "tag", data?.currentTag],
+    ["~/blog/authors/", "author", data?.currentAuthor],
+  ] as const) {
+    if (path.startsWith(prefix)) {
+      return data?.pageType === type && getRefSlug(ref) === path.slice(prefix.length)
+        ? mapPostsToDirectoryEntries(data.currentPosts)
+        : null;
     }
-    return (window.haloData?.categories || []).map((category) => ({
-      count: category.postCount || 0,
-      date: category.metadata?.creationTimestamp || null,
-      name: getTaxonomyName(category),
-      permalink: category.status?.permalink || null,
-      slug: getTaxonomySlug(category),
-      type: "dir",
-    }));
   }
-
-  if (path === "~/blog/tags") {
-    if (!window.haloData?.tagsLoaded) {
-      return undefined;
-    }
-    return (window.haloData?.tags || []).map((tag) => ({
-      count: tag.postCount || 0,
-      date: tag.metadata?.creationTimestamp || null,
-      name: getTaxonomyName(tag),
-      permalink: tag.status?.permalink || null,
-      slug: getTaxonomySlug(tag),
-      type: "dir",
-    }));
-  }
-
-  if (path.startsWith("~/blog/categories/")) {
-    const slug = path.slice("~/blog/categories/".length);
-    const currentCategorySlug = getRefSlug(window.haloData?.currentCategory);
-
-    if (window.haloData?.pageType === "category" && currentCategorySlug === slug) {
-      return mapPostsToDirectoryEntries(window.haloData.currentPosts);
-    }
-
-    // Not on this category page — return null to trigger navigation
-    return null;
-  }
-
-  if (path.startsWith("~/blog/tags/")) {
-    const slug = path.slice("~/blog/tags/".length);
-    const currentTagSlug = getRefSlug(window.haloData?.currentTag);
-
-    if (window.haloData?.pageType === "tag" && currentTagSlug === slug) {
-      return mapPostsToDirectoryEntries(window.haloData.currentPosts);
-    }
-
-    // Not on this tag page — return null to trigger navigation
-    return null;
-  }
-
-  if (path.startsWith("~/blog/authors/")) {
-    const slug = path.slice("~/blog/authors/".length);
-    const currentAuthorSlug = getRefSlug(window.haloData?.currentAuthor);
-
-    if (window.haloData?.pageType === "author" && currentAuthorSlug === slug) {
-      return mapPostsToDirectoryEntries(window.haloData.currentPosts);
-    }
-
-    return null;
-  }
-
   return null;
 }
 
-// ── Path operations ────────────────────────────────────────────────
-
 export function normalizePath(path: string): string {
-  let normalizedPath = path;
+  const rest =
+    path === "~" || path === "~/blog"
+      ? ""
+      : path.startsWith("~/blog/")
+        ? path.slice(7)
+        : path.startsWith("~/")
+          ? path.slice(2)
+          : path.startsWith("/")
+            ? path.slice(1)
+            : path;
 
-  if (normalizedPath === "~") {
-    normalizedPath = "~/blog";
-  } else if (normalizedPath.startsWith("~/") && !normalizedPath.startsWith("~/blog")) {
-    normalizedPath = `~/blog${normalizedPath.slice(1)}`;
-  }
-
-  if (!normalizedPath.startsWith("~/blog")) {
-    normalizedPath = normalizedPath.startsWith("/") ? `~/blog${normalizedPath}` : `~/blog/${normalizedPath}`;
-  }
-
-  const stack: string[] = [];
-
-  normalizedPath.split("/").forEach((segment) => {
-    if (!segment || segment === ".") {
-      return;
+  const stack = ["~", "blog"];
+  for (const seg of rest.split("/")) {
+    if (!seg || seg === ".") continue;
+    if (seg === "..") {
+      if (stack.length > 2) stack.pop();
+    } else {
+      stack.push(seg);
     }
-
-    if (segment === "..") {
-      if (stack.length > 2) {
-        stack.pop();
-      }
-      return;
-    }
-
-    stack.push(segment);
-  });
-
-  return stack.length < 2 ? "~/blog" : stack.join("/");
+  }
+  return stack.join("/");
 }
 
 export function resolvePath(target: string, currentPath: string): string {
-  if (target.startsWith("/") || target.startsWith("~")) {
-    return normalizePath(target);
-  }
-
-  const basePath = currentPath.endsWith("/") ? currentPath : `${currentPath}/`;
-
-  return normalizePath(`${basePath}${target}`);
+  if (target.startsWith("/") || target === "~" || target.startsWith("~/")) return normalizePath(target);
+  return normalizePath(`${currentPath.endsWith("/") ? currentPath : `${currentPath}/`}${target}`);
 }
 
 export function getParentPath(path: string): string {
-  if (path === "~/blog") {
-    return "~/blog";
-  }
-
-  const segments = path.split("/");
+  const normalized = path === "~/blog" ? path : normalizePath(path);
+  if (normalized === "~/blog") return "~/blog";
+  const segments = normalized.split("/");
   segments.pop();
-
-  return segments.length < 2 ? "~/blog" : segments.join("/");
+  return segments.join("/");
 }
 
-// ── Virtual path ↔ URL mapping ─────────────────────────────────────
-
 export function virtualPathToUrl(path: string): string | null {
-  if (path === "~/blog") {
-    return window.haloData?.urls.home || "/";
-  }
-
-  if (path === "~/blog/categories") {
-    return window.haloData?.urls.categories || "/categories";
-  }
-
-  if (path === "~/blog/tags") {
-    return window.haloData?.urls.tags || "/tags";
-  }
-
-  if (path === "~/blog/archives") {
-    return window.haloData?.urls.archives || "/archives";
-  }
-
-  if (!path.startsWith("~/blog/")) {
-    return null;
-  }
+  const data = window.haloData;
+  if (path === "~/blog") return data?.urls.home || "/";
+  if (path === "~/blog/categories") return data?.urls.categories || "/categories";
+  if (path === "~/blog/tags") return data?.urls.tags || "/tags";
+  if (path === "~/blog/archives") return data?.urls.archives || "/archives";
+  if (!path.startsWith("~/blog/")) return null;
 
   const parentPath = getParentPath(path);
   const segment = path.slice(parentPath.length + 1);
-  if (!segment || segment === "." || segment === "..") {
-    return null;
-  }
+  if (!segment || segment === "." || segment === "..") return null;
 
   if (parentPath === "~/blog/categories") {
-    const category = window.haloData?.categories?.find((item) => getTaxonomySlug(item) === segment);
-
     return (
-      category?.status?.permalink || appendRouteSegment(window.haloData?.urls.categories || "/categories", segment)
+      data?.categories?.find((i) => getTaxonomySlug(i) === segment)?.status?.permalink ||
+      appendSegment(data?.urls.categories || "/categories", segment)
     );
   }
-
   if (parentPath === "~/blog/tags") {
-    const tag = window.haloData?.tags?.find((item) => getTaxonomySlug(item) === segment);
-
-    return tag?.status?.permalink || appendRouteSegment(window.haloData?.urls.tags || "/tags", segment);
-  }
-
-  if (parentPath === "~/blog/authors") {
-    const currentAuthor = window.haloData?.currentAuthor;
-    return getRefSlug(currentAuthor) === segment ? currentAuthor?.permalink || null : null;
-  }
-
-  if (parentPath === "~/blog/pages") {
-    const currentPage = window.haloData?.currentPage ?? window.haloData?.currentPost;
-    return getRefSlug(currentPage) === segment ? currentPage?.permalink || null : null;
-  }
-
-  if (parentPath !== "~/blog") {
-    const entry = getDirectoryContent(parentPath)?.find(
-      (item) => item.type === "file" && getSafePathSegment(item.slug || item.name) === segment,
+    return (
+      data?.tags?.find((i) => getTaxonomySlug(i) === segment)?.status?.permalink ||
+      appendSegment(data?.urls.tags || "/tags", segment)
     );
-    return entry?.permalink || null;
+  }
+  if (parentPath === "~/blog/authors")
+    return getRefSlug(data?.currentAuthor) === segment ? data?.currentAuthor?.permalink || null : null;
+  if (parentPath === "~/blog/pages") {
+    const page = data?.currentPage ?? data?.currentPost;
+    return getRefSlug(page) === segment ? page?.permalink || null : null;
+  }
+  if (parentPath !== "~/blog") {
+    return (
+      getDirectoryContent(parentPath)?.find((i) => i.type === "file" && safeSegment(i.slug || i.name) === segment)
+        ?.permalink || null
+    );
   }
 
-  const { currentPost, homePosts, currentPosts } = window.haloData ?? {};
-  const currentPermalink = getRefSlug(currentPost) === segment ? currentPost?.permalink : null;
-  if (currentPost?.slug && currentPermalink) {
-    return currentPermalink;
-  }
-
-  const findPost = (matches: (post: HaloPostRecord) => boolean) =>
-    homePosts?.find(matches) ?? currentPosts?.find(matches);
-  const bySlug = findPost(({ spec }) => Boolean(spec?.slug && getSafePathSegment(spec.slug) === segment));
-  if (bySlug) {
-    return bySlug.status?.permalink || null;
-  }
-  if (currentPermalink) {
-    return currentPermalink;
-  }
-
-  const post = findPost(
-    (item) => getSafePathSegment(getPostSlug(item)) === segment || getSafePathSegment(getPostName(item)) === segment,
+  const currentPermalink = getRefSlug(data?.currentPost) === segment ? data?.currentPost?.permalink : null;
+  if (data?.currentPost?.slug && currentPermalink) return currentPermalink;
+  const findPost = (fn: (p: HaloPostRecord) => boolean) => data?.homePosts?.find(fn) ?? data?.currentPosts?.find(fn);
+  const bySlug = findPost(({ spec }) => Boolean(spec?.slug && safeSegment(spec.slug) === segment));
+  if (bySlug) return bySlug.status?.permalink || null;
+  if (currentPermalink) return currentPermalink;
+  return (
+    findPost((i) => getPostSlug(i) === segment || safeSegment(getPostName(i)) === segment)?.status?.permalink || null
   );
-  return post?.status?.permalink || null;
 }
 
 export function syncPathWithUrl(): string {
-  switch (window.haloData?.pageType) {
+  const data = window.haloData;
+  switch (data?.pageType) {
     case "archives":
       return "~/blog/archives";
     case "author":
-      return window.haloData.currentAuthor
-        ? `~/blog/authors/${getRefSlug(window.haloData.currentAuthor)}`
-        : "~/blog/authors";
+      return data.currentAuthor ? `~/blog/authors/${getRefSlug(data.currentAuthor)}` : "~/blog/authors";
     case "categories":
       return "~/blog/categories";
     case "category":
-      return `~/blog/categories/${getRefSlug(window.haloData.currentCategory)}`;
+      return `~/blog/categories/${getRefSlug(data.currentCategory)}`;
     case "post":
-      return `~/blog/${getRefSlug(window.haloData.currentPost)}`;
+      return `~/blog/${getRefSlug(data.currentPost)}`;
     case "page": {
-      const currentPage = window.haloData.currentPage ?? window.haloData.currentPost;
-      return currentPage ? `~/blog/pages/${getRefSlug(currentPage)}` : "~/blog/pages";
+      const page = data.currentPage ?? data.currentPost;
+      return page ? `~/blog/pages/${getRefSlug(page)}` : "~/blog/pages";
     }
     case "tag":
-      return `~/blog/tags/${getRefSlug(window.haloData.currentTag)}`;
+      return `~/blog/tags/${getRefSlug(data.currentTag)}`;
     case "tags":
       return "~/blog/tags";
     default:

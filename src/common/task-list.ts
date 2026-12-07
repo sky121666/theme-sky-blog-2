@@ -1,58 +1,37 @@
 export function initTaskListInteraction() {
-  document.querySelectorAll<HTMLElement>('ul[data-type="taskList"] li[data-type="taskItem"]').forEach((item) => {
+  for (const item of document.querySelectorAll<HTMLElement>('ul[data-type="taskList"] li[data-type="taskItem"]')) {
     const label = item.querySelector<HTMLLabelElement>("label");
-    if (!label) {
-      return;
-    }
-
+    if (!label) continue;
     const checkbox = item.querySelector<HTMLInputElement>('input[type="checkbox"]');
 
     if (checkbox) {
-      // Keep the native checkbox as the only semantic and keyboard control.
-      label.removeAttribute("role");
-      label.removeAttribute("aria-checked");
-      label.removeAttribute("aria-disabled");
-      label.removeAttribute("aria-label");
-      label.removeAttribute("tabindex");
+      for (const attr of ["role", "aria-checked", "aria-disabled", "aria-label", "tabindex"])
+        label.removeAttribute(attr);
       item.setAttribute("data-checked", String(checkbox.checked));
-
       if (checkbox.dataset.boundTaskList !== "true") {
         checkbox.dataset.boundTaskList = "true";
-        checkbox.addEventListener("change", () => {
-          item.setAttribute("data-checked", String(checkbox.checked));
-        });
+        checkbox.addEventListener("change", () => item.setAttribute("data-checked", String(checkbox.checked)));
       }
-
-      return;
+      continue;
     }
+    if (label.dataset.boundTaskList === "true") continue;
 
-    if (label.dataset.boundTaskList === "true") {
-      return;
-    }
-
-    const setChecked = (checked: boolean) => {
-      item.setAttribute("data-checked", String(checked));
-      label.setAttribute("aria-checked", String(checked));
+    const toggle = () => {
+      const next = String(item.getAttribute("data-checked") !== "true");
+      item.setAttribute("data-checked", next);
+      label.setAttribute("aria-checked", next);
     };
-
-    const toggleChecked = () => setChecked(item.getAttribute("data-checked") !== "true");
-
     label.dataset.boundTaskList = "true";
     label.setAttribute("role", "checkbox");
     label.setAttribute("aria-checked", String(item.getAttribute("data-checked") === "true"));
     label.setAttribute("aria-label", label.textContent?.trim() || "Toggle task");
     label.tabIndex = 0;
-
-    label.addEventListener("click", (event) => {
-      event.preventDefault();
-      toggleChecked();
-    });
-
-    label.addEventListener("keydown", (event) => {
-      if (event.key === " " || event.key === "Enter") {
-        event.preventDefault();
-        toggleChecked();
+    label.addEventListener("click", (e) => (e.preventDefault(), toggle()));
+    label.addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        toggle();
       }
     });
-  });
+  }
 }

@@ -1,28 +1,75 @@
+import { setCopyButtonState } from "../features/code-blocks";
 import { logWarn } from "./logger";
-import { THEME_SOURCE_HISTORY_DEPTH_KEY } from "./navigation";
-import { initSearchPreviewNavigation } from "./search-preview";
-import { armSearchFocusRestoration, styleSearchSelectedResults } from "./search-widget-dom";
+import {
+  NAVIGATION_FULL_RELOAD_EVENT,
+  NAVIGATION_START_EVENT,
+  navigateToUrl,
+  THEME_SOURCE_HISTORY_DEPTH_KEY,
+} from "./navigation";
 
-type SearchWidget = {
-  open?: () => void;
-};
+const SEARCH_RESTORE_TIMEOUT_MS = 60_000;
+const observedSearchModals = new WeakSet<ShadowRoot>();
+let cancelSearchFocusRestoration: (() => void) | null = null;
 
-const ACTION_ATTRIBUTE = "data-terminal-action";
+function armSearchFocusRestoration(trigger: HTMLElement) {
+  cancelSearchFocusRestoration?.();
+  let timeoutId: number | null = null;
+  let frameId: number | null = null;
+  const cleanup = () => {
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
+    if (frameId !== null) window.cancelAnimationFrame(frameId);
+    window.removeEventListener("click", scheduleCheck, true);
+    window.removeEventListener("keyup", onKeyUp, true);
+    document.removeEventListener(NAVIGATION_START_EVENT, cleanup);
+    document.removeEventListener(NAVIGATION_FULL_RELOAD_EVENT, cleanup);
+    if (cancelSearchFocusRestoration === cleanup) cancelSearchFocusRestoration = null;
+  };
+  const scheduleCheck = () => {
+    frameId ??= window.requestAnimationFrame(() => {
+      frameId = null;
+      const modal = document.querySelector("search-modal");
+      const wrapper = modal?.shadowRoot?.querySelector<HTMLElement>(".modal__wrapper");
+      if (!modal || wrapper?.style.display === "none") {
+        cleanup();
+        if (trigger.isConnected) trigger.focus({ preventScroll: true });
+      }
+    });
+  };
+  const onKeyUp = (e: KeyboardEvent) => e.key === "Escape" && scheduleCheck();
+  window.addEventListener("click", scheduleCheck, true);
+  window.addEventListener("keyup", onKeyUp, true);
+  document.addEventListener(NAVIGATION_START_EVENT, cleanup, { once: true });
+  document.addEventListener(NAVIGATION_FULL_RELOAD_EVENT, cleanup, { once: true });
+  timeoutId = window.setTimeout(cleanup, SEARCH_RESTORE_TIMEOUT_MS);
+  cancelSearchFocusRestoration = cleanup;
+}
+
+function styleSearchSelectedResults() {
+  const modal = document.querySelector("search-modal")?.shadowRoot;
+  if (!modal || observedSearchModals.has(modal)) return;
+  const injectStyle = () => {
+    const form = modal.querySelector("search-form")?.shadowRoot;
+    if (!form || form.querySelector("[data-theme-search-selected]")) return;
+    const style = document.createElement("style");
+    style.dataset.themeSearchSelected = "";
+    style.textContent = `[data-index]:is([class~="!bg-primary"],.bg-primary){--halo-search-widget-primary-color:color-mix(in srgb,#101610 82%,var(--terminal-text));box-shadow:inset 2px 0 var(--terminal-text);}`;
+    form.append(style);
+  };
+  observedSearchModals.add(modal);
+  new MutationObserver(injectStyle).observe(modal, { childList: true, subtree: true });
+  injectStyle();
+}
+
 export function openSearchWidget(
   trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null,
 ) {
-  const searchWidget = (window as unknown as { SearchWidget?: SearchWidget }).SearchWidget;
-
+  const searchWidget = (window as unknown as { SearchWidget?: { open?: () => void } }).SearchWidget;
   if (typeof searchWidget?.open === "function") {
-    initSearchPreviewNavigation();
-    if (trigger) {
-      armSearchFocusRestoration(trigger);
-    }
+    if (trigger) armSearchFocusRestoration(trigger);
     searchWidget.open();
     styleSearchSelectedResults();
     return true;
   }
-
   logWarn("Official Halo SearchWidget is not loaded.");
   return false;
 }
@@ -31,46 +78,42 @@ function returnToSource(trigger: HTMLElement) {
   const state = window.history.state;
   const previousUrl =
     typeof state?.themePreviousUrl === "string" && state.themePreviousUrl ? state.themePreviousUrl : document.referrer;
-
   try {
     const source = new URL(previousUrl);
     if (window.history.length > 1 && source.origin === window.location.origin && source.href !== window.location.href) {
       const depth = state?.[THEME_SOURCE_HISTORY_DEPTH_KEY];
-      if (Number.isSafeInteger(depth) && depth > 1 && depth < window.history.length) {
-        window.history.go(-depth);
-      } else {
-        window.history.back();
-      }
+      if (Number.isSafeInteger(depth) && depth >= window.history.length) navigateToUrl(source.href);
+      else if (Number.isSafeInteger(depth) && depth > 1) window.history.go(-depth);
+      else window.history.back();
       return;
     }
   } catch {
-    // A direct entry has no usable same-origin source.
+    // Direct entry without same-origin history.
   }
-
-  window.location.assign(trigger.dataset.homeUrl || window.haloData?.urls.home || "/");
+  navigateToUrl(trigger.dataset.homeUrl || window.haloData?.urls.home || "/");
 }
 
-function handleAction(action: string, trigger: HTMLElement) {
-  if (action === "search") {
-    openSearchWidget(trigger);
-  } else if (action === "source-back") {
-    returnToSource(trigger);
+async function copyCurrentPageLink(trigger: HTMLElement) {
+  const permalink = window.haloData?.currentPost?.permalink || window.haloData?.currentPage?.permalink;
+  const href = new URL(permalink || window.location.href, window.location.href).href;
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
+    await navigator.clipboard.writeText(href);
+    setCopyButtonState(trigger, "copied");
+  } catch {
+    setCopyButtonState(trigger, "failed");
   }
 }
 
 export function initUiActions(root: ParentNode = document) {
-  root.querySelectorAll<HTMLElement>(`[${ACTION_ATTRIBUTE}]`).forEach((element) => {
-    if (element.dataset.terminalActionBound === "true") {
-      return;
-    }
-
-    element.dataset.terminalActionBound = "true";
-    element.addEventListener("click", () => {
-      const action = element.getAttribute(ACTION_ATTRIBUTE);
-
-      if (action) {
-        handleAction(action, element);
-      }
+  for (const el of root.querySelectorAll<HTMLElement>("[data-terminal-action]")) {
+    if (el.dataset.terminalActionBound === "true") continue;
+    el.dataset.terminalActionBound = "true";
+    el.addEventListener("click", () => {
+      const action = el.getAttribute("data-terminal-action");
+      if (action === "search") openSearchWidget(el);
+      else if (action === "source-back") returnToSource(el);
+      else if (action === "copy-link") void copyCurrentPageLink(el);
     });
-  });
+  }
 }

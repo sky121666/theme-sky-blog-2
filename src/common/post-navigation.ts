@@ -6,86 +6,91 @@ export const POST_COMMENT_SECTION_SELECTOR = '.terminal-comments[data-navigation
 
 const POST_GROUP = "content.halo.run";
 const COMMENT_MODULE_PATH = "/plugins/PluginCommentWidget/assets/static/comment-widget.js";
+const ALLOWED_TRACKER_ATTRS = new Set(["async", "defer", "src", "data-group", "data-plural", "data-name", "nonce"]);
 const COMMENT_INIT =
-  /^\s*import\s+\{\s*init\s*\}\s+from\s+"([^"]+)";\s*init\(\s*"#([^"]+)",\s*\{\s*group:\s*"content\.halo\.run",\s*kind:\s*"Post",\s*name:\s*"([^"]+)",?\s*\}\s*\);\s*$/;
+  /^\s*import\s+\{\s*init\s*\}\s+from\s+"([^"]+)";\s*init\(\s*"#([^"]+)",\s*\{\s*group:\s*"content\.halo\.run",\s*kind:\s*"(Post|SinglePage)",\s*name:\s*"([^"]+)",?\s*\}\s*\);\s*$/;
 
+export type ContentResourceKind = "Post" | "SinglePage";
+export type ContentResourcePlural = "posts" | "singlepages";
 export interface PostVisit {
   endpoint: string;
   name: string;
+  plural?: ContentResourcePlural;
 }
-
 export interface PostComments {
   moduleUrl: string;
   containerId: string;
+  kind?: ContentResourceKind;
   name: string;
 }
 
-export function findPostTracker(head: HTMLHeadElement, pageUrl: URL, postName: string) {
+export function findPostTracker(
+  head: HTMLHeadElement,
+  pageUrl: URL,
+  resourceName: string,
+  expectedPlural: ContentResourcePlural = "posts",
+) {
   const candidates = head.querySelectorAll<HTMLScriptElement>(HALO_TRACKER_SELECTOR);
   if (candidates.length !== 1) return null;
   const [script] = candidates;
-  const source = resolveNavigationUrl(script.getAttribute("src")!, pageUrl);
+  const src = resolveNavigationUrl(script.getAttribute("src")!, pageUrl);
   const { group, plural, name } = script.dataset;
-  // Only replace Halo's standard per-resource tracker. Custom tracking options
-  // stay on the native document path, as do all other page-scoped scripts.
   if (
-    source?.origin !== pageUrl.origin ||
-    !source.pathname.endsWith("/halo-tracker.js") ||
-    source.search ||
-    source.hash ||
+    src?.origin !== pageUrl.origin ||
+    !src.pathname.endsWith("/halo-tracker.js") ||
+    src.search ||
+    src.hash ||
     group !== POST_GROUP ||
-    plural !== "posts" ||
-    name !== postName ||
-    script
-      .getAttributeNames()
-      .some(
-        (attribute) =>
-          !["async", "defer", "src", "data-group", "data-plural", "data-name", "nonce"].includes(attribute),
-      )
+    plural !== expectedPlural ||
+    name !== resourceName ||
+    script.getAttributeNames().some((a) => !ALLOWED_TRACKER_ATTRS.has(a))
   ) {
     return null;
   }
   return {
     script,
-    visit: {
-      endpoint: new URL("apis/api.halo.run/v1alpha1/trackers/counter", source).href,
-      name,
-    },
+    visit: { endpoint: new URL("apis/api.halo.run/v1alpha1/trackers/counter", src).href, name, plural: expectedPlural },
   };
 }
 
-export async function recordPostVisit({ endpoint, name }: PostVisit) {
+export async function recordPostVisit({ endpoint, name, plural = "posts" }: PostVisit) {
   try {
     if (window.localStorage.getItem("haloTracker.disabled")) return;
-    const response = await fetch(endpoint, {
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ group: POST_GROUP, plural: "posts", name }),
+      body: JSON.stringify({ group: POST_GROUP, plural, name }),
       keepalive: true,
     });
-    if (!response.ok) logWarn("Unable to record the article visit.", response.status);
+    if (!res.ok) logWarn("Unable to record the article visit.", res.status);
   } catch (error) {
     logWarn("Unable to record the article visit.", error);
   }
 }
 
-export function findPostComments(section: Element, pageUrl: URL, postName: string) {
-  const script = section.querySelector<HTMLScriptElement>(':scope > script[type="module"][data-pjax]:not([src])');
+export function findPostComments(
+  section: Element,
+  pageUrl: URL,
+  resourceName: string,
+  expectedKind: ContentResourceKind = "Post",
+) {
+  const script = section.querySelector<HTMLScriptElement>(':scope > script[type="module"]:not([src])');
   const container = section.querySelector<HTMLElement>(':scope > div[id^="comment-"]');
   const match = script?.textContent?.match(COMMENT_INIT);
   if (!script || !container || !match || section.children.length !== 3) return null;
 
-  const [, source, containerId, name] = match;
+  const [, source, containerId, kind, name] = match;
   const moduleUrl = resolveNavigationUrl(source, pageUrl);
   if (
     containerId !== container.id ||
-    name !== postName ||
+    kind !== expectedKind ||
+    name !== resourceName ||
     moduleUrl?.origin !== pageUrl.origin ||
     moduleUrl.pathname !== COMMENT_MODULE_PATH
   ) {
     return null;
   }
-  return { script, options: { moduleUrl: moduleUrl.href, containerId, name } };
+  return { script, options: { moduleUrl: moduleUrl.href, containerId, kind: expectedKind, name } };
 }
 
 export async function loadPostCommentWidget({ moduleUrl }: PostComments, timeoutMs: number) {
@@ -103,54 +108,41 @@ export async function loadPostCommentWidget({ moduleUrl }: PostComments, timeout
   }
 }
 
-export function observePostComments(main: HTMLElement, { containerId, name }: PostComments) {
+export function observePostComments(main: HTMLElement, { containerId, kind = "Post", name }: PostComments) {
   const container = document.getElementById(containerId);
   if (!container || !main.contains(container)) throw new Error("The article comment container was not found.");
   const listeners = new AbortController();
   let observer: IntersectionObserver | undefined;
 
-  function mount() {
+  const mount = () => {
     observer?.disconnect();
-    if (!container?.isConnected || container.childElementCount) return;
-    const widget = document.createElement("comment-widget") as HTMLElement & {
-      group: string;
-      kind: string;
-      version: string;
-      name: string;
-    };
+    if (!container.isConnected || container.childElementCount) return;
+    const widget = document.createElement("comment-widget") as HTMLElement & Record<string, string>;
     widget.group = POST_GROUP;
-    widget.kind = "Post";
+    widget.kind = kind;
     widget.version = "v1alpha1";
     widget.name = name;
     container.append(widget);
-  }
-
-  function showForHash() {
+  };
+  const showForHash = () => {
     const hash = window.location.hash.slice(1);
-    if (hash !== "halo-comment" && !new URLSearchParams(hash).get("halo-comment")) return false;
+    if (hash !== "halo-comment" && !new URLSearchParams(hash).get("halo-comment")?.trim()) return false;
     mount();
     if (hash === "halo-comment") {
       window.requestAnimationFrame(() => {
-        if (container?.isConnected && window.location.hash === "#halo-comment") {
+        if (container.isConnected && window.location.hash === "#halo-comment") {
           container.scrollIntoView({ behavior: "instant", block: "start" });
         }
       });
     }
     return true;
-  }
+  };
 
-  if (!window.IntersectionObserver) {
-    mount();
-  } else if (!showForHash()) {
-    observer = new window.IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) mount();
-    });
+  if (!window.IntersectionObserver) mount();
+  else if (!showForHash()) {
+    observer = new window.IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && mount());
     observer.observe(container);
   }
-
   window.addEventListener("hashchange", showForHash, { signal: listeners.signal });
-  return () => {
-    observer?.disconnect();
-    listeners.abort();
-  };
+  return () => (observer?.disconnect(), listeners.abort());
 }

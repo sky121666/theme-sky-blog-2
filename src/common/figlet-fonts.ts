@@ -2,34 +2,22 @@ import figlet from "figlet";
 import figletFonts from "../../figlet-fonts.json";
 
 export const SUPPORTED_FIGLET_FONTS = figletFonts;
-
 export type SupportedFigletFont = (typeof SUPPORTED_FIGLET_FONTS)[number];
 
 const supportedFontSet = new Set<string>(SUPPORTED_FIGLET_FONTS);
 const fontLoads = new Map<SupportedFigletFont, Promise<void>>();
 
-function getAssetScriptUrl() {
-  const currentScript = document.currentScript instanceof HTMLScriptElement ? document.currentScript : null;
-  const assetScript = currentScript?.src.includes("/assets/main.iife.js")
-    ? currentScript
-    : document.querySelector<HTMLScriptElement>('script[src*="/assets/main.iife.js"]');
-
-  return assetScript?.src ? new URL(assetScript.src) : null;
-}
-
 function getFontUrl(font: SupportedFigletFont) {
-  const assetScriptUrl = getAssetScriptUrl();
-  const fontUrl = assetScriptUrl
-    ? new URL(`fonts/${encodeURIComponent(font)}.flf`, assetScriptUrl)
+  const current = document.currentScript instanceof HTMLScriptElement ? document.currentScript : null;
+  const script = current?.src.includes("/assets/main.iife.js")
+    ? current
+    : document.querySelector<HTMLScriptElement>('script[src*="/assets/main.iife.js"]');
+  const base = script?.src ? new URL(script.src) : null;
+  const url = base
+    ? new URL(`fonts/${encodeURIComponent(font)}.flf`, base)
     : new URL(`/assets/fonts/${encodeURIComponent(font)}.flf`, window.location.origin);
-
-  // The main asset is versioned with the theme version. Reusing its complete
-  // query string gives font files the same cache-busting contract.
-  if (assetScriptUrl) {
-    fontUrl.search = assetScriptUrl.search;
-  }
-
-  return fontUrl.toString();
+  if (base) url.search = base.search;
+  return url.toString();
 }
 
 export function normalizeFigletFont(font: string): SupportedFigletFont {
@@ -37,24 +25,19 @@ export function normalizeFigletFont(font: string): SupportedFigletFont {
 }
 
 export function registerFigletFont(font: string): Promise<SupportedFigletFont> {
-  const selectedFont = normalizeFigletFont(font);
-  const existingLoad = fontLoads.get(selectedFont);
-  if (existingLoad) {
-    return existingLoad.then(() => selectedFont);
-  }
+  const selected = normalizeFigletFont(font);
+  const cached = fontLoads.get(selected);
+  if (cached) return cached.then(() => selected);
 
-  const load = (async () => {
-    const response = await fetch(getFontUrl(selectedFont));
-    if (!response.ok) {
-      throw new Error(`Figlet font request returned HTTP ${response.status}.`);
-    }
-
-    figlet.parseFont(selectedFont, await response.text());
-  })().catch((error: unknown) => {
-    fontLoads.delete(selectedFont);
-    throw error;
-  });
-
-  fontLoads.set(selectedFont, load);
-  return load.then(() => selectedFont);
+  const load = fetch(getFontUrl(selected))
+    .then(async (res) => {
+      if (!res.ok) throw new Error(`Figlet font request returned HTTP ${res.status}.`);
+      figlet.parseFont(selected, await res.text());
+    })
+    .catch((err: unknown) => {
+      fontLoads.delete(selected);
+      throw err;
+    });
+  fontLoads.set(selected, load);
+  return load.then(() => selected);
 }
