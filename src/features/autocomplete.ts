@@ -1,4 +1,4 @@
-import { getCurrentIndexPageContent, getDirectoryContent, resolvePath } from "../common/virtual-fs";
+import { getCurrentIndexPageContent, getDirectoryContent, normalizePath, resolvePath } from "../common/virtual-fs";
 import { getCommandNameSuggestions, supportsPathCompletion } from "./commands";
 
 export function getSuggestions(input: string, currentPath: string, isPost?: boolean): string[] {
@@ -12,7 +12,7 @@ export function getSuggestions(input: string, currentPath: string, isPost?: bool
   const slash = rawArg.lastIndexOf("/");
   const dirPart = slash >= 0 ? rawArg.slice(0, slash + 1) : "";
   const fileLower = (slash >= 0 ? rawArg.slice(slash + 1) : rawArg).toLowerCase();
-  const lookupPath = dirPart ? resolvePath(dirPart, currentPath) : currentPath;
+  const lookupPath = dirPart ? resolvePath(dirPart, currentPath) : normalizePath(currentPath);
   const rawContent = getDirectoryContent(lookupPath);
   if (!rawContent) return [];
 

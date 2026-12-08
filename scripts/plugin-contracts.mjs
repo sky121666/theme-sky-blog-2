@@ -10,6 +10,7 @@ export const CONTRACT_FILES = Object.freeze([
   "templates/page.html",
   "src/common/ui-actions.ts",
   "src/features/commands.ts",
+  "src/common/head-contract.ts",
   "src/common/navigation.ts",
   "src/common/post-navigation.ts",
   "src/common/runtime.ts",
@@ -236,10 +237,11 @@ export function validatePluginContracts(files) {
     "超链接卡片作用域必须声明暗色 color-scheme",
   );
 
+  const headContract = files["src/common/head-contract.ts"];
   const navigation = files["src/common/navigation.ts"];
   const postNavigation = files["src/common/post-navigation.ts"];
   const runtime = files["src/common/runtime.ts"];
-  if (/pjax/i.test(navigation) || /pjax/i.test(postNavigation) || /pjax/i.test(runtime)) {
+  if (/pjax/i.test(headContract) || /pjax/i.test(navigation) || /pjax/i.test(postNavigation) || /pjax/i.test(runtime)) {
     addIssue(issues, "partial-navigation", "局部导航运行时不得保留任何 Pjax 兼容逻辑");
   }
   expectIncludes(

@@ -1,5 +1,13 @@
 import Swup, { Location as SwupLocation, updateHistoryRecord, type Visit } from "swup";
 import Alpine from "./alpine";
+import {
+  findUnusedLightGalleryResources,
+  getHeadNavigationContractSignatures,
+  headNavigationContractChanged,
+  loadMusicCardAssets,
+  planMusicCardNavigation,
+  syncPageMetadata,
+} from "./head-contract";
 import { logWarn } from "./logger";
 import {
   isPartialNavigationCandidate,
@@ -17,7 +25,9 @@ import {
   type PostVisit,
 } from "./post-navigation";
 import { dispatchRuntimeStatus } from "./runtime-events";
-import type { HaloPageDataPayload, HaloPageType } from "./types";
+import type { HaloPageDataPayload } from "./types";
+
+export { getHeadNavigationContractSignatures, headNavigationContractChanged, syncPageMetadata };
 
 export const NAVIGATION_START_EVENT = "theme:navigation-start";
 export const NAVIGATION_COMPLETE_EVENT = "theme:navigation-complete";
@@ -57,27 +67,9 @@ interface PrefetchedEntry {
 const HTML_CONTENT_TYPE = /(?:^|;)\s*text\/html(?:\s*;|$)/i;
 const HISTORY_ENTRY_KEY = "themePartialNavigationKey";
 const FULL_NAVIGATION_EXIT_SELECTOR = '[data-navigation-exit="full"]';
-const THEME_NAVIGATION_STYLE_ATTRIBUTE = "data-theme-navigation-style";
 const PARTIAL_REQUEST_TIMEOUT_MS = 15_000;
 const PREFETCH_TTL_MS = 10_000;
 const MAX_PREFETCH_ENTRIES = 8;
-const THEME_ROUTES = new Set<HaloPageType>([
-  "index",
-  "archives",
-  "categories",
-  "category",
-  "tags",
-  "tag",
-  "author",
-  "post",
-  "page",
-]);
-const LG_ROOT = "/plugins/PluginLightGallery/assets/static/";
-const LG_INIT =
-  `document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll(\`#article-content img\`)?.forEach(function(node){if(node){node.dataset.src=node.src;}const galleries=document.querySelectorAll(\`#article-content\`);if(galleries.length>0){galleries.forEach(function(node){lightGallery(node,{selector:"img",});});}});});`.replace(
-    /\s+/g,
-    "",
-  );
 
 let navigationController: PartialPageNavigator | null = null;
 
@@ -132,171 +124,6 @@ const currentPageRequiresFullNavigationExit = () =>
     document.head.querySelector(HALO_TRACKER_SELECTOR) ||
     document.getElementById("main")?.querySelector(FULL_NAVIGATION_EXIT_SELECTOR),
   );
-
-function findReusedContactFormLoader(currentHead: HTMLHeadElement, nextHead: HTMLHeadElement, origin: string) {
-  const owner = 'script[src="/contact-form/embed.js"]';
-  const path = "/plugins/PluginContactForm/assets/static/contact-form-loader.iife.js";
-  const sel = `script[defer][src*="${path}?build="]`;
-  const loader = currentHead.querySelector<HTMLScriptElement>(sel);
-  if (!loader) return undefined;
-  const src = resolveNavigationUrl(loader.getAttribute("src") ?? loader.src, origin);
-  return src?.origin === origin &&
-    src.pathname === path &&
-    currentHead.querySelector(owner) &&
-    nextHead.querySelector(owner) &&
-    !nextHead.querySelector(sel)
-    ? loader
-    : undefined;
-}
-
-function findUnusedLightGalleryResources(nextDoc: Document, pageUrl: URL) {
-  if (nextDoc.getElementById("article-content") || document.getElementById("article-content")) return [];
-  const init = Array.from(nextDoc.head.querySelectorAll('script[type="text/javascript"]:not([src])')).find(
-    (s) =>
-      s.getAttributeNames().every((n) => n === "type" || n === "nonce") &&
-      s.textContent?.replace(/\s+/g, "") === LG_INIT,
-  );
-  if (!init) return [];
-  const specs = [
-    ['link[rel="stylesheet"][href]', "href", "css/lightgallery.min.css", ["href", "rel"]],
-    ["script[defer][src]", "src", "js/lightgallery.min.js", ["src", "defer", "nonce"]],
-    ["script[defer][src]", "src", "js/plugins/zoom/lg-zoom.min.js", ["src", "defer", "nonce"]],
-  ] as const;
-  const out: Element[] = [init];
-  for (const [sel, attr, sub, allowed] of specs) {
-    const expected = new URL(LG_ROOT + sub, pageUrl).href;
-    const node = Array.from(nextDoc.head.querySelectorAll(sel)).find(
-      (n) =>
-        n.getAttributeNames().every((a) => (allowed as readonly string[]).includes(a)) &&
-        resolveNavigationUrl(n.getAttribute(attr)!, pageUrl)?.href === expected,
-    );
-    if (!node) return [];
-    out.push(node);
-  }
-  return out;
-}
-
-function findMusicCardAssets(head: HTMLHeadElement, pageUrl: URL) {
-  const styles = head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][data-ncm-card-css]');
-  const scripts = head.querySelectorAll<HTMLScriptElement>("script[defer][data-ncm-card-js]");
-  if (styles.length !== 1 || scripts.length !== 1) return null;
-  const [stylesheet] = styles;
-  const [script] = scripts;
-  const cssUrl = resolveNavigationUrl(stylesheet.getAttribute("href") ?? "", pageUrl);
-  const scriptUrl = resolveNavigationUrl(script.getAttribute("src") ?? "", pageUrl);
-  if (
-    cssUrl?.origin !== pageUrl.origin ||
-    scriptUrl?.origin !== pageUrl.origin ||
-    cssUrl.pathname !== "/plugins/plugin-ncm/assets/static/card.css" ||
-    scriptUrl.pathname !== "/plugins/plugin-ncm/assets/static/card.js" ||
-    !cssUrl.searchParams.get("v") ||
-    cssUrl.search !== scriptUrl.search ||
-    cssUrl.hash ||
-    scriptUrl.hash ||
-    script.dataset.endpoint !== "/music/card/" ||
-    stylesheet.getAttributeNames().some((n) => !["rel", "href", "data-ncm-card-css"].includes(n)) ||
-    script.getAttributeNames().some((n) => !["defer", "src", "data-ncm-card-js", "data-endpoint"].includes(n))
-  ) {
-    return null;
-  }
-  return { stylesheet, script, cssUrl: cssUrl.href, scriptUrl: scriptUrl.href };
-}
-
-function planMusicCardNavigation(nextHead: HTMLHeadElement, currentUrl: URL, nextUrl: URL, pageType: HaloPageType) {
-  const current = findMusicCardAssets(document.head, currentUrl);
-  const next = findMusicCardAssets(nextHead, nextUrl);
-  const canReuse = current && next && current.cssUrl === next.cssUrl && current.scriptUrl === next.scriptUrl;
-  const canKeep = current && !next && THEME_ROUTES.has(pageType);
-  const toLoad = !current && next && (pageType === "post" || pageType === "page") ? next : null;
-  return {
-    ignoreCurrent: current && (canReuse || canKeep) ? [current.stylesheet, current.script] : [],
-    ignoreNext: next && (canReuse || toLoad) ? [next.stylesheet, next.script] : [],
-    toLoad,
-  };
-}
-
-function loadMusicCardAssets({ cssUrl, scriptUrl }: { cssUrl: string; scriptUrl: string }) {
-  const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: cssUrl });
-  link.dataset.ncmCardCss = "";
-  const script = Object.assign(document.createElement("script"), { src: scriptUrl, defer: true });
-  script.dataset.ncmCardJs = "";
-  script.dataset.endpoint = "/music/card/";
-  document.head.append(link, script);
-}
-
-function isPageMetadataElement(el: Element) {
-  const tag = el.tagName.toLowerCase();
-  if (tag === "title") return true;
-  if (tag === "meta") {
-    const n = el.getAttribute("name")?.trim().toLowerCase() ?? "";
-    const p = el.getAttribute("property")?.trim().toLowerCase() ?? "";
-    return (
-      ["author", "description", "keywords", "robots"].includes(n) ||
-      n.startsWith("twitter:") ||
-      p.startsWith("article:") ||
-      p.startsWith("og:")
-    );
-  }
-  if (tag === "link") {
-    const rel = new Set((el.getAttribute("rel") ?? "").toLowerCase().split(/\s+/).filter(Boolean));
-    return ["alternate", "canonical", "next", "prev"].some((v) => rel.has(v));
-  }
-  return tag === "script" && el.getAttribute("type")?.trim().toLowerCase() === "application/ld+json";
-}
-
-function isInertInlineStyleElement(el: Element) {
-  return el.tagName.toLowerCase() === "style" && !el.hasAttribute(THEME_NAVIGATION_STYLE_ATTRIBUTE);
-}
-
-export function getHeadNavigationContractSignatures(root: Document, baseUrl: URL, ignored: readonly Element[] = []) {
-  return Array.from(root.head?.children ?? [])
-    .filter((el) => !ignored.includes(el) && !isPageMetadataElement(el) && !isInertInlineStyleElement(el))
-    .map((el) => {
-      const clone = el.cloneNode(true) as Element;
-      clone.removeAttribute("nonce");
-      for (const attr of ["href", "src"]) {
-        const val = clone.getAttribute(attr)?.trim();
-        if (!val) continue;
-        try {
-          clone.setAttribute(attr, new URL(val, baseUrl).toString());
-        } catch {
-          // Keep malformed attribute verbatim.
-        }
-      }
-      return clone.outerHTML;
-    });
-}
-
-export function headNavigationContractChanged(
-  nextDocument: Document,
-  nextUrl: URL,
-  currentUrl = new URL(window.location.href),
-  ignored = { current: [] as Element[], next: [] as Element[] },
-) {
-  const loader = findReusedContactFormLoader(document.head, nextDocument.head, currentUrl.origin);
-  const cur = getHeadNavigationContractSignatures(
-    document,
-    currentUrl,
-    loader ? [...ignored.current, loader] : ignored.current,
-  );
-  const nxt = getHeadNavigationContractSignatures(nextDocument, nextUrl, ignored.next);
-  return cur.length !== nxt.length || cur.some((s, i) => s !== nxt[i]);
-}
-
-export function syncPageMetadata(nextDocument: Document) {
-  for (const el of Array.from(document.head.children)) {
-    if (el.tagName.toLowerCase() !== "title" && isPageMetadataElement(el)) el.remove();
-  }
-  for (const el of Array.from(nextDocument.head?.children ?? [])) {
-    if (el.tagName.toLowerCase() !== "title" && isPageMetadataElement(el))
-      document.head.appendChild(document.importNode(el, true));
-  }
-  for (const attr of ["lang", "dir"]) {
-    const val = nextDocument.documentElement.getAttribute(attr);
-    if (val) document.documentElement.setAttribute(attr, val);
-    else document.documentElement.removeAttribute(attr);
-  }
-}
 
 export class PartialPageNavigator {
   private client?: Swup;
