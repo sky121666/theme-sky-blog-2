@@ -279,3 +279,91 @@ test("terminal-input component handles history, Tab cycling, Escape cancellation
   assert.match(term.helpText, /^Standalone Page Commands:/);
   term.destroy();
 });
+
+test("virtual-fs covers fallback chains, all pageTypes in syncPathWithUrl, and nested/taxonomy URLs", async () => {
+  assert.equal(getTaxonomyName({}), "unknown");
+  assert.equal(getTaxonomySlug({ spec: { displayName: "A/B" } }), "A-B");
+  assert.equal(getPostName({}), "untitled");
+  assert.equal(getPostSlug({}), "untitled");
+  assert.equal(getRefSlug(null), "unknown");
+  assert.equal(getCurrentUser(), window.haloData?.user || "user");
+  assert.equal(getParentPath("~/blog"), "~/blog");
+  assert.equal(normalizePath("~/custom"), "~/blog/custom");
+  assert.equal(resolvePath("sub", "~/blog/"), "~/blog/sub");
+
+  window.haloData = {
+    categories: [
+      { metadata: { name: "c1" }, spec: { displayName: "Dev", slug: "dev" }, status: { permalink: "/cats/dev" } },
+    ],
+    categoriesLoaded: true,
+    currentAuthor: { name: "sky", permalink: "/authors/sky" },
+    currentCategory: { slug: "dev", permalink: "/cats/dev" },
+    currentPage: { slug: "about", permalink: "/about" },
+    currentPost: { slug: "hello", permalink: "/posts/hello" },
+    currentPosts: [
+      { metadata: { name: "p1" }, spec: { slug: "in-cat", title: "InCat" }, status: { permalink: "/posts/in-cat" } },
+    ],
+    currentTag: { slug: "ts", permalink: "/tags/ts" },
+    homePosts: [],
+    pageType: "category",
+    tags: [],
+    tagsLoaded: true,
+    urls: { archives: "/archives", categories: "/cats/", home: "/", tags: "/tags/" },
+    user: "",
+  };
+  assert.equal(getCurrentUser(), "user");
+  assert.equal(getDirectoryContent("~/blog/categories/dev").length, 1);
+  assert.equal(getDirectoryContent("~/blog/categories/other"), null);
+  assert.equal(getDirectoryContent("~/blog/unknown/sub"), null);
+  assert.equal(virtualPathToUrl("invalid"), null);
+  assert.equal(virtualPathToUrl("~/blog/categories/dev"), "/cats/dev");
+  assert.equal(virtualPathToUrl("~/blog/categories/new"), "/cats/new");
+  assert.equal(virtualPathToUrl("~/blog/tags/new"), "/tags/new");
+  assert.equal(virtualPathToUrl("~/blog/authors/sky"), "/authors/sky");
+  assert.equal(virtualPathToUrl("~/blog/authors/other"), null);
+  assert.equal(virtualPathToUrl("~/blog/pages/about"), "/about");
+  assert.equal(virtualPathToUrl("~/blog/pages/other"), null);
+  assert.equal(virtualPathToUrl("~/blog/categories/dev/in-cat"), "/posts/in-cat");
+  assert.equal(virtualPathToUrl("~/blog/hello"), "/posts/hello");
+  window.haloData.currentPost = { title: "NoSlug", permalink: "/posts/noslug" };
+  assert.equal(virtualPathToUrl("~/blog/NoSlug"), "/posts/noslug");
+
+  const expectedPaths = [
+    ["archives", "~/blog/archives"],
+    ["author", "~/blog/authors/sky"],
+    ["categories", "~/blog/categories"],
+    ["category", "~/blog/categories/dev"],
+    ["post", "~/blog/NoSlug"],
+    ["page", "~/blog/pages/about"],
+    ["tag", "~/blog/tags/ts"],
+    ["tags", "~/blog/tags"],
+    ["index", "~/blog"],
+  ];
+  for (const [pt, expected] of expectedPaths) {
+    window.haloData.pageType = pt;
+    assert.equal(syncPathWithUrl(), expected);
+  }
+  window.haloData.currentAuthor = null;
+  window.haloData.pageType = "author";
+  assert.equal(syncPathWithUrl(), "~/blog/authors");
+  window.haloData.currentPage = null;
+  window.haloData.currentPost = null;
+  window.haloData.pageType = "page";
+  assert.equal(syncPathWithUrl(), "~/blog/pages");
+
+  // commands/autocomplete edges: ls directory not loaded on page, single entry grammar, next/prev article, help lists
+  assert.ok(LIST_HELP.includes("List Page Commands:"));
+  assert.ok(POST_HELP.includes("Post Page Commands:"));
+  window.haloData.pageType = "archives";
+  assert.match((await dispatchCommand("ls", "", "~/blog/archives")).output, /1 entry on this page/);
+  assert.match((await dispatchCommand("ls", "categories/dev", "~/blog")).output, /not loaded/);
+  assert.match((await dispatchCommand("next", "", "~/blog")).output, /No next article/);
+  assert.match((await dispatchCommand("prev", "", "~/blog")).output, /No previous article/);
+  window.haloData.nextPost = "/p/2";
+  window.haloData.prevPost = "/p/0";
+  assert.deepEqual(await dispatchCommand("next", "", "~/blog"), { navigate: "/p/2" });
+  assert.deepEqual(await dispatchCommand("prev", "", "~/blog"), { navigate: "/p/0" });
+  assert.deepEqual(getSuggestions("help x", "~/blog"), []);
+  assert.deepEqual(getSuggestions("cd missing/x", "~/blog"), []);
+  assert.ok(getSuggestions("cd ", "~/blog/categories/").includes("cd dev/"));
+});

@@ -295,3 +295,107 @@ test("ui-actions handle SearchWidget focus & style, source-back depth, and copy-
     break firstLinkSetUnsafe;
   }
 });
+
+test("continuity covers edge guards, anchor rows, async delay cutoff, return timer, and fallback links", async (t) => {
+  const main = document.getElementById("main");
+  const startNav = (detail) => document.dispatchEvent(new CustomEvent(NAVIGATION_START_EVENT, { detail }));
+
+  // Malformed targetUrl & missing candidate row & zero-size rect & mismatched pathname
+  window.haloData = { pageType: "index" };
+  main.innerHTML = "";
+  startNav({ focus: false, fromEntryKey: "1", history: false, targetEntryKey: "2", targetUrl: "http://[" });
+  dispatchPageReady({ pageType: "post" });
+
+  // Direct a.home-file-row without <span> (falls back to .home-file-title / candidate) + mismatched pathname
+  main.innerHTML =
+    '<a id="row-a" class="home-file-row is-selected" href="/posts/one"><div class="home-file-title">One</div></a>';
+  const rowA = document.getElementById("row-a");
+  startNav({
+    focus: false,
+    fromEntryKey: "1",
+    history: false,
+    targetEntryKey: "2",
+    targetUrl: "https://blog.example.com/posts/other",
+  });
+  rowA.querySelector(".home-file-title").getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 });
+  startNav({
+    focus: false,
+    fromEntryKey: "1",
+    history: false,
+    targetEntryKey: "2",
+    targetUrl: "https://blog.example.com/posts/one",
+  });
+
+  // Valid rect via is-selected fallback, then tiny delta skipped, then stale replacedAt > 120ms skipped
+  rowA.querySelector(".home-file-title").getBoundingClientRect = () => ({ left: 10, top: 60, width: 120, height: 24 });
+  startNav({
+    focus: false,
+    fromEntryKey: "1",
+    history: false,
+    targetEntryKey: "2",
+    targetUrl: "https://blog.example.com/posts/one",
+  });
+  main.innerHTML = '<h1 class="reader-title">One</h1>';
+  const titleEl = main.querySelector(".reader-title");
+  titleEl.getBoundingClientRect = () => ({ left: 10, top: 61, width: 120, height: 24 });
+  let animated = false;
+  titleEl.animate = () => ((animated = true), { cancel() {}, oncancel: null, onfinish: null });
+  window.haloData = { currentPage: { permalink: "/posts/one" }, pageType: "page" };
+  dispatchPageReady({ pageType: "page" });
+  await Alpine.nextTick();
+  assert.equal(animated, false);
+
+  // Exceeding MAX_ASYNC_FLIP_DELAY_MS skips animation
+  let perfNow = 1000;
+  t.mock.method(window.performance, "now", () => perfNow);
+  main.innerHTML = '<a class="home-file-row is-selected" href="/posts/two">Two</a>';
+  main.querySelector("a").getBoundingClientRect = () => ({ left: 10, top: 200, width: 100, height: 18 });
+  window.haloData = { pageType: "index" };
+  startNav({
+    focus: false,
+    fromEntryKey: "1",
+    history: false,
+    targetEntryKey: "2",
+    targetUrl: "https://blog.example.com/posts/two",
+  });
+  document.dispatchEvent(new CustomEvent("theme:navigation-success", { detail: {} }));
+  perfNow = 1500;
+  main.innerHTML = '<h1 class="reader-title">Two</h1>';
+  const t2 = main.querySelector(".reader-title");
+  t2.getBoundingClientRect = () => ({ left: 10, top: 40, width: 200, height: 36 });
+  t2.animate = () => ((animated = true), { cancel() {}, oncancel: null, onfinish: null });
+  window.haloData = { pageType: "post" };
+  dispatchPageReady({ pageType: "post" });
+  await Alpine.nextTick();
+  assert.equal(animated, false);
+
+  // Back from page -> list with malformed data-post-permalink, falling back to plain a[href] + timer auto-clear
+  const origSetTimeout = window.setTimeout;
+  let flashCb = null;
+  t.mock.method(window, "setTimeout", (fn, ms) => (ms === 650 ? ((flashCb = fn), 999) : origSetTimeout(fn, ms)));
+  t.mock.method(window, "clearTimeout", () => {});
+  window.haloData = { currentPage: { permalink: "/about" }, pageType: "page" };
+  startNav({
+    focus: false,
+    fromEntryKey: "2",
+    history: false,
+    targetEntryKey: "3",
+    targetUrl: "https://blog.example.com/",
+  });
+  main.innerHTML =
+    '<ul><li class="home-file-row" data-post-record data-post-permalink="http://[bad"><a href="http://[bad">x</a></li><li id="match-row" class="home-file-row"><a href="/about">About</a></li></ul>';
+  window.haloData = { pageType: "index" };
+  dispatchPageReady({ pageType: "index" });
+  const matchRow = document.getElementById("match-row");
+  assert.equal(matchRow.dataset.returnedPost, "true");
+  flashCb?.();
+  assert.equal(matchRow.dataset.returnedPost, undefined);
+
+  // Direct-entry returnToSource fallback to homeUrl & missing SearchWidget warning
+  window.history.replaceState({}, "", "/standalone");
+  const homeNav = new Promise((r) => document.addEventListener(NAVIGATION_FULL_RELOAD_EVENT, r, { once: true }));
+  document.getElementById("back-btn").click();
+  assert.equal((await homeNav).detail.targetUrl, "https://blog.example.com/");
+  delete window.SearchWidget;
+  document.getElementById("search-btn").click();
+});

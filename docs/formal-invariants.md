@@ -1,12 +1,12 @@
 # 隐式不变量形式化证明、反例目录与属性测试映射
 
-本文档形式化刻画 `theme-sky-blog-2` 核心运行时的 **10 项隐式不变量（$I_1 \dots I\_{10}$）**，记录审计与属性测试（PBT）中实际发现并修复的 **20 个最小反例（$C_1 \dots C\_{20}$）**，给出修复后不变量的形式化证明，并映射到 [scripts/invariants.property.test.mjs](../scripts/invariants.property.test.mjs) 中的可执行属性测试。
+本文档形式化刻画 `theme-sky-blog-2` 核心运行时的 **10 项隐式不变量（$I_1 \dots I\_{10}$）**，记录审计与属性测试（PBT）中实际发现并修复的 **21 个最小反例（$C_1 \dots C\_{21}$）**，给出修复后不变量的形式化证明，并映射到 [scripts/invariants.property.test.mjs](../scripts/invariants.property.test.mjs) 中的可执行属性测试。
 
 ---
 
-## 1. 审计与属性测试发现的 20 个真实反例（Counterexamples）
+## 1. 审计与属性测试发现的 21 个真实反例（Counterexamples）
 
-在对隐式不变量进行形式化建模、全量源码逐行审计与随机属性测试（QuickCheck 收缩器）过程中，我们在代码中找出了以下 20 个具体反例并全部修复：
+在对隐式不变量进行形式化建模、全量源码逐行审计与随机属性测试（QuickCheck 收缩器）过程中，我们在代码中找出了以下 21 个具体反例并全部修复：
 
 | 编号          | 违反的不变量                          | 最小反例输入（Witness）                                                                                       | 修复前实际行为（反例现象）                                                                                                                                             | 根因与修复方案                                                                                                                                                                                                                                        | 对应属性测试                        |
 | ------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
@@ -30,6 +30,7 @@
 | **$C\_{18}$** | $I_4$ 畸形链接/BFCache 状态安全       | `<base href="http://[">` + `<a href="http://[bad">` 触发 `pointerover`/`click`；或失败整页加载后 BFCache 返回 | `linkTarget` 与 `findReusedContactFormLoader` 直接 `new URL` 抛未捕获 `TypeError`；`pageshow` 未清除 `#main` 的 `.loading`/`aria-busy`；`#halo-comment=%20` 处理不一致 | 修复：`linkTarget`/`findReusedContactFormLoader` 改为 `resolveNavigationUrl` 返回可空；`navigateFully` 同步清空 `prefetchInFlight`；BFCache `pageshow` 清理 `.loading`/`aria-busy`；统一 `?.trim()`                                                   | `navigation-runtime`                |
 | **$C\_{19}$** | Unicode 代理对与模板空安全            | 文章标题含 Emoji（如 `🚀`）触发打字机动画；或 Halo 配置缺少 `basic`/`footer` 分组                             | `charAt` 拆分 UTF-16 代理对导致首帧闪烁乱码；`layout.html` 未用 `?.` 可能抛 `SpelEvaluationException`                                                                  | 修复：`typewriter` 按 `Array.from(this.text)` 码点步进；`layout.html` 为 `basic?.` 与 `footer?.` 补齐空安全访问                                                                                                                                       | `ui-interactions`                   |
 | **$C\_{20}$** | $I_6$ 预取与导航缓存语义一致性        | 主题资源版本更新后悬停曾访问过的链接再点击；或点击 `<a href="http://[bad">`                                   | `prefetch()` 缺少 `cache: "no-cache"` 命中浏览器陈旧 HTTP 缓存触发误整页重载；畸形 `href` 冒泡至 Swup 抛 `TypeError: Invalid URL`                                      | 修复：`prefetch()` 统一传入 `{ cache: "no-cache", credentials: "same-origin" }`；`blockUnsafeClick` 补充 `event.stopPropagation()` 阻断 Swup 冒泡处理                                                                                                 | `navigation-runtime`                |
+| **$C\_{21}$** | $I_3$ 尾斜杠路径自动补全一致性        | `getSuggestions("cd ", "~/blog/categories/")`                                                                 | 无 `dirPart` 时直接使用未规约的 `currentPath` 查询 `getDirectoryContent`，尾部 `/` 导致返回空补全列表                                                                  | 修复：`autocomplete.ts` 在无 `dirPart` 分支先调用 `normalizePath(currentPath)` 再查询目录内容                                                                                                                                                         | `terminal-shell`                    |
 
 ---
 
@@ -90,7 +91,7 @@
 
 ---
 
-### 不变量 $I_6$：`<head>` 执行契约等价关系（`navigation.ts`）
+### 不变量 $I_6$：`<head>` 执行契约等价关系（`head-contract.ts`, `navigation.ts`）
 
 - **命题**：投影算子 $\pi(D, u, I)$ 将 `head` 子元素过滤掉忽略集 $I$、SEO 元数据标签与无 `data-theme-navigation-style` 的惰性 `<style>` 后，剥离 `nonce` 并将 `href`/`src` 相对基准 $u$ 绝对化。定义 $D_1 \sim_{\text{head}} D_2 \iff \pi(D_1, u_1, I_1) = \pi(D_2, u_2, I_2)$，则 $\sim_{\text{head}}$ 构成等价关系，对 CSP `nonce` 轮换、SEO 元数据变化及客户端运行时注入样式保持不变，且对任意可执行 `<script>` 或主题声明式样式变更严格敏感（返回 `changed = true` 触发整页跳转）。
 - **证明**：字符串序列相等关系天然满足自反性、对称性与传递性，故 $\sim_{\text{head}}$ 为良定义等价关系。`isPageMetadataElement` 与 `isInertInlineStyleElement` 将纯元数据与无标记 `<style>` 正交投影为零元，`clone.removeAttribute("nonce")` 消去每次请求随机生成的 CSP 随机数；反之，任何非元数据 `<script>` 或带 `data-theme-navigation-style` 的 `<style>` 均保留在 $\pi$ 序列中，其属性、顺序或内联文本的任意变动必改变 `clone.outerHTML`，从而使序列不等并触发 `navigateFully`。 $\blacksquare$

@@ -26,7 +26,15 @@ const { PAGE_READY_EVENT, RUNTIME_STATUS_EVENT } = await import("../src/common/r
 const { announceNavigation, bootstrapRuntime, focusNavigationContext } = await import("../src/common/runtime.ts");
 const { findPostComments, findPostTracker, loadPostCommentWidget, observePostComments, recordPostVisit } =
   await import("../src/common/post-navigation.ts");
-const { ensureHomePostsLoaded, fetchRecentHomePosts } = await import("../src/common/page-data.ts");
+const {
+  findReusedContactFormLoader,
+  findUnusedLightGalleryResources,
+  getHeadNavigationContractSignatures,
+  loadMusicCardAssets,
+  planMusicCardNavigation,
+} = await import("../src/common/head-contract.ts");
+const { ensureHomePostsLoaded, fetchRecentHomePosts, readPageDataFromDocument, syncHaloDataFromDocument } =
+  await import("../src/common/page-data.ts");
 const { registerFileListNavComponent } = await import("../src/features/file-list-nav.ts");
 
 test.after(async () => {
@@ -358,4 +366,469 @@ test("in-flight prefetch races AbortSignal on cancel and does not repopulate cac
   bad.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
   base.remove();
   nav2.stop();
+});
+
+test("head-contract plugin adapters reject mismatched assets and preserve malformed attributes", () => {
+  const origin = "https://blog.example.com";
+  const pageUrl = new URL(`${origin}/archives/demo`);
+
+  // ContactForm loader rejection branches
+  const cur = document.createElement("head");
+  const nxt = document.createElement("head");
+  cur.innerHTML =
+    '<script src="/contact-form/embed.js"></script><script defer src="https://evil.example/plugins/PluginContactForm/assets/static/contact-form-loader.iife.js?build=1"></script>';
+  nxt.innerHTML = '<script src="/contact-form/embed.js"></script>';
+  assert.equal(findReusedContactFormLoader(cur, nxt, origin), undefined);
+  cur.innerHTML =
+    '<script src="/contact-form/embed.js"></script><script defer src="/plugins/PluginContactForm/assets/static/contact-form-loader.iife.js?build=1"></script>';
+  nxt.innerHTML =
+    '<script src="/contact-form/embed.js"></script><script defer src="/plugins/PluginContactForm/assets/static/contact-form-loader.iife.js?build=1"></script>';
+  assert.equal(findReusedContactFormLoader(cur, nxt, origin), undefined);
+  nxt.innerHTML = "";
+  assert.equal(findReusedContactFormLoader(cur, nxt, origin), undefined);
+
+  // LightGallery rejection branches (#article-content present, missing zoom script, extra attr)
+  const docWithGallery = new DOMParser().parseFromString(
+    `<!doctype html><html><head><script type="text/javascript">${LG_INIT}</script></head><body><div id="article-content"></div></body></html>`,
+    "text/html",
+  );
+  assert.deepEqual(findUnusedLightGalleryResources(docWithGallery, pageUrl), []);
+  const docIncomplete = new DOMParser().parseFromString(
+    `<!doctype html><html><head><link rel="stylesheet" href="/plugins/PluginLightGallery/assets/static/css/lightgallery.min.css"><script defer src="/plugins/PluginLightGallery/assets/static/js/lightgallery.min.js"></script><script type="text/javascript">${LG_INIT}</script></head><body></body></html>`,
+    "text/html",
+  );
+  assert.deepEqual(findUnusedLightGalleryResources(docIncomplete, pageUrl), []);
+
+  // Music card rejection & reuse/load/keep plans
+  const prevHead = document.head.innerHTML;
+  document.head.innerHTML = "";
+  const badHead = document.createElement("head");
+  badHead.innerHTML =
+    '<link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css#h" data-ncm-card-css><script defer src="/plugins/plugin-ncm/assets/static/card.js" data-ncm-card-js data-endpoint="/wrong/"></script>';
+  assert.equal(planMusicCardNavigation(badHead, pageUrl, pageUrl, "post").toLoad, null);
+
+  const validHead = document.createElement("head");
+  validHead.innerHTML =
+    '<link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css?v=1" data-ncm-card-css><script defer src="/plugins/plugin-ncm/assets/static/card.js?v=1" data-ncm-card-js data-endpoint="/music/card/"></script>';
+  const toLoadPlan = planMusicCardNavigation(validHead, pageUrl, pageUrl, "page");
+  assert.ok(toLoadPlan.toLoad);
+  loadMusicCardAssets(toLoadPlan.toLoad);
+  assert.equal(planMusicCardNavigation(validHead, pageUrl, pageUrl, "post").ignoreCurrent.length, 2);
+  assert.equal(
+    planMusicCardNavigation(document.createElement("head"), pageUrl, pageUrl, "index").ignoreCurrent.length,
+    2,
+  );
+
+  // Malformed href verbatim + empty href skip + syncPageMetadata lang/dir removal
+  const weirdDoc = new DOMParser().parseFromString(
+    '<!doctype html><html dir="rtl"><head><link rel="stylesheet" href="http://[bad"><link rel="icon" href="  "></head><body></body></html>',
+    "text/html",
+  );
+  const sigs = getHeadNavigationContractSignatures(weirdDoc, pageUrl);
+  assert.ok(sigs.some((s) => s.includes("http://[bad")));
+  syncPageMetadata(weirdDoc);
+  assert.equal(document.documentElement.getAttribute("dir"), "rtl");
+  assert.equal(document.documentElement.hasAttribute("lang"), false);
+  const cleanDoc = new DOMParser().parseFromString(
+    '<!doctype html><html lang="zh-CN"><head></head><body></body></html>',
+    "text/html",
+  );
+  syncPageMetadata(cleanDoc);
+  assert.equal(document.documentElement.hasAttribute("dir"), false);
+  document.head.innerHTML = prevHead;
+});
+
+test("post-navigation handles disabled tracker, HTTP/network errors, comment timeout, and hash/IO mounts", async (t) => {
+  const origin = "https://blog.example.com";
+  const pageUrl = new URL(`${origin}/blog/post-1`);
+
+  // Subpath tracker allowed; duplicate/query/hash rejected
+  const head = document.createElement("head");
+  head.innerHTML =
+    '<script src="/blog/halo-tracker.js" data-group="content.halo.run" data-plural="posts" data-name="p1"></script>';
+  assert.equal(
+    findPostTracker(head, pageUrl, "p1", "posts")?.visit.endpoint,
+    "https://blog.example.com/blog/apis/api.halo.run/v1alpha1/trackers/counter",
+  );
+  head.innerHTML =
+    '<script src="/halo-tracker.js?x=1" data-group="content.halo.run" data-plural="posts" data-name="p1"></script>';
+  assert.equal(findPostTracker(head, pageUrl, "p1", "posts"), null);
+  head.innerHTML = "";
+  assert.equal(findPostTracker(head, pageUrl, "p1", "posts"), null);
+
+  // recordPostVisit disabled, HTTP 500, and thrown fetch
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 500 }));
+  window.localStorage.setItem("haloTracker.disabled", "1");
+  await recordPostVisit({ endpoint: `${origin}/api`, name: "p1" });
+  assert.equal(fetchMock.mock.callCount(), 0);
+  window.localStorage.removeItem("haloTracker.disabled");
+  await recordPostVisit({ endpoint: `${origin}/api`, name: "p1" });
+  assert.equal(fetchMock.mock.callCount(), 1);
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("boom");
+  });
+  await recordPostVisit({ endpoint: `${origin}/api`, name: "p1" });
+
+  // findPostComments wrong child count / mismatched containerId
+  const badSec = document.createElement("section");
+  badSec.innerHTML = '<div id="comment-x"></div>';
+  assert.equal(findPostComments(badSec, pageUrl, "p1", "Post"), null);
+
+  // loadPostCommentWidget timeout & missing export
+  await assert.rejects(
+    loadPostCommentWidget(
+      { containerId: "comment-1", moduleUrl: "data:text/javascript,export default 1;", name: "p1" },
+      100,
+    ),
+    /unavailable/,
+  );
+
+  // observePostComments: missing container throws
+  const main = document.getElementById("main");
+  assert.throws(
+    () => observePostComments(main, { containerId: "missing-box", moduleUrl: "", name: "p1" }),
+    /not found/,
+  );
+
+  // Fallback without IntersectionObserver mounts immediately
+  const box = Object.assign(document.createElement("div"), { id: "comment-io" });
+  box.scrollIntoView = () => {};
+  main.append(box);
+  const origIO = window.IntersectionObserver;
+  window.IntersectionObserver = undefined;
+  const disposeNoIo = observePostComments(main, {
+    containerId: "comment-io",
+    kind: "SinglePage",
+    moduleUrl: "",
+    name: "pg1",
+  });
+  assert.equal(box.childElementCount, 1);
+  assert.equal(box.firstElementChild.kind, "SinglePage");
+  disposeNoIo();
+
+  // With IntersectionObserver: whitespace #halo-comment=%20 ignored, hashchange #halo-comment mounts & scrolls, IO triggers once
+  box.innerHTML = "";
+  let ioCallback;
+  window.IntersectionObserver = class {
+    constructor(cb) {
+      ioCallback = cb;
+    }
+    observe() {}
+    disconnect() {}
+  };
+  window.location.hash = "#halo-comment=%20";
+  const disposeIo = observePostComments(main, { containerId: "comment-io", moduleUrl: "", name: "p1" });
+  assert.equal(box.childElementCount, 0);
+  ioCallback([{ isIntersecting: false }]);
+  assert.equal(box.childElementCount, 0);
+  window.location.hash = "#halo-comment";
+  window.dispatchEvent(new window.HashChangeEvent("hashchange"));
+  await new Promise((r) => window.requestAnimationFrame(r));
+  assert.equal(box.childElementCount, 1);
+  ioCallback([{ isIntersecting: true }]);
+  assert.equal(box.childElementCount, 1);
+  disposeIo();
+  window.location.hash = "";
+  window.IntersectionObserver = origIO;
+  box.remove();
+});
+
+test("runtime handles BFCache restore, scroll eviction, hash fallback, error retry cancel, and comment failure", async (t) => {
+  const main = document.getElementById("main");
+  main.scrollTo = ({ top }) => {
+    main.scrollTop = top;
+  };
+  main.classList.add("loading");
+  main.setAttribute("aria-busy", "true");
+
+  // Non-persisted pageshow ignored; persisted clears loading & aria-busy
+  window.dispatchEvent(Object.assign(new window.Event("pageshow"), { persisted: false }));
+  assert.equal(main.hasAttribute("aria-busy"), true);
+  window.dispatchEvent(Object.assign(new window.Event("pageshow"), { persisted: true }));
+  assert.equal(main.hasAttribute("aria-busy"), false);
+  assert.equal(main.classList.contains("loading"), false);
+
+  // Scroll LRU eviction (>100 entries) & same-document hash scrolling with malformed percent-encoding + <a name>
+  for (let i = 0; i < 105; i += 1) {
+    main.scrollTop = i;
+    document.dispatchEvent(
+      new CustomEvent(NAVIGATION_START_EVENT, {
+        detail: { focus: false, fromEntryKey: `k-${i}`, history: false, targetEntryKey: `k-${i + 1}`, targetUrl: "/" },
+      }),
+    );
+  }
+  const named = Object.assign(document.createElement("a"), { name: "named-anchor" });
+  named.scrollIntoView = () => {};
+  const commentDiv = document.createElement("div");
+  commentDiv.className = "terminal-comments";
+  const cBox = Object.assign(document.createElement("div"), { id: "comment-live" });
+  cBox.scrollIntoView = () => {};
+  commentDiv.append(cBox);
+  const rawImg = Object.assign(document.createElement("img"), { className: "lozad" });
+  rawImg.dataset.src = "   ";
+  const loadedImg = Object.assign(document.createElement("img"), { className: "lozad" });
+  loadedImg.dataset.src = "/a.png";
+  loadedImg.dataset.loaded = "true";
+  main.append(named, commentDiv, rawImg, loadedImg);
+
+  // Same-entry #halo-comment scrolls immediately; different-entry returns early
+  window.location.hash = "#halo-comment";
+  document.dispatchEvent(
+    new CustomEvent(NAVIGATION_SAME_DOCUMENT_EVENT, {
+      detail: {
+        focus: true,
+        fromEntryKey: "same",
+        history: false,
+        targetEntryKey: "same",
+        targetUrl: "/#halo-comment",
+      },
+    }),
+  );
+  document.dispatchEvent(
+    new CustomEvent(NAVIGATION_SAME_DOCUMENT_EVENT, {
+      detail: { focus: false, fromEntryKey: "a", history: false, targetEntryKey: "b", targetUrl: "/#halo-comment" },
+    }),
+  );
+
+  // Named anchor + malformed URI hash fallback
+  window.location.hash = "#named-anchor";
+  document.dispatchEvent(
+    new CustomEvent(NAVIGATION_SAME_DOCUMENT_EVENT, {
+      detail: { focus: true, fromEntryKey: "x", history: false, targetEntryKey: "y", targetUrl: "/#named-anchor" },
+    }),
+  );
+  await new Promise((r) => window.requestAnimationFrame(r));
+  window.location.hash = "#%E0%A4%A";
+  document.dispatchEvent(
+    new CustomEvent(NAVIGATION_SAME_DOCUMENT_EVENT, {
+      detail: { focus: false, fromEntryKey: "y", history: false, targetEntryKey: "z", targetUrl: "/#%E0%A4%A" },
+    }),
+  );
+  await new Promise((r) => window.requestAnimationFrame(r));
+  window.location.hash = "";
+
+  // NAVIGATION_SUCCESS with failing comment module logs warning without blocking aria-busy
+  document.dispatchEvent(
+    new CustomEvent(NAVIGATION_SUCCESS_EVENT, {
+      detail: {
+        focus: true,
+        fromEntryKey: "k-104",
+        history: true,
+        pageData: { pageType: "post", urls: { home: "/" } },
+        postComments: { containerId: "comment-live", moduleUrl: "data:text/javascript,export const x=1;", name: "p1" },
+        targetEntryKey: "k-104",
+        targetUrl: "/post-1",
+      },
+    }),
+  );
+  assert.equal(main.hasAttribute("aria-busy"), false);
+  await new Promise((r) => setTimeout(r, 15));
+
+  // NAVIGATION_ERROR retry cancelled if superseded by NAVIGATION_START, and ignored with empty targetUrl
+  const reloads = [];
+  const onReload = (e) => reloads.push(e.detail.targetUrl);
+  document.addEventListener(NAVIGATION_FULL_RELOAD_EVENT, onReload);
+  t.after(() => document.removeEventListener(NAVIGATION_FULL_RELOAD_EVENT, onReload));
+  document.dispatchEvent(
+    new CustomEvent(NAVIGATION_ERROR_EVENT, {
+      detail: {
+        error: new Error("net"),
+        focus: false,
+        fromEntryKey: "1",
+        history: false,
+        targetEntryKey: "2",
+        targetUrl: "/retry",
+      },
+    }),
+  );
+  document.dispatchEvent(
+    new CustomEvent(NAVIGATION_START_EVENT, {
+      detail: { focus: false, fromEntryKey: "2", history: false, targetEntryKey: "3", targetUrl: "/other" },
+    }),
+  );
+  await new Promise((r) => window.requestAnimationFrame(r));
+  assert.equal(reloads.length, 0);
+  document.dispatchEvent(
+    new CustomEvent(NAVIGATION_ERROR_EVENT, {
+      detail: {
+        error: new Error("empty"),
+        focus: false,
+        fromEntryKey: "3",
+        history: false,
+        targetEntryKey: "4",
+        targetUrl: "",
+      },
+    }),
+  );
+
+  // Full reload flag suppresses subsequent error/same-document/success events until pageshow persisted
+  document.dispatchEvent(new CustomEvent(NAVIGATION_FULL_RELOAD_EVENT, { detail: { targetUrl: "/logout" } }));
+  document.dispatchEvent(
+    new CustomEvent(NAVIGATION_ERROR_EVENT, {
+      detail: {
+        error: new Error("ignored"),
+        focus: false,
+        fromEntryKey: "4",
+        history: false,
+        targetEntryKey: "5",
+        targetUrl: "/x",
+      },
+    }),
+  );
+  window.dispatchEvent(Object.assign(new window.Event("pageshow"), { persisted: true }));
+  focusNavigationContext({ focus: false, fromEntryKey: "1", history: false, targetEntryKey: "2", targetUrl: "/" });
+  named.remove();
+  commentDiv.remove();
+  rawImg.remove();
+  loadedImg.remove();
+});
+
+test("page-data handles malformed JSON, archives flattening, DOM record dedup, and API error cases", async (t) => {
+  const host = document.createElement("div");
+  host.innerHTML = '<script id="halo-page-data" type="application/json">{bad json</script>';
+  assert.equal(readPageDataFromDocument(host), null);
+  host.innerHTML = '<div id="halo-page-data">{}</div>';
+  assert.equal(readPageDataFromDocument(host), null);
+  assert.equal(syncHaloDataFromDocument(null), undefined);
+
+  const arch = syncHaloDataFromDocument({
+    categories: [{ metadata: { name: "c1" }, spec: { slug: "dev" }, status: { permalink: "/topics/dev/" } }],
+    currentPosts: [
+      { metadata: { name: "direct" } },
+      { months: [{ posts: [{ metadata: { name: "nested" } }, "skip"] }, null] },
+      "bad",
+    ],
+    pageType: "archives",
+    tags: [{ metadata: { name: "t1" }, spec: { slug: "js" }, status: { permalink: "/custom" } }],
+    user: 123,
+  });
+  assert.equal(arch.currentPosts.length, 2);
+  assert.equal(arch.urls.categories, "/topics");
+  assert.equal(arch.urls.tags, "/tags");
+  assert.equal(arch.user, "guest");
+  assert.equal(syncHaloDataFromDocument({ currentPosts: "nope", pageType: "weird" }).pageType, "unknown");
+
+  // DOM record reading & dedup
+  const main = document.getElementById("main");
+  const baseCount = syncHaloDataFromDocument({ pageType: "tag" }).currentPosts.length;
+  const r1 = document.createElement("div");
+  r1.dataset.postRecord = "";
+  r1.dataset.postName = "dup-unique";
+  const r2 = r1.cloneNode(true);
+  const emptyRec = document.createElement("div");
+  emptyRec.dataset.postRecord = "";
+  main.append(r1, r2, emptyRec);
+  assert.equal(syncHaloDataFromDocument({ pageType: "tag" }).currentPosts.length, baseCount + 1);
+  r1.remove();
+  r2.remove();
+  emptyRec.remove();
+
+  // API error branches & stale rejection dropped after epoch invalidation
+  t.mock.method(globalThis, "fetch", async () => new Response("err", { status: 503 }));
+  await assert.rejects(fetchRecentHomePosts(), /HTTP 503/);
+  t.mock.method(globalThis, "fetch", async () => Response.json({ notItems: [] }));
+  await assert.rejects(fetchRecentHomePosts(), /items array/);
+
+  let rejectStale;
+  window.history.replaceState({}, "", "/");
+  syncHaloDataFromDocument({ currentPosts: [{ metadata: { name: "a" } }], pageType: "index", urls: { home: "/" } });
+  t.mock.method(
+    globalThis,
+    "fetch",
+    () =>
+      new Promise((_res, rej) => {
+        rejectStale = rej;
+      }),
+  );
+  const req = ensureHomePostsLoaded();
+  syncHaloDataFromDocument({ currentPosts: [{ metadata: { name: "b" } }], pageType: "index", urls: { home: "/" } });
+  rejectStale(new Error("late failure"));
+  assert.equal((await req)[0].metadata.name, "b");
+});
+
+test("PartialPageNavigator handles prefetch TTL/LRU/filters, popstate skip, fetch failures, and mailto", async (t) => {
+  const env = installDom(
+    '<!doctype html><html><head><title>Home</title></head><body><main id="main"><a id="a-same" href="#s">s</a><a id="a-blank" href="/x" target="_blank">b</a><a id="a-noswup" href="/x" data-no-swup>n</a><a id="a-dl" href="/x" download>d</a><script id="halo-page-data" type="application/json">{"pageType":"index"}</script></main></body></html>',
+    "https://blog.example.com/",
+  );
+  t.after(() => env.restore());
+  const assigned = [];
+  const nav = new PartialPageNavigator((u) => assigned.push(u.href));
+  nav.start();
+  nav.start(); // idempotent
+
+  // Prefetch filters: Save-Data, download, target=_blank, data-no-swup, same-document
+  let fetchCount = 0;
+  let now = 10_000;
+  t.mock.method(Date, "now", () => now);
+  t.mock.method(globalThis, "fetch", async (u) => {
+    fetchCount += 1;
+    const href = String(u);
+    if (href.includes("404")) return new Response("", { status: 404, headers: { "content-type": "text/html" } });
+    if (href.includes("json"))
+      return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+    if (href.includes("redir")) return pageResponse("<html></html>", "https://blog.example.com/login");
+    if (href.includes("err")) throw new Error("offline");
+    if (href.includes("nomain")) return pageResponse("<html><head><title>T</title></head><body></body></html>", href);
+    if (href.includes("nodata"))
+      return pageResponse("<html><head><title>T</title></head><body><main id='main'></main></body></html>", href);
+    return pageResponse(
+      `<html><head><title>P</title></head><body><main id="main"><script id="halo-page-data" type="application/json">{"pageType":"archives"}</script></main></body></html>`,
+      href,
+    );
+  });
+
+  Object.defineProperty(navigator, "connection", { configurable: true, value: { saveData: true } });
+  const goodA = Object.assign(document.createElement("a"), { href: "/p-1" });
+  document.getElementById("main").append(goodA);
+  goodA.dispatchEvent(new Event("pointerover", { bubbles: true }));
+  delete navigator.connection;
+  for (const id of ["a-same", "a-blank", "a-noswup", "a-dl"]) {
+    document.getElementById(id).dispatchEvent(new Event("pointerover", { bubbles: true }));
+  }
+  assert.equal(fetchCount, 0);
+
+  // Prefetch error/rejection/TTL/LRU eviction (>8 entries)
+  assert.equal(await nav.prefetch(new URL("https://blog.example.com/404")), null);
+  assert.equal(await nav.prefetch(new URL("https://blog.example.com/json")), null);
+  assert.equal(await nav.prefetch(new URL("https://blog.example.com/redir")), null);
+  assert.equal(await nav.prefetch(new URL("https://blog.example.com/err")), null);
+  for (let i = 0; i < 10; i += 1) {
+    assert.ok(await nav.prefetch(new URL(`https://blog.example.com/lru-${i}`)));
+  }
+  const beforeHit = fetchCount;
+  assert.ok(await nav.prefetch(new URL("https://blog.example.com/lru-9")));
+  assert.equal(fetchCount, beforeHit);
+  // Expire TTL then navigate -> re-fetches cleanly
+  now += 20_000;
+  const ok = new Promise((r) => document.addEventListener(NAVIGATION_SUCCESS_EVENT, r, { once: true }));
+  nav.navigate(new URL("https://blog.example.com/lru-9"));
+  await ok;
+  assert.equal(fetchCount, beforeHit + 1);
+
+  // fetch:request / content:replace error branches trigger NAVIGATION_ERROR
+  for (const path of ["/404", "/json", "/redir", "/nomain", "/nodata"]) {
+    const errEv = new Promise((r) => document.addEventListener(NAVIGATION_ERROR_EVENT, r, { once: true }));
+    nav.navigate(new URL(`https://blog.example.com${path}`));
+    await errEv;
+  }
+
+  // popstate same-document & excluded path + pageshow persisted recovery
+  window.history.pushState({}, "", "/lru-9#h1");
+  const sameEv = new Promise((r) => document.addEventListener(NAVIGATION_SAME_DOCUMENT_EVENT, r, { once: true }));
+  window.dispatchEvent(new window.PopStateEvent("popstate"));
+  await sameEv;
+  window.history.pushState({}, "", "/login");
+  window.dispatchEvent(new window.PopStateEvent("popstate"));
+  assert.equal(assigned.at(-1), "https://blog.example.com/login");
+  // Duplicate navigateFully is no-op until BFCache pageshow
+  nav.navigateFully(new URL("https://blog.example.com/logout"));
+  assert.equal(assigned.length, 1);
+  window.dispatchEvent(Object.assign(new window.Event("pageshow"), { persisted: false }));
+  nav.navigate(new URL("https://blog.example.com/ignored"));
+  window.dispatchEvent(Object.assign(new window.Event("pageshow"), { persisted: true }));
+
+  // Non-HTTP mailto full reload branch
+  assert.equal(navigateWithFullReload("mailto:test@example.com"), true);
+  nav.stop();
 });
