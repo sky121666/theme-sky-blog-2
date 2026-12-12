@@ -25,7 +25,9 @@ export function registerTerminalInputComponent() {
     currentPath,
     executionId: 0,
     history: [] as string[],
+    historyDraft: "",
     historyIndex: -1,
+    inputEvents: new AbortController(),
     output: "",
     pageReadyHandler: null as ((event: CustomEvent<PageReadyDetail>) => void) | null,
     runtimeStatusHandler: null as ((event: CustomEvent<RuntimeStatusDetail>) => void) | null,
@@ -88,6 +90,7 @@ export function registerTerminalInputComponent() {
       const raw = this.command.trim();
       if (!raw) return;
       if (this.history[this.history.length - 1] !== raw) this.history.push(raw);
+      this.historyDraft = "";
       this.historyIndex = this.history.length;
       const executionId = ++this.executionId;
       const spaceIdx = raw.search(/\s/);
@@ -130,6 +133,7 @@ export function registerTerminalInputComponent() {
     handleKeydown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
         event.preventDefault();
         this.navigateHistory(event.key === "ArrowDown" ? 1 : -1);
       } else if (event.key === "Enter") {
@@ -138,6 +142,7 @@ export function registerTerminalInputComponent() {
       } else if (event.key === "Escape") {
         event.preventDefault();
         this.executionId += 1;
+        this.historyDraft = "";
         this.historyIndex = this.history.length;
         this.completionState.candidates = [];
         this.command = this.output = "";
@@ -157,6 +162,7 @@ export function registerTerminalInputComponent() {
 
     destroy() {
       this.executionId += 1;
+      this.inputEvents.abort();
       if (this.viewportResizeHandler) {
         window.visualViewport?.removeEventListener("resize", this.viewportResizeHandler);
         this.viewportResizeHandler = null;
@@ -183,6 +189,8 @@ export function registerTerminalInputComponent() {
         this.toolsOpen = false;
         this.currentPath = syncPathWithUrl();
         this.completionState.candidates = [];
+        // Closing scrolled help on navigation must leave the command line in view.
+        if (this.showHelp) this.$el.scrollTop = 0;
         this.showHelp = false;
         if (READER_TYPES.has(event.detail.pageType)) (this.$refs.cmdInput as HTMLInputElement | undefined)?.blur();
       };
@@ -195,19 +203,36 @@ export function registerTerminalInputComponent() {
       document.addEventListener(RUNTIME_STATUS_EVENT, this.runtimeStatusHandler);
 
       this.$nextTick(() => {
-        if (shouldAutoFocusTerminal()) (this.$refs.cmdInput as HTMLInputElement | undefined)?.focus();
+        const input = this.$refs.cmdInput as HTMLInputElement | undefined;
+        if (!input) return;
+        // The block cursor only represents a collapsed selection at the end of the line.
+        const options = { signal: this.inputEvents.signal };
+        let composing = false;
+        const syncCaret = (event: Event) => {
+          if (event.type === "compositionstart") composing = true;
+          if (event.type === "compositionend") composing = false;
+          input.toggleAttribute("data-editing", composing || input.selectionStart !== input.value.length);
+        };
+        for (const type of ["selectionchange", "compositionstart", "compositionend"]) {
+          input.addEventListener(type, syncCaret, options);
+        }
+        // Blur resets native scrolling, but the prompt still displays the end of a long command.
+        const alignOnPress = () => {
+          if (input.value && document.activeElement !== input && !this.toolsOpen) input.scrollLeft = input.scrollWidth;
+        };
+        input.addEventListener("pointerdown", alignOnPress, options);
+        if (shouldAutoFocusTerminal()) input.focus();
       });
     },
 
     navigateHistory(direction: number) {
       if (this.history.length === 0) return;
-      this.historyIndex = Math.max(0, this.historyIndex + direction);
-      if (this.historyIndex >= this.history.length) {
-        this.historyIndex = this.history.length;
-        this.command = "";
-      } else {
-        this.command = this.history[this.historyIndex];
+      if (this.historyIndex === this.history.length) {
+        if (direction > 0) return;
+        this.historyDraft = this.command;
       }
+      this.historyIndex = Math.min(this.history.length, Math.max(0, this.historyIndex + direction));
+      this.command = this.history[this.historyIndex] ?? this.historyDraft;
     },
   }));
 }

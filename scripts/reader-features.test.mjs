@@ -28,7 +28,7 @@ const environment = installDom(
 );
 
 const Alpine = (await import("../src/common/alpine.ts")).default;
-const { NAVIGATION_COMPLETE_EVENT, NAVIGATION_START_EVENT, navigateToUrl } =
+const { NAVIGATION_COMPLETE_EVENT, NAVIGATION_START_EVENT, NAVIGATION_SUCCESS_EVENT, navigateToUrl } =
   await import("../src/common/navigation.ts");
 const { bootstrapRuntime } = await import("../src/common/runtime.ts");
 const { initTaskListInteraction } = await import("../src/common/task-list.ts");
@@ -214,4 +214,38 @@ test("code-blocks wrap raw pre idempotently, skip shiki-code, and task-list togg
   assert.equal(customTask.getAttribute("data-checked"), "true");
   customLabel.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: " " }));
   assert.equal(customTask.getAttribute("data-checked"), "false");
+});
+
+test("returning from a post restores the focused list link without removing it from tab order", async () => {
+  // Let previously queued hash navigations finish before simulating the return.
+  const nextFrame = () => new Promise((resolve) => window.requestAnimationFrame(resolve));
+  await nextFrame();
+  const main = document.getElementById("main");
+  const row = document.createElement("li");
+  row.dataset.postRecord = "";
+  const link = Object.assign(document.createElement("a"), { href: "/posts/second", textContent: "Second" });
+  row.append(link);
+  main.append(row);
+  link.focus();
+  const leave = { focus: true, fromEntryKey: "list", targetEntryKey: "post", targetUrl: link.href, history: false };
+  document.dispatchEvent(new CustomEvent(NAVIGATION_START_EVENT, { detail: leave }));
+  const replacement = row.cloneNode(true);
+  row.replaceWith(replacement);
+  const back = {
+    focus: true,
+    fromEntryKey: "post",
+    targetEntryKey: "list",
+    targetUrl: baseUrl,
+    history: true,
+    pageData: { pageType: "archives" },
+  };
+  document.dispatchEvent(new CustomEvent(NAVIGATION_SUCCESS_EVENT, { detail: back }));
+  await nextFrame();
+  assert.equal(document.activeElement, replacement.firstElementChild);
+  assert.equal(document.activeElement.tabIndex, 0);
+
+  replacement.remove();
+  document.dispatchEvent(new CustomEvent(NAVIGATION_SUCCESS_EVENT, { detail: back }));
+  await nextFrame();
+  assert.equal(document.activeElement, main);
 });

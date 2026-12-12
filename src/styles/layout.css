@@ -88,9 +88,17 @@
 }
 
 .terminal-command-line {
-  display: flex;
+  --terminal-caret-width: 0.55rem;
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  column-gap: 0.5rem;
+  container-type: inline-size;
   min-block-size: var(--terminal-control-height);
   align-items: center;
+}
+
+.terminal-command-prompt {
+  display: contents;
 }
 
 .terminal-command-path {
@@ -100,8 +108,33 @@
   white-space: nowrap;
 }
 
+/* Align native hit testing and selection with the visible command. */
+.terminal-command-echo {
+  grid-area: 1 / 2;
+  justify-self: start;
+  max-inline-size: calc(100cqi - 0.5rem);
+  justify-content: flex-end;
+  overflow: clip;
+}
+
+#terminal-command-input {
+  grid-area: 1 / 2;
+  padding-inline-end: var(--terminal-caret-width);
+  font-size: 0.875rem;
+  outline: 1px solid transparent;
+}
+
+#terminal-command-input[data-editing]:focus {
+  opacity: 1;
+}
+
+.terminal-command-line:has(#terminal-command-input[data-editing]:focus) .terminal-command-echo {
+  visibility: hidden;
+}
+
 .terminal-command-caret {
-  inline-size: 0.55rem;
+  flex: none;
+  inline-size: var(--terminal-caret-width);
   block-size: 0.875rem;
   border: 1px solid currentColor;
   background: currentColor;
@@ -111,6 +144,32 @@
 .terminal-command-line:not(:focus-within) .terminal-command-caret {
   background: transparent;
   animation: none;
+}
+
+.terminal-command-output:empty,
+#terminal-command-help:empty {
+  display: none;
+}
+
+@media (width < 48rem) {
+  /* Keep the list scrollable when help would fill a short screen. */
+  .terminal-shell-controls:not([data-reader-tools]) {
+    max-block-size: calc(100% - 6rem);
+    overflow-y: auto;
+  }
+}
+
+@media (orientation: landscape) and (height < 32rem) {
+  /* Reserve space for the list prompt and first row, keeping the command line reachable. */
+  .terminal-shell-controls:not([data-reader-tools]) {
+    max-block-size: max(40%, 100% - 10.5rem);
+    overflow-y: auto;
+
+    @media (width >= 48rem) {
+      /* The ASCII header is taller on wide screens. */
+      max-block-size: max(7rem, 100% - 14.5rem);
+    }
+  }
 }
 
 .terminal-command-output,

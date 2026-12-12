@@ -26,7 +26,7 @@ let scrollFrameId: number | null = null;
 let fullNavigationPending = false;
 let pendingFailure: NavigationEventDetail | null = null;
 let disposePostComments: (() => void) | undefined;
-const scrollPositions = new Map<string, number>();
+const scrollPositions = new Map<string, { top: number; postHref?: string }>();
 
 function hydrateLegacyImages(root: ParentNode = document) {
   for (const img of root.querySelectorAll<HTMLImageElement>("img.lozad:is([data-src], [data-srcset])")) {
@@ -46,7 +46,10 @@ function rememberScrollPosition(entryKey: string) {
   const main = document.getElementById("main");
   if (!main || !entryKey) return;
   scrollPositions.delete(entryKey);
-  scrollPositions.set(entryKey, Math.max(0, main.scrollTop));
+  scrollPositions.set(entryKey, {
+    top: Math.max(0, main.scrollTop),
+    postHref: main.querySelector<HTMLAnchorElement>("[data-post-record] a:focus")?.href,
+  });
   if (scrollPositions.size > MAX_SCROLL_ENTRIES) {
     const oldest = scrollPositions.keys().next().value;
     if (oldest !== undefined) scrollPositions.delete(oldest);
@@ -86,10 +89,10 @@ export function announceNavigation() {
 
 function restoreScrollPosition(detail: NavigationEventDetail) {
   cancelPendingScroll();
-  const savedTop = detail.history ? scrollPositions.get(detail.targetEntryKey) : undefined;
+  const saved = detail.history ? scrollPositions.get(detail.targetEntryKey) : undefined;
   const rawHash = window.location.hash.slice(1);
   if (
-    savedTop === undefined &&
+    !saved &&
     rawHash &&
     (rawHash === "halo-comment" || Boolean(new URLSearchParams(rawHash).get("halo-comment")?.trim()))
   ) {
@@ -106,13 +109,19 @@ function restoreScrollPosition(detail: NavigationEventDetail) {
   }
   scrollFrameId = window.requestAnimationFrame(() => {
     scrollFrameId = null;
-    const hashTarget = savedTop === undefined ? findHashTarget() : null;
+    const hashTarget = saved ? null : findHashTarget();
     if (hashTarget instanceof HTMLElement) {
       hashTarget.scrollIntoView({ behavior: "auto", block: "start" });
       focusNavigationContext(detail, hashTarget);
       return;
     }
-    document.getElementById("main")?.scrollTo({ behavior: "auto", top: savedTop ?? 0 });
+    const main = document.getElementById("main");
+    main?.scrollTo({ behavior: "auto", top: saved?.top ?? 0 });
+    if (detail.focus && saved?.postHref && main) {
+      const links = main.querySelectorAll<HTMLAnchorElement>("[data-post-record] a[href]");
+      const previous = Array.from(links).find((link) => link.href === saved.postHref);
+      if (previous) return previous.focus({ preventScroll: true });
+    }
     focusNavigationContext(detail, null);
   });
 }

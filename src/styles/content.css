@@ -22,6 +22,31 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   display: none;
 }
 
+@media (scripting: enabled) {
+  /* The hidden final command and the typed text share one grid cell. */
+  .reader-command::before,
+  .reader-command > span {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+  }
+
+  .reader-command::before {
+    content: "cat " attr(data-filename);
+    visibility: hidden;
+  }
+
+  /* Reserve only the controls that will appear when the reader initializes. */
+  html:not([data-theme-ready]) .reader-meta .requires-theme-runtime {
+    display: flex;
+    visibility: hidden;
+  }
+
+  html:not([data-theme-ready]) .reader-toc:has(+ .terminal-content :is(h1, h2, h3)) {
+    display: block;
+    visibility: hidden;
+  }
+}
+
 .terminal-content:lang(zh) {
   text-autospace: normal;
   text-spacing-trim: trim-start;
@@ -731,6 +756,7 @@ html:not([data-theme-ready]) .requires-theme-runtime {
 
 .terminal-content audio {
   width: 100%;
+  width: stretch;
   display: block;
   padding: 0.5rem;
   background: transparent;
@@ -811,6 +837,26 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   font-size: 0.75rem;
   margin-bottom: 0.5rem;
   text-align: center;
+}
+
+/* Zero-ratio uploads: inline flex: 0 1 0% collapses every cell to 0x0 */
+.terminal-content div[data-type="gallery"] div[data-type="gallery-group"] > div[data-aspect-ratio="0"] {
+  flex: 1 1 0% !important;
+  min-width: 0;
+}
+
+.terminal-content div[data-type="gallery"] div[data-type="gallery-group"] > div[data-aspect-ratio="0"]:only-child {
+  flex: 0 1 auto !important;
+  max-width: 100%;
+}
+
+.terminal-content div[data-type="gallery"] div[data-type="gallery-group"] > div[data-aspect-ratio="0"] > img {
+  height: auto !important;
+}
+
+/* Keep valid-ratio siblings from stretching to a recovered zero-ratio image */
+.terminal-content div[data-type="gallery"] div[data-type="gallery-group"]:has(> div[data-aspect-ratio="0"]) {
+  align-items: flex-start;
 }
 
 /* Columns */

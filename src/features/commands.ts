@@ -7,6 +7,7 @@ import {
   getDirectoryContent,
   getParentPath,
   resolvePath,
+  resolveTaxonomyPath,
   safeSegment,
   virtualPathToUrl,
 } from "../common/virtual-fs";
@@ -99,7 +100,7 @@ async function handleCd(path: string, currentPath: string): Promise<CommandResul
 }
 
 async function handleLs(args: string, currentPath: string): Promise<string> {
-  const targetPath = args ? resolvePath(args, currentPath) : currentPath;
+  const targetPath = args ? resolveTaxonomyPath(resolvePath(args, currentPath)) : currentPath;
   const currentIndexPage = !args && targetPath === "~/blog" && window.haloData?.pageType === "index";
   if (targetPath === "~/blog" && !currentIndexPage) await ensureHomePostsLoaded();
 

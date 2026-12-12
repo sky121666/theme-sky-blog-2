@@ -40,6 +40,31 @@ function mapTaxonomies(items: HaloTaxonomyRecord[]): DirectoryEntry[] {
   }));
 }
 
+const getTaxonomyItems = (parentPath: string): HaloTaxonomyRecord[] => {
+  const data = window.haloData;
+  if (parentPath === "~/blog/categories") return data?.categoriesLoaded ? data.categories || [] : [];
+  if (parentPath === "~/blog/tags") return data?.tagsLoaded ? data.tags || [] : [];
+  return [];
+};
+
+// `ls` prints the display name, so map an exact display name back to its slug. An exact slug wins and an
+// ambiguous name is left untouched, which keeps unknown paths and their fallbacks unchanged.
+export function resolveTaxonomySegment(parentPath: string, segment: string): string {
+  const items = getTaxonomyItems(parentPath);
+  const bySlug = items.find((item) => getTaxonomySlug(item) === segment);
+  if (bySlug) return getTaxonomySlug(bySlug);
+  const byName = items.filter((item) => getTaxonomyName(item) === segment);
+  return byName.length === 1 ? getTaxonomySlug(byName[0]) : segment;
+}
+
+export function resolveTaxonomyPath(path: string): string {
+  const parentPath = getParentPath(path);
+  const segment = path.slice(parentPath.length + 1);
+  if (!segment) return path;
+  const resolved = resolveTaxonomySegment(parentPath, segment);
+  return resolved === segment ? path : `${parentPath}/${resolved}`;
+}
+
 export function getCurrentIndexPageContent(): DirectoryEntry[] {
   const main = document.getElementById("main");
   const dirs = (getDirectoryContent("~/blog") ?? []).filter(
@@ -127,15 +152,17 @@ export function virtualPathToUrl(path: string): string | null {
   if (!segment || segment === "." || segment === "..") return null;
 
   if (parentPath === "~/blog/categories") {
+    const key = resolveTaxonomySegment(parentPath, segment);
     return (
-      data?.categories?.find((i) => getTaxonomySlug(i) === segment)?.status?.permalink ||
-      appendSegment(data?.urls.categories || "/categories", segment)
+      data?.categories?.find((i) => getTaxonomySlug(i) === key)?.status?.permalink ||
+      appendSegment(data?.urls.categories || "/categories", key)
     );
   }
   if (parentPath === "~/blog/tags") {
+    const key = resolveTaxonomySegment(parentPath, segment);
     return (
-      data?.tags?.find((i) => getTaxonomySlug(i) === segment)?.status?.permalink ||
-      appendSegment(data?.urls.tags || "/tags", segment)
+      data?.tags?.find((i) => getTaxonomySlug(i) === key)?.status?.permalink ||
+      appendSegment(data?.urls.tags || "/tags", key)
     );
   }
   if (parentPath === "~/blog/authors")

@@ -151,6 +151,32 @@ test("navigator handles hover prefetch, download links, plugin heads, auth chang
   assert.deepEqual(reloads, ["https://blog.example.com/authed?preview-theme=theme-sky-blog-2"]);
 });
 
+test("full-page post fallback keeps the displayed list as the source in Swup's pushed entry", async (t) => {
+  const source = "https://blog.example.com/archives/page/2?preview-theme=theme-sky-blog-2";
+  const post = new URL("/posts/example?preview-theme=theme-sky-blog-2", source);
+  const env = installDom('<title>Archives</title><script src="/list.js"></script><main id="main"></main>', source);
+  const reloads = [];
+  const nav = new PartialPageNavigator((url) => reloads.push(url.href));
+  t.after(() => {
+    nav.stop();
+    env.restore();
+  });
+  t.mock.method(globalThis, "fetch", async (url) =>
+    pageResponse(
+      '<title>Post</title><main id="main"><script id="halo-page-data" type="application/json">{"pageType":"post"}</script></main>',
+      url,
+    ),
+  );
+  nav.start();
+  nav.navigate(post);
+  await t.waitFor(() => assert.deepEqual(reloads, [post.href]));
+  assert.equal(window.location.href, post.href);
+  assert.equal(window.history.length, 2);
+  assert.equal(window.history.state.source, "swup");
+  assert.equal(window.history.state.themePreviousUrl, source);
+  assert.equal(window.history.state.themeSourceHistoryDepth, 1);
+});
+
 test("runtime accessibility, non-blocking comments, trackers, and page-data TTL cache", async (t) => {
   window.history.replaceState({}, "", "/?preview-theme=theme-sky-blog-2");
   document.body.innerHTML = `<p id="navigation-announcer" role="status"></p><main id="main" tabindex="-1"><h2 id="section">Section</h2><img id="legacy-img" class="lozad" data-src="/hero.webp" data-srcset="/hero-2x.webp 2x" data-sizes="100vw" alt="Hero"><article data-post-record data-post-name="local" data-post-slug="local" data-post-title="Local" data-post-permalink="/local"></article><script id="halo-page-data" type="application/json">{"pageType":"category","categories":[{"spec":{"slug":"halo"},"status":{"permalink":"/topics/halo/"}}],"currentPosts":null}</script></main>`;
@@ -323,6 +349,40 @@ test("runtime accessibility, non-blocking comments, trackers, and page-data TTL 
   assert.equal(navigateWithFullReload("/logout"), true);
 });
 
+test("only sustained hover prefetches, and leaving or stopping cancels pending work", (t) => {
+  const env = installDom('<main id="main"><a href="/a">A</a><a href="/b">B</a></main>');
+  const nav = new PartialPageNavigator(() => {});
+  t.after(() => {
+    nav.stop();
+    env.restore();
+  });
+  nav.start();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const calls = [];
+  t.mock.method(nav, "prefetch", async (url) => calls.push(url.pathname));
+  const [a, b] = document.querySelectorAll("a");
+  const pointer = (el, type, pointerType = "mouse") =>
+    el.dispatchEvent(new window.PointerEvent(type, { bubbles: true, pointerType }));
+
+  pointer(a, "pointerover", "touch");
+  a.dispatchEvent(new Event("touchstart", { bubbles: true }));
+  t.mock.timers.tick(500);
+  assert.deepEqual(calls, []);
+  pointer(a, "pointerover");
+  t.mock.timers.tick(30);
+  pointer(a, "pointerout");
+  pointer(b, "pointerover");
+  t.mock.timers.tick(30);
+  assert.deepEqual(calls, []);
+  t.mock.timers.tick(200);
+  assert.deepEqual(calls, ["/b"]);
+  pointer(b, "pointerout");
+  pointer(a, "pointerover");
+  nav.stop();
+  t.mock.timers.tick(500);
+  assert.deepEqual(calls, ["/b"]);
+});
+
 test("in-flight prefetch races AbortSignal on cancel and does not repopulate cache after stop", async (t) => {
   const env = installDom(
     '<!doctype html><html><head><title>Home</title></head><body><main id="main"><script type="application/json" id="halo-data">{"pageType":"index"}</script></main></body></html>',
@@ -342,6 +402,8 @@ test("in-flight prefetch races AbortSignal on cancel and does not repopulate cac
   const slowUrl = new URL("https://blog.example.com/archives/slow");
   const prefetchPromise = nav.prefetch(slowUrl);
   assert.equal(prefetchInit?.cache, "no-cache");
+  assert.equal(new Headers(prefetchInit.headers).get("Cache-Control"), "no-cache");
+  assert.equal(prefetchInit.credentials, "same-origin");
   const started = new Promise((resolve) => document.addEventListener(NAVIGATION_START_EVENT, resolve, { once: true }));
   const completed = [];
   document.addEventListener(NAVIGATION_COMPLETE_EVENT, (e) => completed.push(e.detail.targetUrl));
@@ -761,7 +823,7 @@ test("PartialPageNavigator handles prefetch TTL/LRU/filters, popstate skip, fetc
   let fetchCount = 0;
   let now = 10_000;
   t.mock.method(Date, "now", () => now);
-  t.mock.method(globalThis, "fetch", async (u) => {
+  const fetchPage = t.mock.method(globalThis, "fetch", async (u) => {
     fetchCount += 1;
     const href = String(u);
     if (href.includes("404")) return new Response("", { status: 404, headers: { "content-type": "text/html" } });
@@ -805,6 +867,13 @@ test("PartialPageNavigator handles prefetch TTL/LRU/filters, popstate skip, fetc
   nav.navigate(new URL("https://blog.example.com/lru-9"));
   await ok;
   assert.equal(fetchCount, beforeHit + 1);
+  const [, init] = fetchPage.mock.calls.at(-1).arguments;
+  const headers = new Headers(init.headers);
+  assert.equal(init.cache, "no-cache");
+  assert.equal(headers.get("Cache-Control"), "no-cache");
+  assert.equal(headers.get("X-Requested-With"), "swup");
+  assert.match(headers.get("Accept"), /text\/html/);
+  assert.equal(init.signal.aborted, false);
 
   // fetch:request / content:replace error branches trigger NAVIGATION_ERROR
   for (const path of ["/404", "/json", "/redir", "/nomain", "/nodata"]) {

@@ -9,18 +9,56 @@
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
-    <title
-      th:text="${
-        post != null ? post.spec.title + ' - ' + site.title :
-        (singlePage != null ? singlePage.spec.title + ' - ' + site.title :
-        (category != null ? category.spec.displayName + ' - ' + site.title :
-        (tag != null ? '#' + tag.spec.displayName + ' - ' + site.title :
-        (author != null ? author.spec.displayName + ' - ' + site.title :
-        (archives != null ? 'Archives - ' + site.title :
-        (categories != null ? 'Categories - ' + site.title :
-        (tags != null ? 'Tags - ' + site.title : site.title)))))))
-      }"
-    ></title>
+    <th:block
+      th:with="
+        reading=${post != null or singlePage != null},
+        heading=${post != null ? post.spec.title :
+          singlePage != null ? singlePage.spec.title :
+          category != null ? category.spec.displayName :
+          tag != null ? '#' + tag.spec.displayName :
+          author != null ? author.spec.displayName :
+          archives != null ? 'Archives' :
+          categories != null ? 'Categories' :
+          tags != null ? 'Tags' : null},
+        listing=${reading ? null :
+          category != null or tag != null or author != null ? posts :
+          archives != null ? archives :
+          categories != null or tags != null ? null : posts},
+        pageNumber=${listing != null ? listing.page : 1},
+        validPage=${pageNumber == 1 or !#lists.isEmpty(listing.items)},
+        pageTitle=${(heading != null ? heading + ' - ' : '') + (validPage and pageNumber > 1 ? 'Page ' + pageNumber + ' - ' : '') + site.title}"
+    >
+      <title th:text="${pageTitle}"></title>
+      <th:block th:if="${!reading and heading != null and validPage}">
+        <!--/* Leave category titles, configured descriptions and covers to Halo. */-->
+        <th:block th:if="${category == null}">
+          <meta property="og:title" th:content="${pageTitle}" />
+          <meta name="twitter:title" th:content="${pageTitle}" />
+        </th:block>
+        <th:block
+          th:if="${category == null or #strings.isEmpty(category.spec.description)}"
+          th:with="
+            summary=${category != null ? '浏览 ' + site.title + '「' + category.spec.displayName + '」分类下的文章' :
+              tag != null ? '浏览 ' + site.title + ' 中带有「' + tag.spec.displayName + '」标签的文章' :
+              author != null ? '浏览 ' + author.spec.displayName + ' 在 ' + site.title + ' 发表的文章' :
+              archives != null ? '按年月浏览 ' + site.title + ' 的文章归档' :
+              categories != null ? '按分类浏览 ' + site.title + ' 的文章' :
+              '按标签查找 ' + site.title + ' 的文章'},
+            description=${summary + (pageNumber > 1 ? '（第 ' + pageNumber + ' 页）' : '') + '。'}"
+        >
+          <meta name="description" th:content="${description}" />
+          <meta property="og:description" th:content="${description}" />
+          <meta name="twitter:description" th:content="${description}" />
+        </th:block>
+        <th:block
+          th:if="${(category == null or #strings.isEmpty(category.spec.cover)) and !#strings.isEmpty(site.logo) and
+            (#strings.startsWith(site.logo, 'https://') or #strings.startsWith(site.logo, 'http://'))}"
+        >
+          <meta property="og:image" th:content="${site.logo}" />
+          <meta name="twitter:image" th:content="${site.logo}" />
+        </th:block>
+      </th:block>
+    </th:block>
     <meta
       th:if="${(posts != null and posts.total > 0 and #lists.isEmpty(posts.items)) or (archives != null and archives.total > 0 and #lists.isEmpty(archives.items))}"
       name="robots"

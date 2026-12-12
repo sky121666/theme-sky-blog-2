@@ -68,6 +68,7 @@ const HTML_CONTENT_TYPE = /(?:^|;)\s*text\/html(?:\s*;|$)/i;
 const HISTORY_ENTRY_KEY = "themePartialNavigationKey";
 const FULL_NAVIGATION_EXIT_SELECTOR = '[data-navigation-exit="full"]';
 const PARTIAL_REQUEST_TIMEOUT_MS = 15_000;
+const PREFETCH_HOVER_MS = 100;
 const PREFETCH_TTL_MS = 10_000;
 const MAX_PREFETCH_ENTRIES = 8;
 
@@ -125,6 +126,13 @@ const currentPageRequiresFullNavigationExit = () =>
     document.getElementById("main")?.querySelector(FULL_NAVIGATION_EXIT_SELECTOR),
   );
 
+function fetchPageHtml(url: string, options: RequestInit) {
+  // WebKit can send max-age=0 for cache: "no-cache", which may still serve HTML from an older build.
+  const headers = new Headers(options.headers);
+  headers.set("Cache-Control", "no-cache");
+  return fetch(url, { ...options, cache: "no-cache", headers });
+}
+
 export class PartialPageNavigator {
   private client?: Swup;
   private originalScrollRestoration?: ScrollRestoration;
@@ -133,13 +141,20 @@ export class PartialPageNavigator {
   private currentEntryKey = ensureCurrentHistoryEntryKey();
   private active?: { visit: Visit; detail: NavigationEventDetail; controller: AbortController; sourceHref: string };
   private fullNavigationPending = false;
+  private hoverTimer?: number;
   private prefetchCache = new Map<string, PrefetchedEntry>();
   private prefetchInFlight = new Map<string, Promise<PrefetchedEntry | null>>();
 
   constructor(
     private readonly assignLocation: (target: URL) => void = (target) => {
       try {
-        window.location.assign(target.href);
+        // Swup may already have pushed the target. Assigning its hash alone won't load a new document.
+        if (target.hash && isSameDocumentUrl(target, new URL(window.location.href))) {
+          window.history.replaceState(window.history.state, "", target);
+          window.location.reload();
+        } else {
+          window.location.assign(target.href);
+        }
       } catch {
         // Ignored in non-navigating test hosts.
       }
@@ -157,12 +172,23 @@ export class PartialPageNavigator {
     }
   };
 
-  private readonly handlePrefetchHint = (event: Event) => {
+  private readonly cancelHover = () => {
+    if (this.hoverTimer === undefined) return;
+    window.clearTimeout(this.hoverTimer);
+    this.hoverTimer = undefined;
+  };
+
+  private readonly handlePrefetchHint = (event: PointerEvent) => {
+    // Touch scrolling also fires pointerover. Let the actual tap start navigation.
+    if (event.pointerType === "touch") return;
+    const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+    if (event.relatedTarget instanceof Node && anchor?.contains(event.relatedTarget)) return;
+    this.cancelHover();
+    if (event.type === "pointerout" || !anchor || event.buttons > 0) return;
     if (this.fullNavigationPending || currentPageRequiresFullNavigationExit()) return;
     if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
-    const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
-    const rawHref = anchor?.getAttribute("href");
-    if (!anchor || !rawHref || anchor.hasAttribute("download")) return;
+    const rawHref = anchor.getAttribute("href");
+    if (!rawHref || anchor.hasAttribute("download")) return;
     const targetAttr = anchor.getAttribute("target")?.toLowerCase();
     if (
       (targetAttr && targetAttr !== "_self") ||
@@ -172,7 +198,10 @@ export class PartialPageNavigator {
     if (!resolveSafeNavigationUrl(rawHref)) return;
     const target = this.linkTarget(anchor);
     if (target && withoutHash(target) !== withoutHash(this.displayedUrl) && !shouldBypassPartialNavigation(target)) {
-      void this.prefetch(target);
+      this.hoverTimer = window.setTimeout(() => {
+        this.hoverTimer = undefined;
+        if (anchor.isConnected && this.linkTarget(anchor)?.href === target.href) void this.prefetch(target);
+      }, PREFETCH_HOVER_MS);
     }
   };
 
@@ -183,7 +212,7 @@ export class PartialPageNavigator {
     const inflight = this.prefetchInFlight.get(key);
     if (inflight) return inflight;
 
-    const req = fetch(key, { cache: "no-cache", credentials: "same-origin" })
+    const req = fetchPageHtml(key, { credentials: "same-origin" })
       .then(async (res) => {
         if (!res.ok || !HTML_CONTENT_TYPE.test(res.headers.get("content-type") ?? "")) return null;
         const resolved = new URL(res.url || key, this.displayedUrl);
@@ -289,7 +318,7 @@ export class PartialPageNavigator {
     if (this.client) return;
     document.addEventListener("click", this.blockUnsafeClick, true);
     document.addEventListener("pointerover", this.handlePrefetchHint, { capture: true, passive: true });
-    document.addEventListener("touchstart", this.handlePrefetchHint, { capture: true, passive: true });
+    document.addEventListener("pointerout", this.handlePrefetchHint, { capture: true, passive: true });
     window.addEventListener("pageshow", this.handlePageShow);
     this.originalScrollRestoration = window.history.scrollRestoration;
     window.history.scrollRestoration = "manual";
@@ -328,6 +357,7 @@ export class PartialPageNavigator {
     });
 
     client.hooks.on("visit:start", (visit) => {
+      this.cancelHover();
       this.active?.controller.abort();
       visit.animation.animate = false;
       const detail: NavigationEventDetail = {
@@ -353,7 +383,7 @@ export class PartialPageNavigator {
       const requestHref = new URL(url, this.displayedUrl).href;
       const response =
         (await this.takePrefetched(requestHref, this.active?.controller.signal)) ??
-        (await fetch(requestHref, { ...options, cache: "no-cache", signal: this.active?.controller.signal }));
+        (await fetchPageHtml(requestHref, { ...options, signal: this.active?.controller.signal }));
       if (!response.ok) throw new Error(`Navigation request returned HTTP ${response.status}.`);
       const contentType = response.headers.get("content-type") ?? "";
       if (!HTML_CONTENT_TYPE.test(contentType))
@@ -425,6 +455,9 @@ export class PartialPageNavigator {
       const authUserChanged = Boolean(
         typeof pageData.user === "string" && window.haloData?.user && pageData.user !== window.haloData.user,
       );
+      const sourceState = visit.history.popstate
+        ? null
+        : { themePreviousUrl: sourceHref, [THEME_SOURCE_HISTORY_DEPTH_KEY]: 1 };
 
       if (
         authUserChanged ||
@@ -434,6 +467,10 @@ export class PartialPageNavigator {
           next: ignoredHead,
         })
       ) {
+        // Swup already pushed the post URL, so the full load's referrer can be the post itself.
+        if (sourceState && visit.history.action === "push" && pageData.pageType === "post") {
+          window.history.replaceState({ ...readHistoryState(), ...sourceState }, "");
+        }
         this.navigateFully(finalTarget);
         return;
       }
@@ -451,7 +488,7 @@ export class PartialPageNavigator {
         ...readHistoryState(),
         url: finalTarget.pathname + finalTarget.search + finalTarget.hash,
         [HISTORY_ENTRY_KEY]: detail.targetEntryKey,
-        ...(visit.history.popstate ? {} : { themePreviousUrl: sourceHref, [THEME_SOURCE_HISTORY_DEPTH_KEY]: 1 }),
+        ...sourceState,
       };
       window.history.replaceState(historyState, "", finalTarget);
       this.displayedState = historyState;
@@ -493,6 +530,7 @@ export class PartialPageNavigator {
   }
 
   stop() {
+    this.cancelHover();
     this.fullNavigationPending = false;
     this.prefetchCache.clear();
     this.prefetchInFlight.clear();
@@ -502,7 +540,7 @@ export class PartialPageNavigator {
     this.client = undefined;
     document.removeEventListener("click", this.blockUnsafeClick, true);
     document.removeEventListener("pointerover", this.handlePrefetchHint, true);
-    document.removeEventListener("touchstart", this.handlePrefetchHint, true);
+    document.removeEventListener("pointerout", this.handlePrefetchHint, true);
     window.removeEventListener("pageshow", this.handlePageShow);
   }
 
@@ -523,6 +561,7 @@ export class PartialPageNavigator {
 
   navigateFully(target: URL) {
     if (this.fullNavigationPending) return true;
+    this.cancelHover();
     this.fullNavigationPending = true;
     this.prefetchCache.clear();
     this.prefetchInFlight.clear();

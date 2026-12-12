@@ -26,6 +26,8 @@ const {
   mapPostsToDirectoryEntries,
   normalizePath,
   resolvePath,
+  resolveTaxonomyPath,
+  resolveTaxonomySegment,
   syncPathWithUrl,
   virtualPathToUrl,
 } = await import("../src/common/virtual-fs.ts");
@@ -165,6 +167,47 @@ test("commands and autocomplete cover cd, ls, jump strict ints (C5), pagination,
   assert.match((await dispatchCommand("search", "", "~/blog")).output, /not loaded/);
 });
 
+test("command history preserves the unfinished line until execution or Escape", async () => {
+  const el = document.createElement("div");
+  el.setAttribute("x-data", "terminalInput");
+  document.body.append(el);
+  Alpine.initTree(el);
+  await Alpine.nextTick();
+  const term = Alpine.$data(el);
+  try {
+    term.command = "help";
+    await term.executeCommand();
+    term.command = "clear";
+    await term.executeCommand();
+    term.command = "cd 我的文档/  ";
+    for (const modifier of ["shiftKey", "metaKey", "ctrlKey", "altKey"]) {
+      for (const key of ["ArrowUp", "ArrowDown"]) {
+        const event = new KeyboardEvent("keydown", { cancelable: true, key, [modifier]: true });
+        term.handleKeydown(event);
+        assert.equal(event.defaultPrevented, false);
+        assert.equal(term.command, "cd 我的文档/  ");
+      }
+    }
+    term.navigateHistory(1);
+    assert.equal(term.command, "cd 我的文档/  ");
+    term.navigateHistory(-1);
+    term.navigateHistory(-1);
+    assert.equal(term.command, "help");
+    term.navigateHistory(1);
+    assert.equal(term.command, "clear");
+    term.navigateHistory(1);
+    assert.equal(term.command, "cd 我的文档/  ");
+    term.navigateHistory(-1);
+    term.handleKeydown(new KeyboardEvent("keydown", { key: "Escape" }));
+    term.navigateHistory(1);
+    assert.equal(term.command, "");
+  } finally {
+    Alpine.destroyTree(el);
+    el.remove();
+    await Alpine.nextTick();
+  }
+});
+
 test("terminal-input component handles history, Tab cycling, Escape cancellation, mobile viewport, and destroy", async () => {
   const el = document.getElementById("terminal");
   const input = document.getElementById("cmd");
@@ -277,7 +320,37 @@ test("terminal-input component handles history, Tab cycling, Escape cancellation
   term.command = "help";
   await term.executeCommand();
   assert.match(term.helpText, /^Standalone Page Commands:/);
+  el.scrollTop = 74;
+  dispatchPageReady({ pageType: "archives" });
+  assert.equal(term.showHelp, false);
+  assert.equal(el.scrollTop, 0);
+
+  // Native editing takes over from the end-of-line block cursor.
+  input.value = "cd blog";
+  input.blur();
+  Object.defineProperty(input, "scrollWidth", { configurable: true, value: 420 });
+  input.dispatchEvent(new Event("pointerdown"));
+  assert.equal(input.scrollLeft, 420);
+  input.focus();
+  input.scrollLeft = 12;
+  input.dispatchEvent(new Event("pointerdown"));
+  assert.equal(input.scrollLeft, 12);
+  input.setSelectionRange(3, 5);
+  input.dispatchEvent(new Event("selectionchange"));
+  assert.ok(input.hasAttribute("data-editing"));
+  input.setSelectionRange(3, 3);
+  input.dispatchEvent(new Event("selectionchange"));
+  assert.ok(input.hasAttribute("data-editing"));
+  input.dispatchEvent(new Event("compositionstart"));
+  input.setSelectionRange(input.value.length, input.value.length);
+  input.dispatchEvent(new Event("selectionchange"));
+  assert.ok(input.hasAttribute("data-editing"));
+  input.dispatchEvent(new Event("compositionend"));
+  assert.equal(input.hasAttribute("data-editing"), false);
+
   term.destroy();
+  input.dispatchEvent(new Event("compositionstart"));
+  assert.equal(input.hasAttribute("data-editing"), false);
 });
 
 test("virtual-fs covers fallback chains, all pageTypes in syncPathWithUrl, and nested/taxonomy URLs", async () => {
@@ -366,4 +439,155 @@ test("virtual-fs covers fallback chains, all pageTypes in syncPathWithUrl, and n
   assert.deepEqual(getSuggestions("help x", "~/blog"), []);
   assert.deepEqual(getSuggestions("cd missing/x", "~/blog"), []);
   assert.ok(getSuggestions("cd ", "~/blog/categories/").includes("cd dev/"));
+});
+test("taxonomy display names resolve like their slug for cd and ls, exact slug first, never guessing", async () => {
+  const previous = window.haloData;
+  window.haloData = {
+    categories: [
+      {
+        metadata: { name: "t1" },
+        postCount: 8,
+        spec: { displayName: "其他", slug: "qi-ta" },
+        status: { permalink: "/categories/qi-ta" },
+      },
+      {
+        metadata: { name: "t2" },
+        postCount: 3,
+        spec: { displayName: "AI", slug: "ai" },
+        status: { permalink: "/categories/ai" },
+      },
+      {
+        metadata: { name: "t3" },
+        postCount: 1,
+        spec: { displayName: "Halo", slug: "halo" },
+        status: { permalink: "/categories/halo" },
+      },
+      {
+        metadata: { name: "t4" },
+        postCount: 2,
+        spec: { displayName: "halo" },
+        status: { permalink: "/topics/custom-halo" },
+      },
+      {
+        metadata: { name: "t5" },
+        postCount: 1,
+        spec: { displayName: "重名", slug: "dup-a" },
+        status: { permalink: "/categories/dup-a" },
+      },
+      {
+        metadata: { name: "t6" },
+        postCount: 1,
+        spec: { displayName: "重名", slug: "dup-b" },
+        status: { permalink: "/categories/dup-b" },
+      },
+      { metadata: { name: "t7" }, postCount: 1, spec: { displayName: "无链", slug: "wu-lian" } },
+    ],
+    categoriesLoaded: true,
+    currentAuthor: null,
+    currentCategory: null,
+    currentPage: null,
+    currentPost: null,
+    currentPosts: [],
+    currentTag: null,
+    homePosts: [],
+    nextPost: null,
+    pageType: "categories",
+    prevPost: null,
+    tags: [
+      {
+        metadata: { name: "g1" },
+        postCount: 6,
+        spec: { displayName: "服务器", slug: "fu-wu-qi" },
+        status: { permalink: "/tags/fu-wu-qi" },
+      },
+      {
+        metadata: { name: "g2" },
+        postCount: 2,
+        spec: { displayName: "docker", slug: "docker" },
+        status: { permalink: "/tags/docker" },
+      },
+    ],
+    tagsLoaded: true,
+    urls: { archives: "/archives", categories: "/categories/", home: "/", tags: "/tags/" },
+    user: "guest",
+  };
+  const fetchPaths = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (url, init) => {
+    fetchPaths.push([String(url), init]);
+    return Promise.reject(new Error("unexpected request"));
+  };
+  try {
+    assert.equal(resolveTaxonomySegment("~/blog/categories", "其他"), "qi-ta");
+    assert.equal(resolveTaxonomySegment("~/blog/categories", "qi-ta"), "qi-ta");
+    assert.equal(resolveTaxonomySegment("~/blog/categories", "halo"), "halo");
+    assert.equal(resolveTaxonomySegment("~/blog/categories", "重名"), "重名");
+    assert.equal(resolveTaxonomySegment("~/blog", "其他"), "其他");
+    assert.equal(resolveTaxonomyPath("~/blog/categories/其他"), "~/blog/categories/qi-ta");
+    assert.equal(resolveTaxonomyPath("~/blog/tags/服务器"), "~/blog/tags/fu-wu-qi");
+    assert.equal(resolveTaxonomyPath("~/blog/其他"), "~/blog/其他");
+
+    // cd by display name matches the exact slug and the native row permalink, with or without a slash.
+    for (const name of ["其他", "其他/", "qi-ta", "qi-ta/"]) {
+      assert.deepEqual(await dispatchCommand("cd", name, "~/blog/categories"), { navigate: "/categories/qi-ta" });
+    }
+    for (const name of ["服务器", "服务器/"]) {
+      assert.deepEqual(await dispatchCommand("cd", name, "~/blog/tags"), { navigate: "/tags/fu-wu-qi" });
+    }
+    assert.equal(virtualPathToUrl("~/blog/categories/其他"), "/categories/qi-ta");
+    // exact slug wins over another taxonomy whose display name equals that slug.
+    assert.deepEqual(await dispatchCommand("cd", "halo", "~/blog/categories"), { navigate: "/categories/halo" });
+    // custom permalinks win, a missing permalink reuses the canonical slug under the configured root.
+    assert.deepEqual(await dispatchCommand("cd", "Halo", "~/blog/categories"), { navigate: "/categories/halo" });
+    assert.deepEqual(await dispatchCommand("cd", "无链", "~/blog/categories"), { navigate: "/categories/wu-lian" });
+    // ambiguous names and unknown paths keep the existing fallbacks.
+    assert.deepEqual(await dispatchCommand("cd", "重名", "~/blog/categories"), {
+      navigate: `/categories/${encodeURIComponent("重名")}`,
+    });
+    assert.deepEqual(await dispatchCommand("cd", "不存在", "~/blog/categories"), {
+      navigate: `/categories/${encodeURIComponent("不存在")}`,
+    });
+
+    // ls of a display name behaves like ls of the slug: unloaded here, then identical listings once loaded.
+    const byName = (await dispatchCommand("ls", "其他", "~/blog/categories")).output;
+    const bySlug = (await dispatchCommand("ls", "qi-ta", "~/blog/categories")).output;
+    assert.equal(byName, bySlug);
+    assert.match(byName, /not loaded on this page; use 'cd ~\/blog\/categories\/qi-ta' to open it/);
+    assert.equal(
+      (await dispatchCommand("ls", "其他/", "~/blog/categories")).output,
+      (await dispatchCommand("ls", "qi-ta/", "~/blog/categories")).output,
+    );
+    assert.equal(
+      (await dispatchCommand("ls", "服务器", "~/blog/tags")).output,
+      (await dispatchCommand("ls", "fu-wu-qi", "~/blog/tags")).output,
+    );
+    assert.equal(
+      (await dispatchCommand("ls", "重名", "~/blog/categories")).output,
+      `ls: cannot access '~/blog/categories/重名': No such file or directory`,
+    );
+    assert.equal(
+      (await dispatchCommand("ls", "不存在", "~/blog/categories")).output,
+      `ls: cannot access '~/blog/categories/不存在': No such file or directory`,
+    );
+
+    window.haloData.currentCategory = { displayName: "其他", slug: "qi-ta", permalink: "/categories/qi-ta" };
+    window.haloData.currentPosts = [
+      {
+        metadata: { name: "p1" },
+        spec: { publishTime: "2026-08-07T09:06:00Z", slug: "post-a", title: "文章 A" },
+        status: { permalink: "/posts/post-a" },
+      },
+    ];
+    window.haloData.pageType = "category";
+    assert.equal(
+      (await dispatchCommand("ls", "其他", "~/blog/categories")).output,
+      (await dispatchCommand("ls", "qi-ta", "~/blog/categories")).output,
+    );
+    assert.match((await dispatchCommand("ls", "其他", "~/blog/categories")).output, /文章 A/);
+    // taxonomy navigation never triggers a home-post request.
+    assert.deepEqual(fetchPaths, []);
+  } finally {
+    globalThis.fetch = realFetch;
+    window.haloData = previous;
+  }
 });

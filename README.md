@@ -2,7 +2,7 @@
 
 > 🖥️ 一款为 Halo CMS 打造的复古终端风格主题，支持全键盘操作。
 
-[1.4.0 更新说明](docs/release-1.4.0.md) · [兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-07)
+[1.4.1 更新说明](docs/release-1.4.1.md) · [兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-07)
 
 ## ✨ 主要功能
 
@@ -272,7 +272,7 @@ theme-sky-blog-2/
 - ⚠️ **已有局部适配**包括 Vote 正文组件配色和 Lottery 的“活动不存在”空态。
 - ❌ **组件适配**：目前**暂未适配**相册等第三方插件。
 
-本版真页验收见 [1.4.0 兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-07)。`pnpm verify:plugin-contracts` 使用 [2026-07 历史插件契约](docs/plugin-adaptation.md) 检查仓库的四项静态集成守卫。
+1.4.0 的真站验收见 [1.4.0 兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-07)，该记录作为历史参考保留。1.4.1 的变更与本地自动化检查见 [1.4.1 更新说明](docs/release-1.4.1.md)，真站验收待发布后进行。`pnpm verify:plugin-contracts` 使用 [2026-07 历史插件契约](docs/plugin-adaptation.md) 检查仓库的四项静态集成守卫。
 
 ## 📝 开源协议
 

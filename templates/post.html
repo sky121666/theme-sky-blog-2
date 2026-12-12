@@ -8,11 +8,12 @@
           <th:block th:replace="~{modules/layout :: promptHost}" />~/blog<span class="terminal-command-sigil">$</span>
         </span>
         <span
-          class="typing-effect min-w-0 break-words"
+          class="reader-command typing-effect grid min-w-0 break-words"
           x-data="typewriter('cat ' + $el.getAttribute('data-filename'), 30)"
           th:data-filename="'&quot;' + ${post.spec.title} + '.md&quot;'"
-          x-text="display"
-        ></span>
+        >
+          <span x-text="display"></span>
+        </span>
         <button
           type="button"
           data-terminal-action="source-back"
@@ -53,16 +54,16 @@
 
         <!-- Article TOC -->
         <details
-          class="reader-toc requires-theme-runtime border-terminal-dim mb-3 border border-dashed px-3 font-mono text-xs md:mb-5 md:px-4"
+          class="reader-toc requires-theme-runtime border-terminal-dim mb-3 border border-dashed font-mono text-xs md:mb-5"
           x-show="tocItems.length > 0"
         >
           <summary
-            class="text-terminal-green hover:text-terminal-green inline-flex min-h-10 cursor-pointer items-center py-2 md:min-h-0"
+            class="text-terminal-green hover:text-terminal-green flex min-h-10 w-full cursor-pointer items-center px-3 py-2 md:min-h-0 md:px-4"
             aria-label="Article table of contents"
           >
             <span aria-hidden="true" class="reader-toc-marker"></span> [TOC]
           </summary>
-          <nav aria-label="Article table of contents">
+          <nav aria-label="Article table of contents" class="px-3 md:px-4">
             <ol>
               <template x-for="item in tocItems" :key="item.id">
                 <li :data-toc-level="item.level">
