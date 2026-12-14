@@ -15,5 +15,6 @@ jobs:
       node-version: "24"
       pnpm-version: "12.6.0"
       app-id: app-1xzraibt
+      sync-github-readme: true
     secrets:
       halo-pat: ${{ secrets.HALO_PAT }}

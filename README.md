@@ -2,7 +2,7 @@
 
 > 🖥️ 一款为 Halo CMS 打造的复古终端风格主题，支持全键盘操作。
 
-[1.4.1 更新说明](docs/release-1.4.1.md) · [兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-07)
+[在线预览](https://www.5ee.net/?preview-theme=theme-sky-blog-2) · [1.4.1 更新说明](docs/release-1.4.1.md) · [兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-07)
 
 ## ✨ 主要功能
 
