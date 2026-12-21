@@ -75,18 +75,12 @@ function findMusicCardAssets(head: HTMLHeadElement, pageUrl: URL) {
   const [script] = scripts;
   const cssUrl = resolveNavigationUrl(stylesheet.getAttribute("href") ?? "", pageUrl);
   const scriptUrl = resolveNavigationUrl(script.getAttribute("src") ?? "", pageUrl);
-  const modern = script.dataset.musicCardApi === "/music/v1/cards/" && script.dataset.legacyCardApi === "/music/card/";
-  const legacy =
-    stylesheet.hasAttribute("data-ncm-card-css") &&
-    script.hasAttribute("data-ncm-card-js") &&
-    script.dataset.endpoint === "/music/card/";
   const musicPageEnabled = script.getAttribute("data-music-page-enabled");
-  const attrs = modern
-    ? ["data-music-card-api", "data-legacy-card-api", "data-music-page-enabled"]
-    : ["data-ncm-card-js", "data-endpoint"];
+  const attrs = ["defer", "src", "data-music-card-api", "data-legacy-card-api", "data-music-page-enabled"];
   if (
-    (!modern && !legacy) ||
-    (musicPageEnabled !== null && !["true", "false"].includes(musicPageEnabled)) ||
+    script.dataset.musicCardApi !== "/music/v1/cards/" ||
+    script.dataset.legacyCardApi !== "/music/card/" ||
+    (musicPageEnabled !== "true" && musicPageEnabled !== "false") ||
     cssUrl?.origin !== pageUrl.origin ||
     scriptUrl?.origin !== pageUrl.origin ||
     cssUrl.pathname !== CARD_ROOT + "card.css" ||
@@ -95,11 +89,11 @@ function findMusicCardAssets(head: HTMLHeadElement, pageUrl: URL) {
     cssUrl.search !== scriptUrl.search ||
     cssUrl.hash ||
     scriptUrl.hash ||
-    stylesheet.getAttributeNames().some((n) => !["rel", "href", "data-ncm-card-css"].includes(n)) ||
-    script.getAttributeNames().some((n) => !["defer", "src", ...attrs].includes(n))
+    stylesheet.getAttributeNames().some((n) => !["rel", "href"].includes(n)) ||
+    script.getAttributeNames().some((n) => !attrs.includes(n))
   )
     return null;
-  return { stylesheet, script, cssUrl: cssUrl.href, scriptUrl: scriptUrl.href, modern, musicPageEnabled };
+  return { stylesheet, script, cssUrl: cssUrl.href, scriptUrl: scriptUrl.href, musicPageEnabled } as const;
 }
 
 export function planMusicCardNavigation(
@@ -113,47 +107,32 @@ export function planMusicCardNavigation(
   const canReuse =
     current &&
     next &&
-    current.modern === next.modern &&
     current.musicPageEnabled === next.musicPageEnabled &&
     current.cssUrl === next.cssUrl &&
     current.scriptUrl === next.scriptUrl;
   const canKeep = current && !next && THEME_ROUTES.has(pageType);
   const toLoad = !current && next && (pageType === "post" || pageType === "page") ? next : null;
-  // A boolean boot flag indicates the one-shot renderer. Function builds listen to Swup.
-  const reload =
-    !!next &&
-    (window as Window & { __haloMusicCard?: unknown }).__haloMusicCard === true &&
-    !!nextHead.ownerDocument.querySelector("[data-music-card], [data-ncm-card]");
   return {
     ignoreCurrent: current && (canReuse || canKeep) ? [current.stylesheet, current.script] : [],
     ignoreNext: next && (canReuse || toLoad) ? [next.stylesheet, next.script] : [],
     toLoad,
-    reload,
   };
 }
 
 export function loadMusicCardAssets({
   cssUrl,
   scriptUrl,
-  modern,
   musicPageEnabled,
 }: {
   cssUrl: string;
   scriptUrl: string;
-  modern: boolean;
-  musicPageEnabled?: string | null;
+  musicPageEnabled: "true" | "false";
 }) {
   const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: cssUrl });
   const script = Object.assign(document.createElement("script"), { src: scriptUrl, defer: true });
-  if (modern) {
-    if (musicPageEnabled != null) script.dataset.musicPageEnabled = musicPageEnabled;
-    script.dataset.musicCardApi = "/music/v1/cards/";
-    script.dataset.legacyCardApi = "/music/card/";
-  } else {
-    link.dataset.ncmCardCss = "";
-    script.dataset.ncmCardJs = "";
-    script.dataset.endpoint = "/music/card/";
-  }
+  script.dataset.musicPageEnabled = musicPageEnabled;
+  script.dataset.musicCardApi = "/music/v1/cards/";
+  script.dataset.legacyCardApi = "/music/card/";
   document.head.append(link, script);
 }
 

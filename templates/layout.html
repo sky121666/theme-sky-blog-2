@@ -25,10 +25,7 @@
       class="focus:bg-terminal-black focus:text-terminal-green sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-2"
       >Skip to content</a
     >
-    <div
-      class="terminal-frame flex flex-1 flex-col"
-      th:classappend="${_templateId == 'plugin:ai-page-builder:ai-page-builder' ? 'terminal-frame-builder' : ''}"
-    >
+    <div class="terminal-frame flex flex-1 flex-col">
       <header th:if="${showHeader}" class="terminal-shell-header mb-4 border-b pb-3">
         <div class="min-w-0">
           <a th:href="@{/}" class="text-terminal-green font-bold break-words" th:text="${site.title}"></a>

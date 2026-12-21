@@ -17,7 +17,7 @@ spec:
   settingName: "theme-sky-blog-2-setting"
   configMapName: "theme-sky-blog-2-configMap"
   version: "1.5.0"
-  requires: ">=2.28.0"
+  requires: ">=2.28.1"
   license:
     - name: "MIT"
       url: "https://github.com/sky121666/theme-sky-blog-2/blob/main/LICENSE"

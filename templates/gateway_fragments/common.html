@@ -4,9 +4,8 @@
 </th:block>
 
 <th:block th:fragment="basicScriptResources">
-  <!-- RSA 密码加密 (Halo 2.23+ 官方架构：加密逻辑放在 common.html) -->
   <th:block th:if="${not #strings.isEmpty(publicKey)} and ${fragmentTemplateName} == 'login_local'">
-    <script th:src="@{/webjars/jsencrypt/bin/jsencrypt.min.js}" defer></script>
+    <script src="/webjars/jsencrypt/3.5.4/bin/jsencrypt.min.js" defer></script>
     <script th:inline="javascript" type="text/javascript">
       const publicKey = /*[[${publicKey}]]*/ "";
 
@@ -40,24 +39,19 @@
     };
   </script>
 
-  <script th:src="@{/js/main.js?v={version}(version=${site.version})}"></script>
+  <script th:src="|/js/main.js?v=${site.version}|"></script>
 
-  <!-- Halo Pro 2.27 provides the widget and its translations in one module. -->
+  <!-- Halo Pro 2.28.1 内置 ALTCHA 3.2.3；保留 captchaProvider 判断兼容社区版 CE。 -->
   <th:block th:if="${globalInfo != null and #strings.contains(globalInfo.toString(), 'captchaProvider')}">
     <th:block th:if="${#strings.equalsIgnoreCase(globalInfo.captchaProvider, 'ALTCHA')}">
-      <script
-        async
-        defer
-        th:src="@{/webjars/altcha/dist/main/altcha.i18n.min.js?v={version}(version=${site.version})}"
-        type="module"
-      ></script>
-      <script th:src="@{/js/altcha-utils.js?v={version}(version=${site.version})}"></script>
+      <script async defer type="module" src="/webjars/altcha/3.2.3/dist/main/altcha.i18n.min.js"></script>
+      <script th:src="|/js/altcha-utils.js?v=${site.version}|"></script>
     </th:block>
   </th:block>
 </th:block>
 
 <th:block th:fragment="basicStyleResources">
-  <link rel="stylesheet" th:href="@{/webjars/normalize.css/8.0.1/normalize.css}" />
+  <link rel="stylesheet" href="/webjars/normalize.css/8.0.1/normalize.css" />
   <th:block th:replace="~{modules/runtime-assets :: stylesheet}" />
   <style>
     .auth-form-terminal .terminal-provider-list {

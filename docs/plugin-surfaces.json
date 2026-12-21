@@ -19,7 +19,7 @@
         "src/styles/base.css": "--halo-search-widget-base-font-family"
       },
       "checks": ["20261221-guards", "20261221-search"],
-      "checkedDigest": "4d20dabf8e2c78cd5996c0949e31e6bda99a8832892601273d6fb742108f00e4"
+      "checkedDigest": "50724ebd3e518b2f9cf49feedcb690d8a834b6b69c1d74576209b81531ee82a7"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -50,7 +50,7 @@
         "src/styles/base.css": "--halo-cw-base-font-family"
       },
       "checks": ["20261221-guards", "20261221-post-comment"],
-      "checkedDigest": "4b82230230e62683d29a3bd4649779f0909b7653a405597819a0e5e557aec9da"
+      "checkedDigest": "dab57daa8d64ad175246e6736ff65584e4a4785ac4b393e5e0ac82deabfbc8af"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -70,7 +70,7 @@
         "src/styles/content.css": "shiki-code"
       },
       "checks": ["20261221-guards", "20261221-shiki"],
-      "checkedDigest": "2029a5218c4d37dc38053bd6ca44631d6d5362e803914cc39be8c2554caa2f6d"
+      "checkedDigest": "75518d35154958c62cd3486ae409a313bc8f7c1ac260b8c170078c2d085bccc6"
     },
     {
       "plugin": "shiki",
@@ -81,17 +81,17 @@
         "src/common/navigation.ts": "headNavigationContractChanged("
       },
       "checks": ["20261221-guards", "20261221-navigation"],
-      "checkedDigest": "8d9b1f6d830dbe6baea8dbb7b251d8a904cb206e54bd9e280e1c2396447b08ee"
+      "checkedDigest": "8b0a62fb5ec01c36a1c61f43769a80aadbd94e6b8ea3a7515893ef5ab1ba6a33"
     },
     {
       "plugin": "shiki",
       "surface": "shiki-minimum-halo-version",
       "interfaces": ["custom:minimum-halo"],
       "sources": {
-        "theme.yaml": "requires: \">=2.28.0\""
+        "theme.yaml": "requires: \">=2.28.1\""
       },
       "checks": ["20261221-minimum"],
-      "checkedDigest": "f56881dc63f46acea3ca8c67020353fcc8e08d2fd0a4e21561ad290dfa446668"
+      "checkedDigest": "f414bf3778491586d613bea4b9d58f39ffa813471ee0e55fecd8c22ac03b02a6"
     },
     {
       "plugin": "editor-hyperlink-card",
@@ -101,7 +101,7 @@
         "src/styles/content.css": "--halo-hyperlink-card-bg-color"
       },
       "checks": ["20261221-guards", "20261221-hyperlink"],
-      "checkedDigest": "7e121251ad2e238c7e31a6bdc3ffa4fb6b7daea037e14166a6382b096c0df3e2"
+      "checkedDigest": "0e1ba6d0646d44cdadc4b61d9475b30dbaa15fba0dea9b128497245ae4bf4ddc"
     },
     {
       "plugin": "plugin-ncm",
@@ -111,7 +111,7 @@
         "src/common/head-contract.ts": "data-music-card-api"
       },
       "checks": ["20261221-guards", "20261221-navigation", "20261221-ncm"],
-      "checkedDigest": "626beddb0b5978602e10bf96bd510f908c01a05c59104551fecf1a659aecf404"
+      "checkedDigest": "db2d50fb9dd210dd2326282e211fe58868a2437c71a0e271f04618a5f5456e54"
     }
   ],
   "checks": {
@@ -188,23 +188,23 @@
       "kind": "static",
       "result": "passed",
       "scope": "最低核心版本声明核对",
-      "evidence": "theme.yaml 要求 Halo >=2.28.0（v1.5.0），已高于 shiki 1.5.2 所声明的 >=2.26.0，并对齐 PluginCommentWidget 3.6.0 与 ai-page-builder 1.3.0 的 Halo 2.28.0 最低要求。",
-      "exclusions": "真页验收运行于 Halo Pro 2.28.1，未在 Halo 2.28.0 复测。"
+      "evidence": "theme.yaml 要求 Halo >=2.28.1（v1.5.0），已高于 shiki 1.5.2 所声明的 >=2.26.0，并对齐本地运行态 Halo Pro 2.28.1 及最新插件最低要求。",
+      "exclusions": "仅面向 Halo >=2.28.1，不再兼容旧版本。"
     },
     "20261221-navigation": {
       "date": "2026-12-21",
       "kind": "fixture",
       "result": "passed",
-      "scope": "Swup 局部换页、评论 ?comment-page= 冷载/Swup/popstate、plugin-ncm 1.0.7 data-music-page-enabled 与握手、KaTeX/Mermaid 与全局宿主清理",
-      "evidence": "pnpm test:coverage 全部通过（行覆盖率 98.58%、分支 89.24%、函数 97.30%）。",
+      "scope": "Swup 局部换页、评论 ?comment-page= 冷载/Swup/popstate、plugin-ncm 1.0.7 data-music-page-enabled 与握手、图片懒加载与全局宿主清理",
+      "evidence": "pnpm test:coverage 全部通过（行覆盖率 98.60%、分支 88.71%、函数 97.26%）。",
       "exclusions": "模拟环境不代替真实音频播放、后端写链与跨文档生命周期。"
     },
     "20261221-search": {
       "date": "2026-12-21",
       "kind": "browser",
       "result": "passed",
-      "scope": "桌面 1440×900 与移动 390×844 搜索弹层打开、Escape 关闭与焦点恢复",
-      "evidence": "本地 Halo Pro 2.28.1，Chromium 双视口，匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 a5f8b32f39ba1009685f730e041a3489af2c16a55dcfcc4b2ea4596b8d9a0c80（28/28 逐字节匹配）。打开、Escape 关闭、焦点回到入口且横向溢出 0 px。",
+      "scope": "桌面 1440×900 与移动 390×844（明/暗偏好模拟）搜索弹层打开、Escape 关闭与焦点恢复",
+      "evidence": "本地 Halo Pro 2.28.1，Chromium 双视口明/暗四组，匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 2f92ad4fad9504f4c0d222a0def7cddea47693ee01d13359bd2036a624a5c1b2（JS 12/12、CSS 26/26 逐字节匹配）。4/4 打开、Escape 关闭、焦点回到入口且横向溢出 0 px。",
       "exclusions": "未提交搜索或验证搜索结果权限。",
       "assetVersion": "1.8.0"
     },
@@ -213,8 +213,8 @@
       "kind": "browser",
       "result": "passed",
       "scope": "/archives/editor-feature-demo?comment-page=2 冷载与 Swup 入口评论挂载、滚动不重复挂载、--halo-cw-mark-bg-color 与模拟分页后退",
-      "evidence": "本地 Halo Pro 2.28.1，Chromium 1440×900 与 390×844，匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 a5f8b32f39ba1009685f730e041a3489af2c16a55dcfcc4b2ea4596b8d9a0c80。未滚动约 400 ms 即挂载 1 个 comment-widget（ShadowRoot 子节点 3），滚至底部仍保持 1 -> 1；--halo-cw-mark-bg-color 已解析；pushState 模拟分页后退保留原组件与 #main。",
-      "exclusions": "本地无真实分页控件（插件自动移除 comment-page=2）；不含 SinglePage、评论提交、上传、私密回复与管理操作。",
+      "evidence": "本地 Halo Pro 2.28.1，Chromium 1440×900 与 390×844（明/暗偏好模拟），匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 2f92ad4fad9504f4c0d222a0def7cddea47693ee01d13359bd2036a624a5c1b2。冷载与 Swup 共 4/4 未滚动即挂载 1 个 comment-widget（ShadowRoot 非空），滚至底部仍保持 1 -> 1；--halo-cw-mark-bg-color 已解析；4/4 pushState 模拟分页后退保留原组件与 #main；验证码 429 为 0。随后在最终构建 SHA-256 27e7558142c39d560bf27da731599e6db5bb5221d8d0416fbcd4f213a4723a7a 上双视口复测仍为 1 -> 1（0 pageerror、0 非预期 4xx/5xx）。",
+      "exclusions": "本地无真实分页控件；不含 SinglePage、评论提交、上传、私密回复与管理操作。",
       "assetVersion": "3.6.0"
     },
     "20261221-shiki": {
@@ -222,7 +222,7 @@
       "kind": "browser",
       "result": "passed",
       "scope": "/archives/FLQkQJLg 代码文章冷载与 Swup 入口",
-      "evidence": "本地 Halo Pro 2.28.1，Chromium 1440×900 与 390×844，匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 a5f8b32f39ba1009685f730e041a3489af2c16a55dcfcc4b2ea4596b8d9a0c80。冷载及 Swup 入口均渲染 3/3 shiki-code Shadow DOM，横向溢出 0 px。",
+      "evidence": "本地 Halo Pro 2.28.1，Chromium 1440×900 与 390×844（明/暗偏好模拟），匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 2f92ad4fad9504f4c0d222a0def7cddea47693ee01d13359bd2036a624a5c1b2。8 组冷载及 Swup 入口均渲染 3/3 shiki-code Shadow DOM，SyntaxError 为 0，pageerror 为 0，横向溢出 0 px。",
       "exclusions": "未验折叠、排除语言与额外路径配置。",
       "assetVersion": "1.5.2"
     },
@@ -231,8 +231,8 @@
       "kind": "browser",
       "result": "passed",
       "scope": "/archives/editor-feature-demo 超链接卡片桌面与移动渲染",
-      "evidence": "本地 Halo Pro 2.28.1，Chromium 1440×900 与 390×844，匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 a5f8b32f39ba1009685f730e041a3489af2c16a55dcfcc4b2ea4596b8d9a0c80。3 张块卡片与 1 个行内卡片正常渲染，横向溢出 0 px。",
-      "exclusions": "外部 www.baidu.com/favicon.ico 返回 naturalWidth=0（外站资源，非主题缺陷）。",
+      "evidence": "本地 Halo Pro 2.28.1，Chromium 1440×900 与 390×844（明/暗偏好模拟），匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 2f92ad4fad9504f4c0d222a0def7cddea47693ee01d13359bd2036a624a5c1b2。3 张块卡片与 1 个行内卡片正常渲染，横向溢出 0 px，外站资源异常 0。",
+      "exclusions": "不含外站目标可访问性验证。",
       "assetVersion": "1.9.2"
     },
     "20261221-ncm": {
@@ -240,7 +240,7 @@
       "kind": "browser",
       "result": "passed",
       "scope": "plugin-ncm 1.0.7 data-music-page-enabled=true 下 Swup 局部换页与小播放器共存",
-      "evidence": "本地 Halo Pro 2.28.1，Chromium 1440×900 与 390×844，匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 a5f8b32f39ba1009685f730e041a3489af2c16a55dcfcc4b2ea4596b8d9a0c80。连续 9 路由 8 次 Swup 局部跳转均保留同一文档（0 意外整页刷新），渲染 1 个 44×44 小播放器，ncm:swup-ready 触发 2 次。",
+      "evidence": "本地 Halo Pro 2.28.1，Chromium 1440×900 与 390×844（明/暗偏好模拟），匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 2f92ad4fad9504f4c0d222a0def7cddea47693ee01d13359bd2036a624a5c1b2。9 路由 Swup 往返 52/52 均保留同一文档（0 意外整页刷新），渲染 1 个 44×44 小播放器，每个文档握手 2 次 ncm:swup-ready，Swup 未重复增加。",
       "exclusions": "本地样例正文无 data-music-card 节点；未验证实际播放、私有曲目及账号绑定。",
       "assetVersion": "1.0.7"
     }

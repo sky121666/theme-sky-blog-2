@@ -494,7 +494,6 @@ export class PartialPageNavigator {
         : { themePreviousUrl: sourceHref, [THEME_SOURCE_HISTORY_DEPTH_KEY]: 1 };
 
       if (
-        cards.reload ||
         authUserChanged ||
         (commentSection && !comments) ||
         headNavigationContractChanged(parsedDocument, finalTarget, this.displayedUrl, {

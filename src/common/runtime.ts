@@ -13,12 +13,7 @@ import {
   type NavigationEventDetail,
 } from "./navigation";
 import { syncHaloDataFromDocument } from "./page-data";
-import {
-  cleanupPluginGlobalHosts,
-  enhanceContentImages,
-  renderKatexContent,
-  syncMermaidDiagrams,
-} from "./plugin-content";
+import { cleanupPluginGlobalHosts, enhanceContentImages } from "./plugin-content";
 import {
   hydrateColdCommentPage,
   loadPostCommentWidget,
@@ -173,8 +168,6 @@ function bindGlobalEvents() {
       initUiActions(main);
       initCodeBlocks(main);
       enhanceContentImages(main);
-      renderKatexContent(main);
-      void syncMermaidDiagrams(main);
       main.classList.remove("loading");
       main.removeAttribute("aria-busy");
     }
@@ -224,8 +217,6 @@ export function bootstrapRuntime() {
   window.Alpine = Alpine;
   Alpine.start();
   enhanceContentImages();
-  renderKatexContent();
-  void syncMermaidDiagrams();
   hydrateColdCommentPage();
   initContinuity();
   bindGlobalEvents();

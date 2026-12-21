@@ -15,6 +15,7 @@ import {
   validatePackageMetadata,
   validatePackageSelection,
 } from "./package-verification.mjs";
+import { resolveRuntimeAssetVersions } from "./runtime-assets.mjs";
 import {
   collectActionReferences,
   isPinnedActionReference,
@@ -140,4 +141,52 @@ test("glob and ESLint matcher overrides remain compatible with theme sources and
   const eslint = new ESLint({ cwd: root, cache: false, fix: false });
   assert.equal(await eslint.isPathIgnored("src/common/navigation.ts"), false);
   assert.equal(await eslint.isPathIgnored("templates/assets/main.iife.js"), true);
+});
+
+test("resolveRuntimeAssetVersions falls back to preview-theme when the theme is not active", async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalPreview = process.env.HALO_PREVIEW_THEME;
+  delete process.env.HALO_PREVIEW_THEME;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    if (originalPreview === undefined) delete process.env.HALO_PREVIEW_THEME;
+    else process.env.HALO_PREVIEW_THEME = originalPreview;
+  });
+
+  const themeHtml =
+    '<link href="/themes/theme-sky-blog-2/assets/main.css?v=1.5.0&r=abc"><script src="/themes/theme-sky-blog-2/assets/main.iife.js?v=1.5.0&r=def"></script>';
+  const otherHtml =
+    '<link href="/themes/theme-sky-blog-1/assets/main.css?v=3.0.12"><script src="/themes/theme-sky-blog-1/assets/main.iife.js?v=3.0.12"></script>';
+
+  const requestedUrls = [];
+  globalThis.fetch = async (url) => {
+    requestedUrls.push(String(url));
+    return new Response(themeHtml, { status: 200 });
+  };
+  const active = await resolveRuntimeAssetVersions("http://127.0.0.1:8090", "theme-sky-blog-2", "_check");
+  assert.deepEqual(active, { versions: ["1.5.0", "1.5.0"], preview: false, previewTheme: "" });
+  assert.equal(requestedUrls.length, 1);
+  assert.equal(new URL(requestedUrls[0]).searchParams.has("preview-theme"), false);
+
+  requestedUrls.length = 0;
+  globalThis.fetch = async (url) => {
+    requestedUrls.push(String(url));
+    const parsed = new URL(String(url));
+    return new Response(parsed.searchParams.get("preview-theme") === "theme-sky-blog-2" ? themeHtml : otherHtml, {
+      status: 200,
+    });
+  };
+  const preview = await resolveRuntimeAssetVersions("http://127.0.0.1:8090", "theme-sky-blog-2", "_check");
+  assert.deepEqual(preview, { versions: ["1.5.0", "1.5.0"], preview: true, previewTheme: "theme-sky-blog-2" });
+  assert.equal(requestedUrls.length, 2);
+  assert.equal(new URL(requestedUrls[1]).searchParams.get("preview-theme"), "theme-sky-blog-2");
+
+  requestedUrls.length = 0;
+  globalThis.fetch = async (url) => {
+    requestedUrls.push(String(url));
+    return new Response(otherHtml, { status: 200 });
+  };
+  const missing = await resolveRuntimeAssetVersions("http://127.0.0.1:8090", "theme-sky-blog-2", "_check");
+  assert.deepEqual(missing, { versions: [], preview: true, previewTheme: "theme-sky-blog-2" });
+  assert.equal(requestedUrls.length, 2);
 });

@@ -306,7 +306,7 @@
       required
     />
     <label for="agreedToTerms">
-      <span th:text="${#locale.language == 'zh' ? '我已阅读并同意' : 'I have read and agree to'}"></span>
+      <span th:text="${#locale.language == 'zh' ? '我已阅读并同意 ' : 'I have read and agree to '}"></span>
       <th:block
         th:each="page, status : ${agreementPages}"
         th:with="rawLink=${page.permalink != null ? #strings.trim(page.permalink) : ''},
@@ -398,8 +398,9 @@
       function trimUsername() {
         if (!usernameInput) return;
         usernameInput.value = usernameInput.value.trim();
+        const minLength = usernameInput.minLength > 0 ? usernameInput.minLength : 4;
         const len = usernameInput.value.length;
-        usernameInput.setCustomValidity(len > 0 && len < 4 ? "用户名至少需要 4 个字符" : "");
+        usernameInput.setCustomValidity(len > 0 && len < minLength ? `用户名至少需要 ${minLength} 个字符` : "");
       }
 
       function trimDisplayName() {

@@ -76,11 +76,12 @@ test("gateway auth templates, signup email verification, and social remember-me 
   assert.match(gwLayout, /modules\/theme-style :: palette/);
 
   const login = read("templates/gateway_fragments/login.html");
-  assert.match(
-    login,
-    /authProvider\.metadata\.name == 'passkey' and pluginFinder\.available\('auth-passkey', '2\.0\.0'\)/,
-  );
-  assert.match(read("templates/gateway_fragments/common.html"), /altcha\.i18n\.min\.js/);
+  assert.match(login, /delegatedPasskey=\$\{authProvider\.metadata\.name == 'passkey'\}/);
+  assert.match(login, /error == 'oauth2-flow-expired'/);
+  assert.match(login, /error == 'impersonate'/);
+  const commonMarkup = read("templates/gateway_fragments/common.html");
+  assert.match(commonMarkup, /\/webjars\/altcha\/3\.2\.3\/dist\/main\/altcha\.i18n\.min\.js/);
+  assert.match(commonMarkup, /\/webjars\/jsencrypt\/3\.5\.4\/bin\/jsencrypt\.min\.js/);
 
   // Signup verification script runtime behavior
   const signup = read("templates/gateway_fragments/terminal_signup.html");
@@ -146,6 +147,7 @@ test("signup allowlists agreement links, trims before submit and exposes accessi
   assert.match(signup, /th:each="page, status : \$\{agreementPages\}"/);
   assert.match(signup, /th:if="\$\{safeLink\}"\s+th:href="@\{\$\{rawLink\}\}"/);
   assert.match(signup, /id="signup-agreement-client-error"/);
+  assert.match(signup, /id="username"[^>]*minlength="4"/);
   const pattern = signup.match(/rawLink\.matches\('([^']+)'\)/)?.[1];
   assert.ok(pattern?.startsWith("(?i)\\A") && pattern.endsWith("\\z"));
   // Translate Java's whole-input anchors and case flag to the JS equivalents.
@@ -161,7 +163,7 @@ test("signup allowlists agreement links, trims before submit and exposes accessi
   ])
     assert.ok(!safe.test(href), href);
   const env = installDom(
-    '<form id="signup-form"><input id="username" value="  sky  "><input id="displayName" value="  Sky Blog "><input type="checkbox" id="agreedToTerms" required checked><span id="signup-agreement-client-error" data-message="Agree first" hidden></span></form>',
+    '<form id="signup-form"><input id="username" minlength="4" value="  sky  "><input id="displayName" value="  Sky Blog "><input type="checkbox" id="agreedToTerms" required checked><span id="signup-agreement-client-error" data-message="Agree first" hidden></span></form>',
   );
   t.after(() => env.restore());
   const form = document.querySelector("form");
@@ -181,10 +183,16 @@ test("signup allowlists agreement links, trims before submit and exposes accessi
   assert.equal(username.value, "sky");
   assert.equal(username.validity.customError, true);
   assert.equal(document.querySelector("#displayName").value, "Sky Blog");
-  username.value = "  skyy  ";
+  assert.equal(username.validationMessage, "用户名至少需要 4 个字符");
+  username.minLength = 6;
+  username.value = "  skyyy  ";
+  assert.equal(submit(), false);
+  assert.equal(downstreamSubmits, 0);
+  assert.equal(username.validationMessage, "用户名至少需要 6 个字符");
+  username.value = "  skyyyy  ";
   assert.equal(submit(), true);
   assert.equal(downstreamSubmits, 1);
-  assert.equal(username.value, "skyy");
+  assert.equal(username.value, "skyyyy");
   agreement.checked = false;
   assert.equal(agreement.checkValidity(), false);
   assert.equal(error.hidden, false);
@@ -217,7 +225,7 @@ test("unsupported passkeys disable delegated and provider activation", (t) => {
   }
 });
 
-test("gateway, lazy content, builder layout and plugin styles retain template contracts", () => {
+test("gateway, lazy content and plugin styles retain template contracts", () => {
   const gateway = read("templates/gateway_fragments/layout.html");
   assert.match(gateway, /actionCommand=.*'logout'\s*:\s*'auth'/);
   assert.equal(gateway.match(/<h1\b/g)?.length, 1);
@@ -227,8 +235,6 @@ test("gateway, lazy content, builder layout and plugin styles retain template co
   assert.doesNotMatch(lazy, /T\(/);
   assert.ok(lazy.includes("script|style|textarea|template|noscript"));
   for (const route of ["post", "page"]) assert.match(read(`templates/${route}.html`), /modules\/lazy-content :: html/);
-  assert.match(read("templates/layout.html"), /ai-page-builder.*terminal-frame-builder/);
-  assert.match(read("src/styles/layout.css"), /\.terminal-frame-builder/);
   const auth = read("src/styles/auth.css");
   for (const token of [
     "--color-text:",
@@ -239,7 +245,72 @@ test("gateway, lazy content, builder layout and plugin styles retain template co
     ".alert-warning",
     ".cancel-link",
     '.terminal-provider-choice[aria-disabled="true"]',
+    ".halo-form:not(.auth-form-terminal) .form-input",
+    "--altcha-border-color:",
+    "--altcha-color-base-content:",
+    '.altcha[data-display="floating"]',
+    ".altcha-checkbox-wrap > label",
+    ".altcha-floating-arrow",
   ])
     assert.ok(auth.includes(token), token);
-  assert.match(read("src/styles/base.css"), /--halo-cw-mark-bg-color:/);
+  assert.ok(!auth.includes(".terminal-gateway-content .form-input {"));
+  const checkboxLabel = auth.match(/\.auth-form-terminal \.terminal-checkbox \+ label\s*\{([^}]*)\}/)?.[1] ?? "";
+  assert.ok(checkboxLabel.includes("display: inline-block !important;"), "checkbox label inline-block");
+  assert.ok(checkboxLabel.includes("text-transform: none !important;"), "checkbox label text-transform none");
+  assert.ok(checkboxLabel.includes("overflow-wrap: anywhere;"), "checkbox label overflow-wrap");
+  assert.ok(!checkboxLabel.includes("display: inline-flex !important;"), "checkbox label no inline-flex");
+  const nativeFormInput =
+    auth.match(/\.terminal-gateway-content \.halo-form:not\(\.auth-form-terminal\) \.form-input\s*\{([^}]*)\}/)?.[1] ??
+    "";
+  assert.ok(nativeFormInput.includes("border: 0;"), "native gateway form-input borderless");
+  for (const obsolete of [".altcha-label", "--altcha-color-border:", "--altcha-color-text:"])
+    assert.ok(!auth.includes(obsolete), obsolete);
+  const baseCss = read("src/styles/base.css");
+  assert.match(baseCss, /--halo-cw-mark-bg-color:/);
+  assert.match(baseCss, /\.terminal-viewport #main:focus\s*\{[^}]*outline:\s*none;/);
+  assert.ok(!baseCss.includes(".terminal-viewport #main:focus:not(:focus-visible)"));
+});
+
+test("lazy content protects bounded closing tags and skips the first visible image at chunk start", () => {
+  const lazy = read("templates/modules/lazy-content.html");
+  assert.ok(lazy.includes(String.raw`\s{0,16}>`));
+  assert.equal(lazy.split(String.raw`\s{0,16}=`).length - 1, 2);
+  assert.ok(!lazy.includes(String.raw`\s*>`));
+  assert.ok(!lazy.includes(String.raw`\s*=`));
+  assert.ok(lazy.includes("chunks.subList(0, chunkStat.index)"));
+  assert.ok(lazy.includes("!#strings.startsWith(#this, '&#31;')"));
+  // Translate Java flags and possessive quantifiers for these small JS fixtures.
+  const protectedBlock = new RegExp(lazy.match(/rawHtml\.replaceAll\('\(\?is\)([^']+)'/)[1], "gis");
+  const image = new RegExp(lazy.match(/chunk\.replaceFirst\('\(\?i\)([^']+)'/)[1], "i");
+  const part = (name) =>
+    lazy
+      .match(new RegExp(name + "=\\$\\{'([^']+)'"))[1]
+      .replaceAll("&quot;", '"')
+      .replace(/([*+])\+/g, "$1");
+  const pattern = lazy
+    .match(/loadingPattern=\$\{'\(\?i\)(.*?)'\}/)[1]
+    .replace("' + tagPart + '", part("tagPart"))
+    .replace("' + attributePrefix + '", part("attributePrefix"));
+  function simulate(html) {
+    let first = true;
+    return html
+      .replace(protectedBlock, "\x1e\x1f$1\x1e")
+      .split("\x1e")
+      .map((chunk) => {
+        if (chunk.startsWith("\x1f")) return chunk.slice(1);
+        if (first && image.test(chunk)) {
+          first = false;
+          chunk = chunk.replace(image, "$&\x1d");
+        }
+        return chunk
+          .replace(new RegExp(pattern, "gi"), '$& loading="lazy"')
+          .replace(new RegExp(pattern.replaceAll("loading", "decoding"), "gi"), '$& decoding="async"')
+          .replace("\x1d", "");
+      })
+      .join("");
+  }
+  for (const prefix of ["", "<script><img></script>", "<!--<img>-->", `<script><img></script${" ".repeat(16)}>`]) {
+    assert.equal(simulate(prefix + "<img><img>"), prefix + '<img><img decoding="async" loading="lazy">');
+  }
+  assert.equal(simulate("<img><!--break--><img>"), '<img><!--break--><img decoding="async" loading="lazy">');
 });

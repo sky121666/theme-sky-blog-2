@@ -292,25 +292,99 @@
   display: block;
   margin: 1.5rem 0;
   font-family: var(--terminal-font-family) !important;
-}
-
-/* ALTCHA Custom Properties for Terminal Theme */
-.auth-form-terminal altcha-widget {
-  --altcha-color-base: transparent;
-  --altcha-color-border: var(--terminal-dim);
-  --altcha-color-border-focus: var(--terminal-text);
-  --altcha-color-text: var(--terminal-text);
-  --altcha-color-text-secondary: var(--terminal-dim);
-  --altcha-color-background: transparent;
-  --altcha-color-active: var(--terminal-text);
+  --altcha-color-base: var(--terminal-bg);
+  --altcha-color-base-content: var(--terminal-text);
+  --altcha-color-neutral: color-mix(in srgb, var(--terminal-text) 12%, var(--terminal-bg));
+  --altcha-color-neutral-content: var(--terminal-dim);
+  --altcha-color-primary: var(--terminal-text);
+  --altcha-color-primary-content: var(--terminal-bg);
+  --altcha-color-success: var(--terminal-text);
+  --altcha-color-success-content: var(--terminal-bg);
   --altcha-color-error: #ff5555;
-  --altcha-color-footer-bg: transparent;
+  --altcha-color-error-content: var(--terminal-bg);
+  --altcha-border-color: var(--terminal-dim);
   --altcha-border-radius: 0;
   --altcha-border-width: 1px;
+  --altcha-checkbox-border-color: var(--terminal-dim);
+  --altcha-checkbox-border-radius: 0;
+  --altcha-checkbox-outline-color: var(--terminal-text);
+  --altcha-switch-background-color: color-mix(in srgb, var(--terminal-text) 18%, var(--terminal-bg));
+  --altcha-switch-border-radius: 0;
+  --altcha-switch-toggle-border-radius: 0;
+  --altcha-switch-toggle-color: var(--terminal-text);
+  --altcha-input-background-color: transparent;
+  --altcha-input-border-radius: 0;
+  --altcha-input-color: var(--terminal-text);
+  --altcha-popover-color: var(--terminal-bg);
   --altcha-max-width: 100%;
 }
 
-/* Override button inside ALTCHA */
+.auth-form-terminal .altcha,
+.altcha[data-display="floating"] {
+  border: 1px solid var(--terminal-dim) !important;
+  border-radius: 0 !important;
+  background: var(--terminal-bg) !important;
+  color: var(--terminal-text) !important;
+  font-family: var(--terminal-font-family) !important;
+}
+
+.altcha[data-display="floating"] {
+  z-index: 9999;
+}
+
+.auth-form-terminal .altcha .altcha-main,
+.altcha[data-display="floating"] .altcha-main {
+  border: 0 !important;
+  background: color-mix(in srgb, var(--terminal-text) 2%, transparent) !important;
+  padding: 0.75rem !important;
+}
+
+.auth-form-terminal .altcha .altcha-checkbox-wrap > label,
+.altcha[data-display="floating"] .altcha-checkbox-wrap > label {
+  color: var(--terminal-text) !important;
+  font-family: var(--terminal-font-family) !important;
+  font-size: 0.85rem !important;
+}
+
+.auth-form-terminal .altcha .altcha-logo,
+.altcha[data-display="floating"] .altcha-logo {
+  opacity: 0.65;
+}
+
+.auth-form-terminal .altcha .altcha-logo svg,
+.altcha[data-display="floating"] .altcha-logo svg {
+  fill: var(--terminal-text) !important;
+}
+
+.auth-form-terminal .altcha .altcha-footer,
+.altcha[data-display="floating"] .altcha-footer {
+  border-top: 1px solid var(--terminal-dim) !important;
+  background: color-mix(in srgb, var(--terminal-text) 4%, transparent) !important;
+  color: var(--terminal-dim) !important;
+  font-size: 0.65rem !important;
+}
+
+.auth-form-terminal .altcha .altcha-footer a,
+.altcha[data-display="floating"] .altcha-footer a {
+  color: var(--terminal-dim) !important;
+  text-decoration: underline dashed !important;
+}
+
+@media (hover: hover) {
+  .auth-form-terminal .altcha .altcha-footer a:hover,
+  .altcha[data-display="floating"] .altcha-footer a:hover {
+    color: var(--terminal-text) !important;
+  }
+}
+
+.altcha .altcha-floating-arrow {
+  border-color: var(--terminal-bg) transparent transparent transparent !important;
+}
+
+.altcha[data-floating-position="bottom"] .altcha-floating-arrow {
+  border-color: transparent transparent var(--terminal-bg) transparent !important;
+}
+
 .auth-form-terminal altcha-widget button {
   background: transparent !important;
   border: 1px solid var(--terminal-text) !important;
@@ -331,73 +405,6 @@
   .auth-form-terminal altcha-widget button:hover {
     background: var(--terminal-text) !important;
     color: var(--terminal-bg) !important;
-  }
-}
-
-/* Checkbox styling for ALTCHA */
-.auth-form-terminal altcha-widget input[type="checkbox"] {
-  appearance: none;
-  width: 1.25rem;
-  height: 1.25rem;
-  border: 2px solid var(--terminal-dim);
-  background: transparent;
-  cursor: pointer;
-  position: relative;
-}
-
-.auth-form-terminal altcha-widget input[type="checkbox"]:checked {
-  border-color: var(--terminal-text);
-  background: var(--terminal-text);
-}
-
-.auth-form-terminal altcha-widget input[type="checkbox"]:checked::after {
-  content: "x";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: var(--terminal-bg);
-  font-weight: bold;
-  font-family: var(--terminal-font-family);
-}
-
-/* Loading/Verifying state */
-.auth-form-terminal altcha-widget .altcha-main {
-  border: 1px solid var(--terminal-dim) !important;
-  background: color-mix(in srgb, var(--terminal-text) 2%, transparent) !important;
-  padding: 0.75rem !important;
-}
-
-.auth-form-terminal altcha-widget .altcha-label {
-  color: var(--terminal-text) !important;
-  font-family: var(--terminal-font-family) !important;
-  font-size: 0.85rem !important;
-}
-
-.auth-form-terminal altcha-widget .altcha-checkbox {
-  border-color: var(--terminal-dim) !important;
-}
-
-.auth-form-terminal altcha-widget .altcha-checkbox:checked {
-  background-color: var(--terminal-text) !important;
-  border-color: var(--terminal-text) !important;
-}
-
-/* Footer text */
-.auth-form-terminal altcha-widget .altcha-footer {
-  color: var(--terminal-dim) !important;
-  font-size: 0.65rem !important;
-  opacity: 0.7;
-}
-
-.auth-form-terminal altcha-widget a {
-  color: var(--terminal-dim) !important;
-  text-decoration: underline dashed !important;
-}
-
-@media (hover: hover) {
-  .auth-form-terminal altcha-widget a:hover {
-    color: var(--terminal-text) !important;
   }
 }
 
@@ -434,16 +441,24 @@
 /* The Box (Outer Frame) */
 .auth-form-terminal .terminal-checkbox + label {
   position: relative;
-  display: inline-flex !important;
-  align-items: center;
+  display: inline-block !important;
+  max-width: 100%;
   cursor: pointer;
   user-select: none;
   min-height: 1.2rem;
   padding-left: 1.8rem;
   font-size: 0.75rem;
+  line-height: 1.5;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  overflow-wrap: anywhere;
   color: var(--terminal-dim);
   font-family: var(--terminal-font-family);
   transition: color var(--duration-fast) var(--ease-out-strong);
+}
+
+.auth-form-terminal .terminal-checkbox + label a {
+  color: var(--terminal-text) !important;
 }
 
 @media (hover: hover) {
@@ -456,9 +471,9 @@
   content: "[ ]";
   position: absolute;
   left: 0;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 0;
   font-size: 0.85rem;
+  line-height: 1.4;
   color: var(--terminal-dim);
   font-family: var(--terminal-font-family);
   transition:
@@ -616,15 +631,25 @@
   line-height: 1.3;
 }
 
-.terminal-gateway-content .form-input {
+.terminal-gateway-content .halo-form:not(.auth-form-terminal) .form-input {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
   box-sizing: border-box;
   inline-size: 100%;
   min-inline-size: 0;
-  padding: var(--spacing-sm);
-  border: 1px solid var(--terminal-dim);
+  padding: 0;
+  border: 0;
   border-radius: 0;
-  background: var(--terminal-bg);
+  background: transparent;
   color: var(--terminal-text);
+  font: inherit;
+}
+
+.terminal-gateway-content .halo-form:not(.auth-form-terminal) .form-input input {
+  flex: 1 1 auto;
+  inline-size: 100%;
+  min-inline-size: 0;
   font: inherit;
 }
 

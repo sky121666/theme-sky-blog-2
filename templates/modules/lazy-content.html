@@ -6,12 +6,12 @@
   ><th:block th:if="${collision}" th:utext="${rawHtml}"></th:block
   ><th:block
     th:unless="${collision}"
-    th:with="framed=${rawHtml.replaceAll('(?is)(<!--.*?-->|<(script|style|textarea|template|noscript)\b[^>]*>.*?</\2\s*>)', separator + protectedPrefix + '$1' + separator)},
+    th:with="framed=${rawHtml.replaceAll('(?is)(<!--.*?-->|<(script|style|textarea|template|noscript)\b[^>]*>.*?</\2\s{0,16}>)', separator + protectedPrefix + '$1' + separator)},
     chunks=${#lists.toList(framed.split(separator, -1))},
     imagePattern=${'(?is).*<img(?=\s|>|/).*'},
     tagPart=${'(?:[^>&quot;\x27]++|&quot;[^&quot;]*+&quot;|\x27[^\x27]*+\x27)*+'},
-    attributePrefix=${'(?:(?!\sloading\s*=)[^>&quot;\x27]|&quot;[^&quot;]*+&quot;|\x27[^\x27]*+\x27)*+'},
-    loadingPattern=${'(?i)<img(?=\s|>|/)(?=' + tagPart + '>)(?!' + attributePrefix + '\sloading\s*=)'}"
+    attributePrefix=${'(?:(?!\sloading\s{0,16}=)[^>&quot;\x27]|&quot;[^&quot;]*+&quot;|\x27[^\x27]*+\x27)*+'},
+    loadingPattern=${'(?i)<img(?=\s|>|/)(?=' + tagPart + '>)(?!' + attributePrefix + '\sloading\s{0,16}=)'}"
     ><th:block
       th:each="chunk, chunkStat : ${chunks}"
       th:with="isProtected=${#strings.startsWith(chunk, protectedPrefix)}"

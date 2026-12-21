@@ -3,7 +3,7 @@ import test from "node:test";
 import { installDom } from "./dom-test-helpers.mjs";
 
 const environment = installDom(
-  '<!doctype html><html lang="zh-CN"><head><title>Home</title></head><body><p id="navigation-announcer" role="status"></p><main id="main" tabindex="-1"><h2 id="section">Section</h2><img id="legacy-img" class="lozad" data-src="/hero.webp" data-srcset="/hero-2x.webp 2x" data-sizes="100vw" alt="Hero"><script id="halo-page-data" type="application/json">{"pageType":"index","urls":{"home":"/"}}</script></main></body></html>',
+  '<!doctype html><html lang="zh-CN"><head><title>Home</title></head><body><p id="navigation-announcer" role="status"></p><main id="main" tabindex="-1"><h2 id="section">Section</h2><script id="halo-page-data" type="application/json">{"pageType":"index","urls":{"home":"/"}}</script></main></body></html>',
   "https://blog.example.com/?preview-theme=theme-sky-blog-2",
 );
 
@@ -44,8 +44,7 @@ const { ensureHomePostsLoaded, fetchRecentHomePosts, readPageDataFromDocument, s
   await import("../src/common/page-data.ts");
 const { registerFileListNavComponent } = await import("../src/features/file-list-nav.ts");
 
-const { enhanceContentImages, cleanupPluginGlobalHosts, renderKatexContent, syncMermaidDiagrams } =
-  await import("../src/common/plugin-content.ts");
+const { enhanceContentImages, cleanupPluginGlobalHosts } = await import("../src/common/plugin-content.ts");
 
 test.after(async () => {
   const Alpine = (await import("../src/common/alpine.ts")).default;
@@ -122,7 +121,7 @@ test("navigator handles hover prefetch, download links, plugin heads, auth chang
       );
     }
     return pageResponse(
-      `<!doctype html><html><head><title>Privacy</title><script src="/app.js"></script><style data-theme-navigation-style>:root{--c:1}</style><script src="/halo-tracker.js" data-group="content.halo.run" data-plural="singlepages" data-name="p1"></script><link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css?v=1" data-ncm-card-css><script defer src="/plugins/plugin-ncm/assets/static/card.js?v=1" data-ncm-card-js data-endpoint="/music/card/"></script><link rel="stylesheet" href="/plugins/PluginLightGallery/assets/static/css/lightgallery.min.css"><script defer src="/plugins/PluginLightGallery/assets/static/js/lightgallery.min.js"></script><script defer src="/plugins/PluginLightGallery/assets/static/js/plugins/zoom/lg-zoom.min.js"></script><script type="text/javascript">${LG_INIT}</script></head><body><main id="main"><a id="toc-hash" href="#sec">Sec</a><h2 id="sec">Sec</h2><section class="terminal-comments" data-navigation-exit="full"><h2>[COMMENTS]</h2><div id="comment-p1"></div><script type="module">import { init } from "/plugins/PluginCommentWidget/assets/static/comment-widget.js"; init("#comment-p1", { group: "content.halo.run", kind: "SinglePage", name: "p1" });</script></section><script id="halo-page-data" type="application/json">{"pageType":"page","currentPage":{"name":"p1"},"user":"guest"}</script></main></body></html>`,
+      `<!doctype html><html><head><title>Privacy</title><script src="/app.js"></script><style data-theme-navigation-style>:root{--c:1}</style><script src="/halo-tracker.js" data-group="content.halo.run" data-plural="singlepages" data-name="p1"></script><link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css?v=1"><script defer src="/plugins/plugin-ncm/assets/static/card.js?v=1" data-music-card-api="/music/v1/cards/" data-legacy-card-api="/music/card/" data-music-page-enabled="true"></script><link rel="stylesheet" href="/plugins/PluginLightGallery/assets/static/css/lightgallery.min.css"><script defer src="/plugins/PluginLightGallery/assets/static/js/lightgallery.min.js"></script><script defer src="/plugins/PluginLightGallery/assets/static/js/plugins/zoom/lg-zoom.min.js"></script><script type="text/javascript">${LG_INIT}</script></head><body><main id="main"><a id="toc-hash" href="#sec">Sec</a><h2 id="sec">Sec</h2><section class="terminal-comments" data-navigation-exit="full"><h2>[COMMENTS]</h2><div id="comment-p1"></div><script type="module">import { init } from "/plugins/PluginCommentWidget/assets/static/comment-widget.js"; init("#comment-p1", { group: "content.halo.run", kind: "SinglePage", name: "p1" });</script></section><script id="halo-page-data" type="application/json">{"pageType":"page","currentPage":{"name":"p1"},"user":"guest"}</script></main></body></html>`,
       url,
     );
   });
@@ -189,11 +188,13 @@ test("full-page post fallback keeps the displayed list as the source in Swup's p
 
 test("runtime accessibility, non-blocking comments, trackers, and page-data TTL cache", async (t) => {
   window.history.replaceState({}, "", "/?preview-theme=theme-sky-blog-2");
-  document.body.innerHTML = `<p id="navigation-announcer" role="status"></p><main id="main" tabindex="-1"><h2 id="section">Section</h2><img id="legacy-img" class="lozad" data-src="/hero.webp" data-srcset="/hero-2x.webp 2x" data-sizes="100vw" alt="Hero"><article data-post-record data-post-name="local" data-post-slug="local" data-post-title="Local" data-post-permalink="/local"></article><script id="halo-page-data" type="application/json">{"pageType":"category","categories":[{"spec":{"slug":"halo"},"status":{"permalink":"/topics/halo/"}}],"currentPosts":null}</script></main>`;
+  document.body.innerHTML = `<p id="navigation-announcer" role="status"></p><main id="main" tabindex="-1"><h2 id="section">Section</h2><div class="terminal-content"><img id="first-img" src="/hero.webp" alt="Hero"><img id="second-img" src="/second.webp" alt="Second"></div><article data-post-record data-post-name="local" data-post-slug="local" data-post-title="Local" data-post-permalink="/local"></article><script id="halo-page-data" type="application/json">{"pageType":"category","categories":[{"spec":{"slug":"halo"},"status":{"permalink":"/topics/halo/"}}],"currentPosts":null}</script></main>`;
   registerFileListNavComponent();
   bootstrapRuntime();
 
-  assert.equal(document.getElementById("legacy-img").dataset.loaded, "true");
+  assert.equal(document.getElementById("first-img").hasAttribute("loading"), false);
+  assert.equal(document.getElementById("second-img").getAttribute("loading"), "lazy");
+  assert.equal(document.getElementById("second-img").getAttribute("decoding"), "async");
   assert.equal(window.haloData?.urls.categories, "/topics");
   assert.equal(window.haloData?.currentPosts[0]?.metadata?.name, "local");
 
@@ -476,12 +477,12 @@ test("head-contract plugin adapters reject mismatched assets and preserve malfor
   document.head.innerHTML = "";
   const badHead = document.createElement("head");
   badHead.innerHTML =
-    '<link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css#h" data-ncm-card-css><script defer src="/plugins/plugin-ncm/assets/static/card.js" data-ncm-card-js data-endpoint="/wrong/"></script>';
+    '<link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css?v=1" data-ncm-card-css><script defer src="/plugins/plugin-ncm/assets/static/card.js?v=1" data-ncm-card-js data-endpoint="/music/card/"></script>';
   assert.equal(planMusicCardNavigation(badHead, pageUrl, pageUrl, "post").toLoad, null);
 
   const validHead = document.createElement("head");
   validHead.innerHTML =
-    '<link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css?v=1" data-ncm-card-css><script defer src="/plugins/plugin-ncm/assets/static/card.js?v=1" data-ncm-card-js data-endpoint="/music/card/"></script>';
+    '<link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css?v=1"><script defer src="/plugins/plugin-ncm/assets/static/card.js?v=1" data-music-card-api="/music/v1/cards/" data-legacy-card-api="/music/card/" data-music-page-enabled="true"></script>';
   const toLoadPlan = planMusicCardNavigation(validHead, pageUrl, pageUrl, "page");
   assert.ok(toLoadPlan.toLoad);
   loadMusicCardAssets(toLoadPlan.toLoad);
@@ -492,7 +493,7 @@ test("head-contract plugin adapters reject mismatched assets and preserve malfor
   );
 
   const modern = new DOMParser().parseFromString(
-    '<head><link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css?v=2"><script defer src="/plugins/plugin-ncm/assets/static/card.js?v=2" data-music-card-api="/music/v1/cards/" data-legacy-card-api="/music/card/"></script></head><body><div data-music-card></div></body>',
+    '<head><link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css?v=2"><script defer src="/plugins/plugin-ncm/assets/static/card.js?v=2" data-music-card-api="/music/v1/cards/" data-legacy-card-api="/music/card/" data-music-page-enabled="true"></script></head><body><div data-music-card></div></body>',
     "text/html",
   );
   assert.equal(planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post").ignoreNext.length, 0);
@@ -502,20 +503,9 @@ test("head-contract plugin adapters reject mismatched assets and preserve malfor
   loadMusicCardAssets(fresh.toLoad);
   assert.equal(document.head.querySelector("script").dataset.musicCardApi, "/music/v1/cards/");
   assert.equal(document.head.querySelector("script").dataset.legacyCardApi, "/music/card/");
-  try {
-    window.__haloMusicCard = true;
-    assert.equal(planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post").reload, true);
-    window.__haloMusicCard = () => {};
-    assert.equal(planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post").reload, false);
-    window.__haloMusicCard = true;
-    modern.body.innerHTML = "";
-    assert.equal(planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post").reload, false);
-    modern.head.querySelector("script").dataset.legacyCardApi = "/wrong/";
-    document.head.innerHTML = "";
-    assert.equal(planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post").toLoad, null);
-  } finally {
-    delete window.__haloMusicCard;
-  }
+  modern.head.querySelector("script").dataset.legacyCardApi = "/wrong/";
+  document.head.innerHTML = "";
+  assert.equal(planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post").toLoad, null);
 
   // Malformed href verbatim + empty href skip + syncPageMetadata lang/dir removal
   const weirdDoc = new DOMParser().parseFromString(
@@ -662,12 +652,7 @@ test("runtime handles BFCache restore, scroll eviction, hash fallback, error ret
   const cBox = Object.assign(document.createElement("div"), { id: "comment-live" });
   cBox.scrollIntoView = () => {};
   commentDiv.append(cBox);
-  const rawImg = Object.assign(document.createElement("img"), { className: "lozad" });
-  rawImg.dataset.src = "   ";
-  const loadedImg = Object.assign(document.createElement("img"), { className: "lozad" });
-  loadedImg.dataset.src = "/a.png";
-  loadedImg.dataset.loaded = "true";
-  main.append(named, commentDiv, rawImg, loadedImg);
+  main.append(named, commentDiv);
 
   // Same-entry #halo-comment scrolls immediately; different-entry returns early
   window.location.hash = "#halo-comment";
@@ -777,8 +762,6 @@ test("runtime handles BFCache restore, scroll eviction, hash fallback, error ret
   focusNavigationContext({ focus: false, fromEntryKey: "1", history: false, targetEntryKey: "2", targetUrl: "/" });
   named.remove();
   commentDiv.remove();
-  rawImg.remove();
-  loadedImg.remove();
 });
 
 test("page-data handles malformed JSON, archives flattening, DOM record dedup, and API error cases", async (t) => {
@@ -947,6 +930,7 @@ test("music cards validate page mode and preserve explicit false", (t) => {
     '<link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css?v=3"><script defer src="/plugins/plugin-ncm/assets/static/card.js?v=3" data-music-card-api="/music/v1/cards/" data-legacy-card-api="/music/card/"></script>';
   const script = next.querySelector("script");
   const plan = () => planMusicCardNavigation(next.head, url, url, "post");
+  assert.equal(plan().toLoad, null);
   for (const mode of ["", "yes", "TRUE"]) {
     script.dataset.musicPageEnabled = mode;
     assert.equal(plan().toLoad, null);
@@ -960,12 +944,17 @@ test("music cards validate page mode and preserve explicit false", (t) => {
   script.dataset.musicPageEnabled = "true";
   assert.deepEqual(plan().ignoreNext, []);
   delete script.dataset.musicPageEnabled;
-  assert.deepEqual(plan().ignoreCurrent, []);
+  assert.deepEqual(plan().ignoreNext, []);
+  document.head.replaceChildren();
+  script.dataset.musicPageEnabled = "false";
+  script.dataset.endpoint = "/music/card/";
+  assert.equal(plan().toLoad, null);
+  delete script.dataset.endpoint;
   next.querySelector("link").dataset.ncmCardCss = "";
+  assert.equal(plan().toLoad, null);
   script.removeAttribute("data-music-card-api");
   script.removeAttribute("data-legacy-card-api");
   Object.assign(script.dataset, { ncmCardJs: "", endpoint: "/music/card/", musicPageEnabled: "false" });
-  document.head.replaceChildren();
   assert.equal(plan().toLoad, null);
 });
 
@@ -1095,39 +1084,28 @@ for (const kind of ["Post", "SinglePage"])
 
 test("image enhancement respects content boundaries, inert markup and authored attributes", (t) => {
   const env =
-    installDom(`<main><div class="terminal-content"><noscript><img class="lozad" data-src="/no"></noscript><template><img></template>
-    <img class="lozad" data-src="/first"><img><img loading="eager" decoding="sync"></div>
-    <div class="terminal-content"><img><img class="lozad" data-srcset="/second 2x"></div></main>`);
+    installDom(`<main><div class="terminal-content"><noscript><img src="/no"></noscript><template><img src="/tpl"></template>
+    <img src="/first"><img src="/next"><img src="/custom" loading="eager" decoding="sync"></div>
+    <div class="terminal-content"><img src="/other"><img src="/last"></div></main>`);
   t.after(() => env.restore());
   enhanceContentImages();
   enhanceContentImages(document.querySelector("main"));
   const [first, next, custom, other, last] = document.querySelectorAll(".terminal-content > img");
-  assert.equal(first.getAttribute("src"), "/first");
   assert.equal(first.hasAttribute("loading"), false);
   assert.equal(other.hasAttribute("loading"), false);
   assert.equal(next.getAttribute("loading"), "lazy");
   assert.equal(next.getAttribute("decoding"), "async");
   assert.equal(custom.getAttribute("loading"), "eager");
   assert.equal(custom.getAttribute("decoding"), "sync");
-  assert.equal(last.srcset, "/second 2x");
-  assert.equal(document.querySelector("noscript img").hasAttribute("src"), false);
+  assert.equal(last.getAttribute("loading"), "lazy");
+  assert.equal(last.getAttribute("decoding"), "async");
+  assert.equal(document.querySelector("noscript img").hasAttribute("loading"), false);
   assert.equal(document.querySelector("template").content.querySelector("img").hasAttribute("loading"), false);
 });
 
 test("global cleanup removes stale modal hosts and zoom but preserves shared references", (t) => {
-  const remove = [
-    "vote-user-modal",
-    "content-restrict-answer-modal",
-    "content-restrict-mp-modal",
-    "content-restrict-pay-modal",
-    "halo-contact-form-auto-display",
-  ];
-  const keep = [
-    "vote-toast-container",
-    "content-restrict-toast-container",
-    "halo-contact-form-toast-container",
-    "lit-toast-container",
-  ];
+  const remove = ["vote-user-modal", "halo-contact-form-auto-display"];
+  const keep = ["vote-toast-container", "halo-contact-form-toast-container", "lit-toast-container"];
   const env = installDom(
     [...remove, ...keep].map((tag) => `<${tag}></${tag}>`).join("") +
       '<div class="form__emoji-panel"></div><div class="medium-zoom-overlay"></div><img class="medium-zoom-image--opened"><main><vote-user-modal></vote-user-modal></main>',
@@ -1140,99 +1118,4 @@ test("global cleanup removes stale modal hosts and zoom but preserves shared ref
   for (const tag of remove) assert.equal(document.querySelector("body > " + tag), null);
   for (const selector of [...keep, ".form__emoji-panel", "main vote-user-modal"])
     assert.ok(document.querySelector(selector));
-});
-
-test("KaTeX handles plugin selectors, skips rendered and literal content and restores failed source", (t) => {
-  const env =
-    installDom(String.raw`<script>renderMath(".math-inline\"", false);renderMath(".extra\"", false);renderMath('.block', true);renderMath("[",false)</script>
-  <span class="math-inline"> x </span><span class="extra">extra</span><div class="block">y</div><span math-display>fail</span>
-  <span math-inline> </span><span class="math-inline katex">a</span><span math-inline data-katex-rendered="true">b</span>
-  <span math-inline><math>c</math></span><span math-inline><span class="katex">d</span></span>
-  <pre><span math-inline>e</span></pre><code><span math-inline>f</span></code><shiki-code><span math-inline>g</span></shiki-code>`);
-  t.after(() => env.restore());
-  renderKatexContent();
-  const calls = [];
-  window.katex = {
-    render(tex, el, opts) {
-      calls.push([tex, opts.displayMode]);
-      assert.equal(opts.throwOnError, false);
-      el.textContent = "rendered";
-      if (tex === "fail") throw new Error("invalid");
-    },
-  };
-  renderKatexContent();
-  assert.deepEqual(calls, [
-    ["x", false],
-    ["extra", false],
-    ["fail", true],
-    ["y", true],
-  ]);
-  assert.equal(document.querySelector("[math-display]").textContent, "fail");
-  assert.equal(document.querySelectorAll("[data-katex-rendered]").length, 4);
-});
-
-test("Mermaid shares pending loads, retries failures and changes theme only with saved source", async (t) => {
-  const env =
-    installDom(`<html class="color-scheme-dark"><body><main><text-diagram data-type="mermaid">graph A</text-diagram><text-diagram data-type="mermaid"></text-diagram></main>
-    <aside><text-diagram data-type="mermaid">graph B</text-diagram></aside>
-    <text-diagram data-type="mermaid" data-mermaid-theme="default"><svg>original</svg></text-diagram></body></html>`);
-  t.after(() => env.restore());
-  const a = document.querySelector("main"),
-    b = document.querySelector("aside"),
-    raw = a.firstElementChild,
-    original = document.querySelector("svg");
-  const scripts = () => document.querySelectorAll('script[src="/plugins/text-diagram/assets/static/mermaid.min.js"]');
-  const fail = syncMermaidDiagrams();
-  scripts()[0].dispatchEvent(new Event("error"));
-  await fail;
-  assert.equal(scripts().length, 0);
-  assert.equal(raw.textContent, "graph A");
-  const loading = [syncMermaidDiagrams(a), syncMermaidDiagrams(b), syncMermaidDiagrams()];
-  assert.equal(scripts().length, 1);
-  const themes = [],
-    sources = [];
-  window.mermaid = {
-    initialize(options) {
-      themes.push(options.theme);
-      assert.equal(options.startOnLoad, false);
-    },
-    async run({ nodes }) {
-      for (const node of nodes) {
-        assert.equal(node.hasAttribute("data-processed"), false);
-        sources.push(node.textContent);
-        node.dataset.processed = "true";
-        node.innerHTML = "<svg>rendered</svg>";
-      }
-    },
-  };
-  scripts()[0].dispatchEvent(new Event("load"));
-  await Promise.all(loading);
-  await syncMermaidDiagrams();
-  assert.deepEqual(themes, ["dark", "dark"]);
-  assert.equal(raw.dataset.mermaidTheme, "dark");
-  assert.ok(original.isConnected);
-  document.documentElement.className = "";
-  await syncMermaidDiagrams();
-  assert.deepEqual(sources, ["graph A", "graph B", "graph A", "graph B"]);
-  assert.equal(raw.dataset.mermaidTheme, "default");
-  assert.ok(original.isConnected);
-  document.documentElement.dataset.theme = "dark";
-  window.mermaid = {};
-  await syncMermaidDiagrams(a);
-  assert.equal(raw.textContent, "graph A");
-  window.mermaid = {
-    initialize() {},
-    run() {
-      raw.textContent = "";
-      throw new Error("bad source");
-    },
-  };
-  await syncMermaidDiagrams(a);
-  assert.equal(raw.textContent, "graph A");
-  window.mermaid.run = () => {
-    raw.innerHTML = "<svg>partial</svg>";
-    throw new Error("another diagram failed");
-  };
-  await syncMermaidDiagrams(a);
-  assert.equal(raw.querySelector("svg").textContent, "partial");
 });

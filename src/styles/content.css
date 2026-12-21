@@ -993,15 +993,6 @@ html.terminal-theme hyperlink-inline-card {
   --vote-shadow: none;
 }
 
-.terminal-content .katex-block,
-.terminal-content .katex-display,
-.terminal-content text-diagram[data-type="mermaid"] {
-  display: block;
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-
 .terminal-theme .terminal-content :is(.ncm-card[data-music-card], .ncm-card[data-ncm-card]) {
   --ncm-card-accent: var(--terminal-text);
   --ncm-card-bg: color-mix(in srgb, var(--terminal-bg) 90%, var(--terminal-text));

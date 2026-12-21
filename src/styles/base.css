@@ -71,15 +71,6 @@ html.terminal-theme.color-scheme-dark {
   --ncm-player-accent: var(--terminal-text);
   --ncm-player-glass-tint: color-mix(in srgb, var(--terminal-bg) 88%, var(--terminal-text));
 
-  /* restricted-reading 1.9.4 */
-  --halo-restrict-widget-primary-color: var(--terminal-text);
-  --halo-restrict-widget-primary-subtle-color: color-mix(in srgb, var(--terminal-text) 16%, var(--terminal-bg));
-  --halo-restrict-widget-secondary-color: var(--terminal-dim);
-  --halo-restrict-widget-light-color: color-mix(in srgb, var(--terminal-bg) 90%, var(--terminal-text));
-  --halo-restrict-widget-title-color: var(--terminal-reading-heading);
-  --halo-restrict-widget-title-subtle-color: var(--terminal-secondary);
-  --halo-restrict-widget-modal-bg-color: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
-
   /* PluginContactForm 2.1.2 */
   --halo-contact-form-auto-color-modal-bg: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
   --halo-contact-form-bg-input: transparent;
@@ -552,6 +543,10 @@ strong,
   .animate-cursor {
     animation: none !important;
   }
+}
+
+.terminal-viewport #main:focus {
+  outline: none;
 }
 
 /* Hide placeholder on focus */

@@ -1,11 +1,14 @@
-import { collectAssetVersions, fetchHomeHtml, normalizeBaseUrl } from "./runtime-assets.mjs";
+import { normalizeBaseUrl, resolveRuntimeAssetVersions } from "./runtime-assets.mjs";
 import { readThemeMetadata } from "./workflow-rules.mjs";
 
 async function main() {
   const { name, version: expectedVersion } = readThemeMetadata();
   const baseUrl = normalizeBaseUrl(process.env.HALO_BASE_URL || process.env.SMOKE_BASE_URL);
-  const html = await fetchHomeHtml(baseUrl, "_runtime_version_check");
-  const versions = collectAssetVersions(html, name);
+  const { versions, preview, previewTheme } = await resolveRuntimeAssetVersions(
+    baseUrl,
+    name,
+    "_runtime_version_check",
+  );
 
   if (versions.length < 2) {
     throw new Error(`Runtime page does not reference ${name} main assets`);
@@ -18,7 +21,9 @@ async function main() {
     );
   }
 
-  console.log(`Runtime asset version is current: ${expectedVersion}`);
+  console.log(
+    `Runtime asset version is current: ${expectedVersion}${preview ? ` (via ?preview-theme=${previewTheme})` : ""}`,
+  );
 }
 
 main().catch((error) => {

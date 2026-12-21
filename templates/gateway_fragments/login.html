@@ -2,7 +2,7 @@
   th:fragment="form"
   class="auth-form-terminal halo-form"
   th:with="isChinese=${#locale.language == 'zh'},
-    delegatedPasskey=${authProvider.metadata.name == 'passkey' and pluginFinder.available('auth-passkey', '2.0.0')}"
+    delegatedPasskey=${authProvider.metadata.name == 'passkey'}"
   name="login-form"
   id="login-form"
   th:action="@{${authProvider.spec.authenticationUrl}}"
@@ -30,7 +30,17 @@
       >Account disabled.</strong
     >
     <strong
-      th:unless="${error == 'invalid-credential' or error == 'rate-limit-exceeded' or error == 'account-disabled'}"
+      th:if="${error == 'oauth2-flow-expired'}"
+      th:text="${isChinese ? 'OAuth2 登录流程已过期，请重试。' : 'OAuth2 login flow expired. Please try again.'}"
+      >OAuth2 login flow expired. Please try again.</strong
+    >
+    <strong
+      th:if="${error == 'impersonate'}"
+      th:text="${isChinese ? '模拟登录失败，请重试。' : 'Impersonation failed. Please try again.'}"
+      >Impersonation failed. Please try again.</strong
+    >
+    <strong
+      th:unless="${error == 'invalid-credential' or error == 'rate-limit-exceeded' or error == 'account-disabled' or error == 'oauth2-flow-expired' or error == 'impersonate'}"
       th:text="${isChinese ? '登录失败，请重试。' : 'Login failed. Please try again.'}"
       >Login failed. Please try again.</strong
     >
