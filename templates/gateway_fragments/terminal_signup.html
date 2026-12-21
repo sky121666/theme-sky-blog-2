@@ -307,15 +307,19 @@
     />
     <label for="agreedToTerms">
       <span th:text="${#locale.language == 'zh' ? '我已阅读并同意' : 'I have read and agree to'}"></span>
-      <th:block th:each="page, status : ${agreementPages}">
+      <th:block
+        th:each="page, status : ${agreementPages}"
+        th:with="rawLink=${page.permalink != null ? #strings.trim(page.permalink) : ''},
+          safeLink=${!#strings.isEmpty(rawLink) and rawLink.matches('(?i)\A(?:/(?!/)|https?://[^/\\\p{Z}\p{C}\s]+)[^\\\p{Z}\p{C}\s]*\z')}"
+      >
         <a
-          th:if="${page.permalink != null}"
-          th:href="@{${page.permalink}}"
+          th:if="${safeLink}"
+          th:href="@{${rawLink}}"
           th:text="${page.title}"
           target="_blank"
           rel="noopener noreferrer"
         ></a>
-        <span th:if="${page.permalink == null}" th:text="${page.title}"></span>
+        <span th:unless="${safeLink}" th:text="${page.title}"></span>
         <span th:unless="${status.last}">, </span>
       </th:block>
     </label>
@@ -325,6 +329,13 @@
       role="alert"
       th:if="${#fields.hasErrors('agreedToTerms')}"
       th:errors="*{agreedToTerms}"
+    ></p>
+    <p
+      id="signup-agreement-client-error"
+      class="mt-1 font-mono text-xs text-red-500"
+      role="alert"
+      hidden
+      th:data-message="${#locale.language == 'zh' ? '请先阅读并同意相关协议' : 'Please read and agree to the terms.'}"
     ></p>
   </div>
 
@@ -380,6 +391,60 @@
 
   <script>
     (function () {
+      const form = document.getElementById("signup-form");
+      const usernameInput = document.getElementById("username");
+      const displayNameInput = document.getElementById("displayName");
+
+      function trimUsername() {
+        if (!usernameInput) return;
+        usernameInput.value = usernameInput.value.trim();
+        const len = usernameInput.value.length;
+        usernameInput.setCustomValidity(len > 0 && len < 4 ? "用户名至少需要 4 个字符" : "");
+      }
+
+      function trimDisplayName() {
+        if (displayNameInput) displayNameInput.value = displayNameInput.value.trim();
+      }
+
+      usernameInput?.addEventListener("input", () => usernameInput.setCustomValidity(""));
+      usernameInput?.addEventListener("blur", trimUsername);
+      displayNameInput?.addEventListener("blur", trimDisplayName);
+      document.addEventListener(
+        "submit",
+        (event) => {
+          if (event.target !== form) return;
+          trimUsername();
+          trimDisplayName();
+          if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            form.reportValidity();
+          }
+        },
+        true,
+      );
+
+      const agreedToTerms = document.getElementById("agreedToTerms");
+      const clientError = document.getElementById("signup-agreement-client-error");
+      const serverError = document.getElementById("signup-agreement-error");
+      if (agreedToTerms && clientError) {
+        agreedToTerms.addEventListener("invalid", () => {
+          clientError.hidden = false;
+          clientError.textContent = clientError.dataset.message;
+          agreedToTerms.setAttribute("aria-invalid", "true");
+          agreedToTerms.setAttribute("aria-describedby", [serverError?.id, clientError.id].filter(Boolean).join(" "));
+          agreedToTerms.labels[0]?.scrollIntoView({ block: "nearest" });
+        });
+        agreedToTerms.addEventListener("change", () => {
+          if (!agreedToTerms.checked) return;
+          clientError.hidden = true;
+          clientError.textContent = "";
+          agreedToTerms.removeAttribute("aria-invalid");
+          if (serverError) agreedToTerms.setAttribute("aria-describedby", serverError.id);
+          else agreedToTerms.removeAttribute("aria-describedby");
+        });
+      }
+
       document.querySelectorAll(".toggle-password-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
           const targetId = this.getAttribute("data-target");

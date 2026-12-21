@@ -93,6 +93,7 @@
   <!-- auth-passkey 2.0.0 can handle its delegated link on both login routes. -->
   <div class="pill-items mt-8" th:if="${delegatedPasskey}">
     <a
+      data-passkey-trigger="delegated"
       class="terminal-provider-choice"
       th:href="@{/login(method=${authProvider.metadata.name})}"
       th:text="${isChinese ? '使用通行密钥登录' : 'Sign in with a passkey'}"
@@ -110,6 +111,52 @@
       </span>
     </button>
   </div>
+  <script>
+    (function () {
+      function disableUnsupportedPasskeys() {
+        if (typeof window.PublicKeyCredential !== "undefined") return;
+        const triggers = document.querySelectorAll("[data-passkey-trigger]");
+        if (!triggers.length) return;
+
+        let warning = document.getElementById("passkey-warn");
+        if (!warning) {
+          warning = document.createElement("div");
+          warning.id = "passkey-warn";
+          document.getElementById("login-form").prepend(warning);
+        }
+        warning.classList.add("alert");
+        warning.setAttribute("role", "alert");
+        warning.textContent = document.documentElement.lang?.toLowerCase().startsWith("zh")
+          ? "您的浏览器不支持通行密钥"
+          : "Your browser does not support passkeys.";
+        warning.style.display = "block";
+        triggers.forEach((trigger) => {
+          trigger.setAttribute("aria-disabled", "true");
+          trigger.setAttribute("aria-describedby", "passkey-warn");
+          trigger.removeAttribute("href");
+        });
+
+        function blockPasskey(event) {
+          if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return;
+          if (!(event.target instanceof Element)) return;
+          if (!event.target.closest('[data-passkey-trigger][aria-disabled="true"]')) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          warning.style.display = "block";
+        }
+
+        for (const type of ["click", "pointerup", "touchend", "auxclick", "keydown"]) {
+          document.addEventListener(type, blockPasskey, { capture: true, passive: false });
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", disableUnsupportedPasskeys, { once: true });
+      } else {
+        disableUnsupportedPasskeys();
+      }
+    })();
+  </script>
 </form>
 
 <div th:remove="tag" th:fragment="formAuthProviders">
@@ -121,7 +168,11 @@
     </div>
     <ul class="pill-items terminal-provider-list">
       <li th:each="provider : ${formAuthProviders}">
-        <a th:href="@{/login(method=${provider.metadata.name})}" class="terminal-provider-choice">
+        <a
+          th:href="@{/login(method=${provider.metadata.name})}"
+          th:attr="data-passkey-trigger=${provider.metadata.name == 'passkey' ? 'provider' : null}"
+          class="terminal-provider-choice"
+        >
           <span aria-hidden="true">&gt;</span>
           <span th:text="${provider.metadata.name == 'passkey' ? 'PASSKEY' : provider.spec.displayName}"></span>
         </a>

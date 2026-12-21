@@ -12,6 +12,28 @@
   --terminal-dim: color-mix(in srgb, var(--terminal-reading-text) 72%, var(--terminal-bg));
   --terminal-glow: color-mix(in srgb, var(--terminal-text) 20%, transparent);
 
+  --color-primary: var(--terminal-text);
+  --color-secondary: var(--terminal-bg);
+  --color-link: var(--terminal-text);
+  --color-text: var(--terminal-reading-text);
+  --color-border: var(--gateway-rule);
+  --rounded-sm: 0px;
+  --rounded-base: 0px;
+  --rounded-lg: 0px;
+  --spacing-xs: 0.5rem;
+  --spacing-sm: 0.625rem;
+  --spacing-md: 0.875rem;
+  --spacing-lg: 1rem;
+  --spacing-xl: 1.25rem;
+  --spacing-2xl: 1.5rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --font-size-base: 16px;
+  --font-size-md: 14px;
+
   background: var(--terminal-bg);
   color-scheme: dark;
 }
@@ -64,7 +86,8 @@
   font-family: var(--terminal-font-family);
 }
 
-.terminal-gateway-header h1 {
+.terminal-gateway-header h1,
+.terminal-gateway-title {
   margin: 0;
   font-size: clamp(1.625rem, 4vw, 2rem);
   font-weight: 700;
@@ -243,7 +266,7 @@
   }
 }
 
-/* auth-passkey 1.0.4 injects these status messages into the shared login form. */
+/* auth-passkey 2.0.0 injects these status messages into the shared login form. */
 .auth-form-terminal :is(#passkey-error, #passkey-warn) {
   margin: 0.75rem 0;
   padding: 0.75rem;
@@ -561,4 +584,125 @@
   .auth-form-terminal button:not(.password-toggle-button) {
     padding-inline: 1rem !important;
   }
+}
+
+/* Halo 2.28.1 gateway pages share the terminal panel. */
+.terminal-gateway-content
+  :is(
+    .gateway-wrapper,
+    .halo-form-wrapper,
+    .halo-form,
+    .switch-user-page-wrapper,
+    .complete-profile-page-wrapper,
+    .totp-page-wrapper
+  ) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--terminal-reading-text);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+.terminal-gateway-content .form-title {
+  margin: 0 0 var(--spacing-lg);
+  color: var(--terminal-text);
+  font-size: var(--text-xl);
+  line-height: 1.3;
+}
+
+.terminal-gateway-content .form-input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--spacing-sm);
+  border: 1px solid var(--terminal-dim);
+  border-radius: 0;
+  background: var(--terminal-bg);
+  color: var(--terminal-text);
+  font: inherit;
+}
+
+.terminal-gateway-content :is(.form-input-group, .form-item-group, .form-item-compact) {
+  min-inline-size: 0;
+  gap: var(--spacing-xs);
+  color: var(--terminal-reading-text);
+}
+
+.terminal-gateway-content :is(.alert, .alert-error, .alert-warning) {
+  margin-block-end: var(--spacing-lg);
+  padding: var(--spacing-md);
+  border: 1px solid currentColor;
+  border-radius: 0;
+  background: var(--terminal-bg);
+  color: var(--terminal-reading-text);
+  overflow-wrap: anywhere;
+}
+
+.terminal-gateway-content .alert-error {
+  color: #fca5a5;
+}
+
+.terminal-gateway-content .alert-warning {
+  color: #fcd34d;
+}
+
+.terminal-gateway-content :is(.cancel-link, .oauth2-bind) {
+  color: var(--terminal-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.terminal-gateway-content :is(.oauth2-select-hint, .oauth2-provider-hint) {
+  color: var(--terminal-dim);
+  font-size: var(--text-sm);
+}
+
+.terminal-gateway-content :is(.oauth2-provider, .user-info) {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  border: 1px solid var(--gateway-rule);
+  border-radius: 0;
+  background: var(--terminal-bg);
+}
+
+.terminal-gateway-content :is(.oauth2-provider-details, .user-details) {
+  min-inline-size: 0;
+  flex: 1;
+  color: var(--terminal-reading-text);
+  overflow-wrap: anywhere;
+}
+
+.terminal-gateway-content .user-avatar {
+  inline-size: 3rem;
+  block-size: 3rem;
+  flex: none;
+  border: 1px solid var(--gateway-rule);
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.terminal-gateway-content .user-name {
+  color: var(--terminal-text) !important;
+}
+
+.auth-form-terminal .terminal-provider-choice[aria-disabled="true"],
+.auth-form-terminal .terminal-provider-choice[aria-disabled="true"]:hover,
+.auth-form-terminal .terminal-provider-choice[aria-disabled="true"]:focus-visible,
+.auth-form-terminal button:disabled,
+.auth-form-terminal button[aria-disabled="true"],
+.terminal-gateway #login-form > .form-item > button[type="submit"]:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.48;
+  border-color: var(--terminal-dim) !important;
+  color: var(--terminal-dim) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
 }

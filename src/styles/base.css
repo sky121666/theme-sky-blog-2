@@ -64,6 +64,36 @@ html.terminal-theme.color-scheme-dark {
   --halo-cw-emoji-picker-rgb-input: from var(--terminal-bg) r g b;
   --halo-cw-emoji-picker-color-border: color-mix(in srgb, var(--terminal-text) 20%, transparent);
   --halo-cw-emoji-picker-color-border-over: color-mix(in srgb, var(--terminal-text) 45%, transparent);
+  --halo-cw-mark-bg-color: color-mix(in srgb, var(--terminal-text) 24%, transparent);
+  --halo-cw-content-img-max-width: 100%;
+
+  /* plugin-ncm mini-player */
+  --ncm-player-accent: var(--terminal-text);
+  --ncm-player-glass-tint: color-mix(in srgb, var(--terminal-bg) 88%, var(--terminal-text));
+
+  /* restricted-reading 1.9.4 */
+  --halo-restrict-widget-primary-color: var(--terminal-text);
+  --halo-restrict-widget-primary-subtle-color: color-mix(in srgb, var(--terminal-text) 16%, var(--terminal-bg));
+  --halo-restrict-widget-secondary-color: var(--terminal-dim);
+  --halo-restrict-widget-light-color: color-mix(in srgb, var(--terminal-bg) 90%, var(--terminal-text));
+  --halo-restrict-widget-title-color: var(--terminal-reading-heading);
+  --halo-restrict-widget-title-subtle-color: var(--terminal-secondary);
+  --halo-restrict-widget-modal-bg-color: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
+
+  /* PluginContactForm 2.1.2 */
+  --halo-contact-form-auto-color-modal-bg: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
+  --halo-contact-form-bg-input: transparent;
+  --halo-contact-form-color-border: var(--terminal-dim);
+  --halo-contact-form-color-input: var(--terminal-text);
+  --halo-contact-form-color-label: var(--terminal-dim);
+  --halo-contact-form-color-primary: var(--terminal-text);
+  --halo-contact-form-border-radius: 0px;
+  --halo-contact-form-font-family: var(--terminal-font-family);
+  --cf-surface: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
+  --cf-on-surface: var(--terminal-reading-text);
+  --cf-control-background: transparent;
+  --cf-border: var(--terminal-dim);
+  --cf-primary: var(--terminal-text);
 }
 
 html.terminal-theme,

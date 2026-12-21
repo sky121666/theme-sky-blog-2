@@ -34,6 +34,7 @@ const SEARCH_CSS_VARIABLES = [
 ];
 
 const COMMENT_CSS_VARIABLES = [
+  "--halo-cw-mark-bg-color",
   "--halo-cw-base-font-family",
   "--halo-cw-base-font-size",
   "--halo-cw-base-rounded",

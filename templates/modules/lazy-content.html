@@ -1,0 +1,27 @@
+<th:block
+  th:fragment="html(rawHtml, skipFirstImage)"
+  th:if="${rawHtml != null and !#strings.isEmpty(rawHtml)}"
+  th:with="separator=${'&#30;'}, protectedPrefix=${'&#31;'}, imageMarker=${'&#29;'},
+    collision=${#strings.contains(rawHtml, separator) or #strings.contains(rawHtml, protectedPrefix) or #strings.contains(rawHtml, imageMarker)}"
+  ><th:block th:if="${collision}" th:utext="${rawHtml}"></th:block
+  ><th:block
+    th:unless="${collision}"
+    th:with="framed=${rawHtml.replaceAll('(?is)(<!--.*?-->|<(script|style|textarea|template|noscript)\b[^>]*>.*?</\2\s*>)', separator + protectedPrefix + '$1' + separator)},
+    chunks=${#lists.toList(framed.split(separator, -1))},
+    imagePattern=${'(?is).*<img(?=\s|>|/).*'},
+    tagPart=${'(?:[^>&quot;\x27]++|&quot;[^&quot;]*+&quot;|\x27[^\x27]*+\x27)*+'},
+    attributePrefix=${'(?:(?!\sloading\s*=)[^>&quot;\x27]|&quot;[^&quot;]*+&quot;|\x27[^\x27]*+\x27)*+'},
+    loadingPattern=${'(?i)<img(?=\s|>|/)(?=' + tagPart + '>)(?!' + attributePrefix + '\sloading\s*=)'}"
+    ><th:block
+      th:each="chunk, chunkStat : ${chunks}"
+      th:with="isProtected=${#strings.startsWith(chunk, protectedPrefix)}"
+      ><th:block th:if="${isProtected}" th:utext="${#strings.substring(chunk, 1)}"></th:block
+      ><th:block
+        th:unless="${isProtected}"
+        th:with="skipInThisChunk=${skipFirstImage and chunk.matches(imagePattern) and #lists.isEmpty(chunks.subList(0, chunkStat.index).?[!#strings.startsWith(#this, '&#31;') and #this.matches('(?is).*<img(?=\s|>|/).*')])},
+    marked=${skipInThisChunk ? chunk.replaceFirst('(?i)<img(?=\s|>|/)', '$0' + imageMarker) : chunk},
+    lazy=${marked.replaceAll(loadingPattern, '$0 loading=&quot;lazy&quot;')},
+    decoded=${lazy.replaceAll(loadingPattern.replace('loading', 'decoding'), '$0 decoding=&quot;async&quot;')}"
+        th:utext="${decoded.replace(imageMarker, '')}"
+      ></th:block></th:block></th:block
+></th:block>

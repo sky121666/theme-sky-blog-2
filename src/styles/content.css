@@ -963,6 +963,9 @@ html.terminal-theme hyperlink-inline-card {
   min-width: 0;
   max-width: 100%;
   margin: 1rem 0;
+}
+
+.terminal-theme :is(.terminal-content vote-block, vote-user-modal) {
   --vote-text-title-color: var(--terminal-text);
   --vote-text-description-color: var(--terminal-dim);
   --vote-text-selected-color: var(--terminal-text);
@@ -988,6 +991,39 @@ html.terminal-theme hyperlink-inline-card {
   --vote-pk-option2-bg: color-mix(in srgb, var(--terminal-text) 78%, var(--terminal-bg));
   --vote-pk-progress-text-color: var(--terminal-bg);
   --vote-shadow: none;
+}
+
+.terminal-content .katex-block,
+.terminal-content .katex-display,
+.terminal-content text-diagram[data-type="mermaid"] {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.terminal-theme .terminal-content :is(.ncm-card[data-music-card], .ncm-card[data-ncm-card]) {
+  --ncm-card-accent: var(--terminal-text);
+  --ncm-card-bg: color-mix(in srgb, var(--terminal-bg) 90%, var(--terminal-text));
+  --ncm-card-text: var(--terminal-reading-text);
+  --ncm-card-muted: var(--terminal-secondary);
+  --ncm-card-line: var(--terminal-dim);
+  --ncm-card-hover: color-mix(in srgb, var(--terminal-text) 10%, var(--terminal-bg));
+  --ncm-card-radius: 0px;
+  --ncm-card-shadow: none;
+}
+
+.terminal-theme .terminal-content lottery-card {
+  --lottery-bg: color-mix(in srgb, var(--terminal-bg) 90%, var(--terminal-text));
+  --lottery-border: var(--terminal-dim);
+  --lottery-text: var(--terminal-reading-text);
+  --lottery-text-secondary: var(--terminal-secondary);
+  --lottery-text-muted: var(--terminal-dim);
+  --lottery-primary: var(--terminal-text);
+  --lottery-primary-dark: color-mix(in srgb, var(--terminal-text) 82%, var(--terminal-bg));
+  --lottery-success: var(--terminal-text);
+  --lottery-radius: 0px;
+  --lottery-font: var(--terminal-font-family);
 }
 
 /* The current lottery sample renders an empty state with a white plugin card. */

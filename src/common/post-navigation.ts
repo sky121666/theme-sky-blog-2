@@ -108,6 +108,41 @@ export async function loadPostCommentWidget({ moduleUrl }: PostComments, timeout
   }
 }
 
+export function hasCommentPageParam(search = window.location.search): boolean {
+  const raw = new URLSearchParams(search).get("comment-page")?.trim();
+  const page = Number(raw);
+  return Number.isInteger(page) && page > 0;
+}
+
+function mountCommentWidget(container: HTMLElement, kind: ContentResourceKind, name: string) {
+  const widget = document.createElement("comment-widget") as HTMLElement & Record<string, string>;
+  widget.group = POST_GROUP;
+  widget.kind = kind;
+  widget.version = "v1alpha1";
+  widget.name = name;
+  container.append(widget);
+}
+
+export function hydrateColdCommentPage(main: HTMLElement | null = document.getElementById("main")) {
+  if (!main || !hasCommentPageParam()) return;
+  const section = main.querySelector(POST_COMMENT_SECTION_SELECTOR);
+  const container = section?.querySelector<HTMLElement>(':scope > div[id^="comment-"]');
+  if (!section || !container || container.childElementCount) return;
+  const data = window.haloData;
+  const post = data?.pageType === "post";
+  const expectedName = post ? data.currentPost?.name : data?.pageType === "page" ? data.currentPage?.name : undefined;
+  if (!expectedName) return;
+  const comments = findPostComments(section, new URL(window.location.href), expectedName, post ? "Post" : "SinglePage");
+  if (!comments) return;
+  const { kind, name } = comments.options;
+  const mount = () => {
+    if (container.isConnected && !container.childElementCount && hasCommentPageParam())
+      mountCommentWidget(container, kind, name);
+  };
+  if (window.customElements?.get("comment-widget")) mount();
+  else void window.customElements?.whenDefined?.("comment-widget").then(mount);
+}
+
 export function observePostComments(main: HTMLElement, { containerId, kind = "Post", name }: PostComments) {
   const container = document.getElementById(containerId);
   if (!container || !main.contains(container)) throw new Error("The article comment container was not found.");
@@ -117,12 +152,7 @@ export function observePostComments(main: HTMLElement, { containerId, kind = "Po
   const mount = () => {
     observer?.disconnect();
     if (!container.isConnected || container.childElementCount) return;
-    const widget = document.createElement("comment-widget") as HTMLElement & Record<string, string>;
-    widget.group = POST_GROUP;
-    widget.kind = kind;
-    widget.version = "v1alpha1";
-    widget.name = name;
-    container.append(widget);
+    mountCommentWidget(container, kind, name);
   };
   const showForHash = () => {
     const hash = window.location.hash.slice(1);
@@ -138,11 +168,13 @@ export function observePostComments(main: HTMLElement, { containerId, kind = "Po
     return true;
   };
 
+  const showForCommentPage = () => (hasCommentPageParam() ? (mount(), true) : false);
   if (!window.IntersectionObserver) mount();
-  else if (!showForHash()) {
+  else if (!showForHash() && !showForCommentPage()) {
     observer = new window.IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && mount());
     observer.observe(container);
   }
+  window.addEventListener("popstate", showForCommentPage, { signal: listeners.signal });
   window.addEventListener("hashchange", showForHash, { signal: listeners.signal });
   return () => (observer?.disconnect(), listeners.abort());
 }

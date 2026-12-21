@@ -5,11 +5,11 @@
   th:fragment="layout (title,head,body)"
   th:with="
     isChinese=${#locale.language == 'zh'},
-    isLogin=${authPageType == null or authPageType == 'login'},
+    isLogin=${authPageType == 'login'},
     actionTitle=${isLogin ? (isChinese ? '登录' : 'Sign in') :
       (authPageType == 'signup' ? (isChinese ? '注册' : 'Sign up') :
       (authPageType == 'reset' ? (isChinese ? '重置密码' : 'Reset password') : (isChinese ? '退出登录' : 'Sign out')))},
-    actionCommand=${isLogin ? 'login' : (authPageType == 'signup' ? 'signup' : (authPageType == 'reset' ? 'passwd --reset' : 'logout'))}"
+    actionCommand=${isLogin ? 'login' : (authPageType == 'signup' ? 'signup' : (authPageType == 'reset' ? 'passwd --reset' : (authPageType == 'logout' ? 'logout' : 'auth')))}"
 >
   <head>
     <!-- Basic Metas -->
@@ -35,7 +35,8 @@
           <code aria-hidden="true" th:text="|~/auth $ ${actionCommand}|">~/auth $ login</code>
           <span th:text="${site.title}"></span>
         </div>
-        <h1 th:text="${actionTitle}">Sign in</h1>
+        <h1 th:if="${authPageType != null}" th:text="${actionTitle}">Sign in</h1>
+        <p th:if="${authPageType == null}" class="terminal-gateway-title" th:text="${title}"></p>
       </header>
       <main class="terminal-gateway-content auth-form-terminal">
         <th:block th:replace="${body}" />

@@ -63,30 +63,43 @@ export function findUnusedLightGalleryResources(nextDoc: Document, pageUrl: URL)
   return out;
 }
 
+/* @halo-contract plugin=plugin-ncm surface=script-injection,js-api,custom:music-card contract=1.0.6 */
+const CARD_ROOT = "/plugins/plugin-ncm/assets/static/";
 function findMusicCardAssets(head: HTMLHeadElement, pageUrl: URL) {
-  const styles = head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][data-ncm-card-css]');
-  const scripts = head.querySelectorAll<HTMLScriptElement>("script[defer][data-ncm-card-js]");
+  const styles = head.querySelectorAll<HTMLLinkElement>(
+    'link[rel="stylesheet"][href*="/plugin-ncm/assets/static/card.css"]',
+  );
+  const scripts = head.querySelectorAll<HTMLScriptElement>('script[defer][src*="/plugin-ncm/assets/static/card.js"]');
   if (styles.length !== 1 || scripts.length !== 1) return null;
   const [stylesheet] = styles;
   const [script] = scripts;
   const cssUrl = resolveNavigationUrl(stylesheet.getAttribute("href") ?? "", pageUrl);
   const scriptUrl = resolveNavigationUrl(script.getAttribute("src") ?? "", pageUrl);
+  const modern = script.dataset.musicCardApi === "/music/v1/cards/" && script.dataset.legacyCardApi === "/music/card/";
+  const legacy =
+    stylesheet.hasAttribute("data-ncm-card-css") &&
+    script.hasAttribute("data-ncm-card-js") &&
+    script.dataset.endpoint === "/music/card/";
+  const musicPageEnabled = script.getAttribute("data-music-page-enabled");
+  const attrs = modern
+    ? ["data-music-card-api", "data-legacy-card-api", "data-music-page-enabled"]
+    : ["data-ncm-card-js", "data-endpoint"];
   if (
+    (!modern && !legacy) ||
+    (musicPageEnabled !== null && !["true", "false"].includes(musicPageEnabled)) ||
     cssUrl?.origin !== pageUrl.origin ||
     scriptUrl?.origin !== pageUrl.origin ||
-    cssUrl.pathname !== "/plugins/plugin-ncm/assets/static/card.css" ||
-    scriptUrl.pathname !== "/plugins/plugin-ncm/assets/static/card.js" ||
+    cssUrl.pathname !== CARD_ROOT + "card.css" ||
+    scriptUrl.pathname !== CARD_ROOT + "card.js" ||
     !cssUrl.searchParams.get("v") ||
     cssUrl.search !== scriptUrl.search ||
     cssUrl.hash ||
     scriptUrl.hash ||
-    script.dataset.endpoint !== "/music/card/" ||
     stylesheet.getAttributeNames().some((n) => !["rel", "href", "data-ncm-card-css"].includes(n)) ||
-    script.getAttributeNames().some((n) => !["defer", "src", "data-ncm-card-js", "data-endpoint"].includes(n))
-  ) {
+    script.getAttributeNames().some((n) => !["defer", "src", ...attrs].includes(n))
+  )
     return null;
-  }
-  return { stylesheet, script, cssUrl: cssUrl.href, scriptUrl: scriptUrl.href };
+  return { stylesheet, script, cssUrl: cssUrl.href, scriptUrl: scriptUrl.href, modern, musicPageEnabled };
 }
 
 export function planMusicCardNavigation(
@@ -97,22 +110,50 @@ export function planMusicCardNavigation(
 ) {
   const current = findMusicCardAssets(document.head, currentUrl);
   const next = findMusicCardAssets(nextHead, nextUrl);
-  const canReuse = current && next && current.cssUrl === next.cssUrl && current.scriptUrl === next.scriptUrl;
+  const canReuse =
+    current &&
+    next &&
+    current.modern === next.modern &&
+    current.musicPageEnabled === next.musicPageEnabled &&
+    current.cssUrl === next.cssUrl &&
+    current.scriptUrl === next.scriptUrl;
   const canKeep = current && !next && THEME_ROUTES.has(pageType);
   const toLoad = !current && next && (pageType === "post" || pageType === "page") ? next : null;
+  // A boolean boot flag indicates the one-shot renderer. Function builds listen to Swup.
+  const reload =
+    !!next &&
+    (window as Window & { __haloMusicCard?: unknown }).__haloMusicCard === true &&
+    !!nextHead.ownerDocument.querySelector("[data-music-card], [data-ncm-card]");
   return {
     ignoreCurrent: current && (canReuse || canKeep) ? [current.stylesheet, current.script] : [],
     ignoreNext: next && (canReuse || toLoad) ? [next.stylesheet, next.script] : [],
     toLoad,
+    reload,
   };
 }
 
-export function loadMusicCardAssets({ cssUrl, scriptUrl }: { cssUrl: string; scriptUrl: string }) {
+export function loadMusicCardAssets({
+  cssUrl,
+  scriptUrl,
+  modern,
+  musicPageEnabled,
+}: {
+  cssUrl: string;
+  scriptUrl: string;
+  modern: boolean;
+  musicPageEnabled?: string | null;
+}) {
   const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: cssUrl });
-  link.dataset.ncmCardCss = "";
   const script = Object.assign(document.createElement("script"), { src: scriptUrl, defer: true });
-  script.dataset.ncmCardJs = "";
-  script.dataset.endpoint = "/music/card/";
+  if (modern) {
+    if (musicPageEnabled != null) script.dataset.musicPageEnabled = musicPageEnabled;
+    script.dataset.musicCardApi = "/music/v1/cards/";
+    script.dataset.legacyCardApi = "/music/card/";
+  } else {
+    link.dataset.ncmCardCss = "";
+    script.dataset.ncmCardJs = "";
+    script.dataset.endpoint = "/music/card/";
+  }
   document.head.append(link, script);
 }
 

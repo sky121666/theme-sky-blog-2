@@ -305,3 +305,21 @@
     }
   }
 }
+
+.terminal-frame.terminal-frame-builder {
+  max-inline-size: none;
+  padding-inline: 0;
+}
+
+.terminal-frame-builder > #plugin-page-content {
+  inline-size: 100%;
+  max-inline-size: none;
+}
+
+.terminal-frame-builder > :is(.terminal-shell-header, .terminal-shell-footer) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--terminal-page-width);
+  margin-inline: auto;
+  padding-inline: var(--terminal-page-gutter);
+}

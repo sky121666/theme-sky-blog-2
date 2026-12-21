@@ -20,7 +20,7 @@ function listFiles(directory, extension) {
 const checks = [
   {
     file: "theme.yaml",
-    message: "theme.yaml and package.json name/version must match and require Halo >=2.27.0",
+    message: "theme.yaml and package.json name/version must match and require Halo >=2.28.0",
     test: (content) => {
       const theme = parseThemeMetadata(content);
       const manifest = JSON.parse(readFileSync("package.json", "utf8"));
@@ -29,7 +29,7 @@ const checks = [
       return (
         theme.name === manifest.name &&
         theme.version === manifest.version &&
-        /^ {2}requires: ["']>=2\.27\.0["']$/m.test(content) &&
+        /^ {2}requires: ["']>=2\.28\.0["']$/m.test(content) &&
         Boolean(settingName && settingName === settingsName) &&
         manifest.engines?.node === "^24.15.0" &&
         manifest.engines?.pnpm === ">=12.6.0 <13" &&

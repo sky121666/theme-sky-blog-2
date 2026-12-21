@@ -12,3 +12,5 @@ overrides:
   "glob@14.0.6>minimatch": 11.0.10
   # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f: patch ESLint's cross-spawn 7.x chain.
   "cross-spawn@>=7.0.0 <7.1.1": 7.1.1
+  # GHSA-rfgr-cjwv-66j6: patch ESLint/typescript-eslint semver 7.x chain.
+  "semver@>=7.0.0 <7.8.6": 7.8.6

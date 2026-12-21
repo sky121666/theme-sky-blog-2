@@ -2,7 +2,7 @@
 
 > 🖥️ 一款为 Halo CMS 打造的复古终端风格主题，支持全键盘操作。
 
-[在线预览](https://www.5ee.net/?preview-theme=theme-sky-blog-2) · [1.4.1 更新说明](docs/release-1.4.1.md) · [兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-07)
+[在线预览](https://www.5ee.net/?preview-theme=theme-sky-blog-2) · [1.5.0 更新说明](docs/release-1.5.0.md) · [兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-21)
 
 ## ✨ 主要功能
 
@@ -114,7 +114,7 @@ Halo 渲染完整 HTML。全站首页、归档、分类、标签、作者列表�
 
 ### 环境要求
 
-- Halo `>=2.27.0`。1.3.0 的页面与认证验证使用 Halo CE 2.27.0 和 Halo Pro 2.27.3，覆盖范围见 [验收记录](docs/upgrade-2026-09-24.md#latest-2026-11-18)。
+- Halo `>=2.28.0`（仅面向 Halo 2.28.x 及最新插件，不再兼容 Halo 2.27.x；Halo 2.27.x 站点请继续使用 `v1.4.1`。已完成 **Halo Pro 2.28.1** 双视口预览验收，详见 [验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-21)；历史 1.3.0 验证见 [2026-11-18 记录](docs/upgrade-2026-09-24.md#latest-2026-11-18)）。
 - Node.js `^24.15.0`（Halo 官方发布使用 Node.js 24）
 - pnpm 12.x（Halo 官方发布使用 pnpm 12.6.0）
 - `zip`、`unzip` 和 `zipinfo` 命令行工具（用于打包和校验主题 ZIP）
@@ -261,18 +261,19 @@ theme-sky-blog-2/
 本主题以 Halo Core 为基础，并对实际使用的插件表面做显式兼容：
 
 - ✅ **核心功能**：文章、独立页面、归档、作者、分类和标签路由。
-- ✅ **公共页面布局**由 `templates/layout.html` 提供。支持 Halo `html(head, content)` 契约的插件页面可使用主题的终端配色、导航和页脚。
+- ✅ **公共页面布局**由 `templates/layout.html` 提供。支持 Halo `html(head, content)` 契约的插件页面可使用主题的终端配色、导航和页脚，`ai-page-builder 1.3.0` 页面支持正文全宽显示。
+- ✅ **正文图片懒加载**：文章与独立页通过 `templates/modules/lazy-content.html` 与 Swup 运行时协同保持首图立即加载，后续图片自动补充 `loading="lazy" decoding="async"`，跳过注释及 `script/style/textarea/template/noscript`。
 - ✅ **超链接卡片**：适配块级 `regular / small / grid` 与行内卡片的终端暗色变量。
 - ⚠️ **搜索入口**：提供 `[SEARCH]` 按钮和 `search` 命令，调用官方搜索组件 `SearchWidget.open()`；搜索能力依赖站点安装并启用搜索插件。预览模式下，支持 Navigation API 的浏览器会为同源搜索结果保留 `preview-theme`；其他浏览器沿用插件原始跳转。
-- ⚠️ **评论入口**：文章页与独立页通过 Halo `<halo:comment>` 扩展点加载官方 `PluginCommentWidget`，由 `[COMMENTS]` 设置控制。Swup 局部进入时，主题按 `Post` / `SinglePage` 资源标识延迟挂载 `<comment-widget>` 自定义元素，离开时解除观察；直达、刷新和未识别的评论实现沿用整页初始化与退出边界。
-- ✅ **全站 Swup 局部导航**：首页、归档、分类、标签、作者列表与兼容的文章、独立页在同一文档内切换，每次进入时上报一次 Halo 阅读计数。需要独立加载页面专属 `<head>` 脚本的页面自动切换为整页导航。
-- ✅ **评论 3.4–3.5 主题契约**：补齐主色按钮文字变量，支持评论/回复固定链接的 hash 通知与重复定位；编辑、私有回复、属地及通知等业务行为由插件提供。
-- ⚠️ **Shiki**：支持服务端输出的 `<shiki-code>` 自定义元素在 Swup 局部换页下原生升级高亮；不再派发旧版 `pjax:complete` 兼容事件（因此不模拟 `extraPathPatterns` 在同 `<head>` 脚本路由间的客户端二次高亮）。页面元数据精确同步，Head 可执行脚本、外链资源或插件生命周期节点发生变化时自动降级为整页导航。未标记的内联 `<style>` 不参与 Head 生命周期比较；带 `data-theme-navigation-style` 的主题声明式样式仍纳入契约。
-- ✅ **认证入口**支持 Halo Pro 原生 ALTCHA 验证码。Passkey 2.0.0 的直达页使用插件已有的登录入口，并显示插件返回的错误提示。
-- ⚠️ **已有局部适配**包括 Vote 正文组件配色和 Lottery 的“活动不存在”空态。
+- ⚠️ **评论入口（3.6.0）**：文章页与独立页通过 Halo `<halo:comment>` 扩展点加载官方 `PluginCommentWidget`，补齐 `--halo-cw-mark-bg-color` 与 `--halo-cw-content-img-max-width`，支持 `?comment-page=` 冷加载/Swup 提前单实例挂载及分页 `popstate` 历史兼容。
+- ✅ **全站 Swup 局部导航**：首页、归档、分类、标签、作者列表与兼容的文章、独立页在同一文档内切换，每次进入时上报一次 Halo 阅读计数，离开页面时清理 `vote-user-modal` 等全局宿主弹窗。需要独立加载页面专属 `<head>` 脚本的页面自动切换为整页导航。未标记的内联 `<style>` 不参与 Head 生命周期比较；带 `data-theme-navigation-style` 的主题声明式样式仍纳入契约。
+- ⚠️ **网抑云（`plugin-ncm 1.0.6/1.0.7`）**：支持 `data-music-page-enabled` 校验与复用，桥接 `ncm:swup-ready`、`ncm:request-swup` 与 `visit.meta.ncmMusic` 保持切页音频不中断，并补充小播放器与卡片暗色变量。
+- ⚠️ **Shiki / KaTeX / Text Diagram**：支持 `<shiki-code>` 原生升级高亮；为 `plugin-katex 3.0.0` 与 `text-diagram 1.5.2` 提供判重安全重渲染（兼容 KaTeX 默认尾引号问题）、弱引用源码暗色 Mermaid 重绘与移动端溢出保护。
+- ✅ **认证网关与 Passkey 2.0.0**：支持 Halo Pro 原生 ALTCHA 验证码；自定义注册页校验 `agreementPages` 链接协议、提供可见协议勾选提示并在捕获阶段 `trim()` 用户名与昵称；补齐 Halo 2.28 未覆写内置网关（OAuth2 选择、资料补全、切换账号、TOTP）变量与样式；`PublicKeyCredential` 缺失时主动显示 `#passkey-warn` 并禁用通行密钥入口。
+- ⚠️ **已有局部适配**包括 Vote（含 `vote-user-modal`）变量、Lottery 暗色变量与“活动不存在”空态、Restricted Reading 1.9.4 与 ContactForm 2.1.2 暗色变量及离页宿主清理。
 - ❌ **组件适配**：目前**暂未适配**相册等第三方插件。
 
-1.4.0 的真站验收见 [1.4.0 兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-07)，该记录作为历史参考保留。1.4.1 的变更与本地自动化检查见 [1.4.1 更新说明](docs/release-1.4.1.md)，真站验收待发布后进行。`pnpm verify:plugin-contracts` 使用 [2026-07 历史插件契约](docs/plugin-adaptation.md) 检查仓库的四项静态集成守卫。
+Halo Pro 2.28.1 的最新适配与双视口验收见 [2026-12-21 兼容与验收记录](docs/upgrade-2026-09-24.md#latest-2026-12-21)。1.5.0 发行说明见 [1.5.0 更新说明](docs/release-1.5.0.md)。`pnpm verify:plugin-contracts` 使用 [2026-07 历史插件契约](docs/plugin-adaptation.md) 与当前守卫规则核验静态集成边界。
 
 ## 📝 开源协议
 

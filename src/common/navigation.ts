@@ -133,7 +133,26 @@ function fetchPageHtml(url: string, options: RequestInit) {
   return fetch(url, { ...options, cache: "no-cache", headers });
 }
 
+function isCommentPageHistoryChange(nextUrl: URL, currentUrl: URL) {
+  if (
+    nextUrl.origin !== currentUrl.origin ||
+    nextUrl.pathname !== currentUrl.pathname ||
+    nextUrl.hash !== currentUrl.hash
+  )
+    return false;
+  const next = new URLSearchParams(nextUrl.search);
+  const current = new URLSearchParams(currentUrl.search);
+  if (next.get("comment-page") === current.get("comment-page")) return false;
+  next.delete("comment-page");
+  current.delete("comment-page");
+  return next.toString() === current.toString();
+}
+
 export class PartialPageNavigator {
+  private readonly handleMusicSwupRequest = () => {
+    if (this.client) document.dispatchEvent(new CustomEvent("ncm:swup-ready", { detail: this.client }));
+  };
+
   private client?: Swup;
   private originalScrollRestoration?: ScrollRestoration;
   private displayedUrl = new URL(window.location.href);
@@ -340,6 +359,12 @@ export class PartialPageNavigator {
           this.navigateWithinDocument(target, { history: true, targetEntryKey: ensureCurrentHistoryEntryKey() });
           return true;
         }
+        if (isCommentPageHistoryChange(target, this.displayedUrl)) {
+          this.displayedUrl = target;
+          this.displayedState = readHistoryState();
+          if (this.client) this.client.location = SwupLocation.fromUrl(target.href);
+          return true;
+        }
         if (currentPageRequiresFullNavigationExit() || shouldBypassPartialNavigation(target)) {
           this.navigateFully(target);
           return true;
@@ -348,6 +373,8 @@ export class PartialPageNavigator {
       },
     });
     this.client = client;
+    document.addEventListener("ncm:request-swup", this.handleMusicSwupRequest);
+    this.handleMusicSwupRequest();
 
     client.hooks.replace("link:click", (_visit, { el, event }) => {
       event.preventDefault();
@@ -419,6 +446,13 @@ export class PartialPageNavigator {
     client.hooks.replace("content:replace", (visit) => {
       if (this.active?.visit !== visit) return;
       if (visit.meta.loadError) throw visit.meta.loadError;
+      if (visit.meta.ncmMusic === true) {
+        const main = document.getElementById("main");
+        main?.classList.remove("loading");
+        main?.removeAttribute("aria-busy");
+        this.displayedUrl = new URL(visit.to.url + visit.to.hash, this.displayedUrl);
+        return;
+      }
 
       const { detail, sourceHref } = this.active;
       const parsedDocument = visit.to.document!;
@@ -460,6 +494,7 @@ export class PartialPageNavigator {
         : { themePreviousUrl: sourceHref, [THEME_SOURCE_HISTORY_DEPTH_KEY]: 1 };
 
       if (
+        cards.reload ||
         authUserChanged ||
         (commentSection && !comments) ||
         headNavigationContractChanged(parsedDocument, finalTarget, this.displayedUrl, {
@@ -482,8 +517,6 @@ export class PartialPageNavigator {
         commentSection.removeAttribute("data-navigation-exit");
         detail.postComments = comments.options;
       }
-      if (cards.toLoad) loadMusicCardAssets(cards.toLoad);
-
       const historyState = {
         ...readHistoryState(),
         url: finalTarget.pathname + finalTarget.search + finalTarget.hash,
@@ -500,6 +533,7 @@ export class PartialPageNavigator {
         Alpine.destroyTree(main);
         client.replaceContent(visit);
       });
+      if (cards.toLoad) loadMusicCardAssets(cards.toLoad);
       document.title = title;
       syncPageMetadata(parsedDocument);
       dispatchNav(NAVIGATION_SUCCESS_EVENT, detail);
@@ -530,6 +564,7 @@ export class PartialPageNavigator {
   }
 
   stop() {
+    document.removeEventListener("ncm:request-swup", this.handleMusicSwupRequest);
     this.cancelHover();
     this.fullNavigationPending = false;
     this.prefetchCache.clear();

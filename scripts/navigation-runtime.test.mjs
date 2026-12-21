@@ -24,8 +24,15 @@ const {
 } = await import("../src/common/navigation.ts");
 const { PAGE_READY_EVENT, RUNTIME_STATUS_EVENT } = await import("../src/common/runtime-events.ts");
 const { announceNavigation, bootstrapRuntime, focusNavigationContext } = await import("../src/common/runtime.ts");
-const { findPostComments, findPostTracker, loadPostCommentWidget, observePostComments, recordPostVisit } =
-  await import("../src/common/post-navigation.ts");
+const {
+  hasCommentPageParam,
+  hydrateColdCommentPage,
+  findPostComments,
+  findPostTracker,
+  loadPostCommentWidget,
+  observePostComments,
+  recordPostVisit,
+} = await import("../src/common/post-navigation.ts");
 const {
   findReusedContactFormLoader,
   findUnusedLightGalleryResources,
@@ -36,6 +43,9 @@ const {
 const { ensureHomePostsLoaded, fetchRecentHomePosts, readPageDataFromDocument, syncHaloDataFromDocument } =
   await import("../src/common/page-data.ts");
 const { registerFileListNavComponent } = await import("../src/features/file-list-nav.ts");
+
+const { enhanceContentImages, cleanupPluginGlobalHosts, renderKatexContent, syncMermaidDiagrams } =
+  await import("../src/common/plugin-content.ts");
 
 test.after(async () => {
   const Alpine = (await import("../src/common/alpine.ts")).default;
@@ -481,6 +491,32 @@ test("head-contract plugin adapters reject mismatched assets and preserve malfor
     2,
   );
 
+  const modern = new DOMParser().parseFromString(
+    '<head><link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css?v=2"><script defer src="/plugins/plugin-ncm/assets/static/card.js?v=2" data-music-card-api="/music/v1/cards/" data-legacy-card-api="/music/card/"></script></head><body><div data-music-card></div></body>',
+    "text/html",
+  );
+  assert.equal(planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post").ignoreNext.length, 0);
+  document.head.innerHTML = "";
+  const fresh = planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post");
+  assert.ok(fresh.toLoad);
+  loadMusicCardAssets(fresh.toLoad);
+  assert.equal(document.head.querySelector("script").dataset.musicCardApi, "/music/v1/cards/");
+  assert.equal(document.head.querySelector("script").dataset.legacyCardApi, "/music/card/");
+  try {
+    window.__haloMusicCard = true;
+    assert.equal(planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post").reload, true);
+    window.__haloMusicCard = () => {};
+    assert.equal(planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post").reload, false);
+    window.__haloMusicCard = true;
+    modern.body.innerHTML = "";
+    assert.equal(planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post").reload, false);
+    modern.head.querySelector("script").dataset.legacyCardApi = "/wrong/";
+    document.head.innerHTML = "";
+    assert.equal(planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post").toLoad, null);
+  } finally {
+    delete window.__haloMusicCard;
+  }
+
   // Malformed href verbatim + empty href skip + syncPageMetadata lang/dir removal
   const weirdDoc = new DOMParser().parseFromString(
     '<!doctype html><html dir="rtl"><head><link rel="stylesheet" href="http://[bad"><link rel="icon" href="  "></head><body></body></html>',
@@ -900,4 +936,303 @@ test("PartialPageNavigator handles prefetch TTL/LRU/filters, popstate skip, fetc
   // Non-HTTP mailto full reload branch
   assert.equal(navigateWithFullReload("mailto:test@example.com"), true);
   nav.stop();
+});
+
+test("music cards validate page mode and preserve explicit false", (t) => {
+  const env = installDom("<head></head>");
+  t.after(() => env.restore());
+  const url = new URL(window.location.href);
+  const next = document.implementation.createHTMLDocument();
+  next.head.innerHTML =
+    '<link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css?v=3"><script defer src="/plugins/plugin-ncm/assets/static/card.js?v=3" data-music-card-api="/music/v1/cards/" data-legacy-card-api="/music/card/"></script>';
+  const script = next.querySelector("script");
+  const plan = () => planMusicCardNavigation(next.head, url, url, "post");
+  for (const mode of ["", "yes", "TRUE"]) {
+    script.dataset.musicPageEnabled = mode;
+    assert.equal(plan().toLoad, null);
+  }
+  script.dataset.musicPageEnabled = "true";
+  assert.equal(plan().toLoad.musicPageEnabled, "true");
+  script.dataset.musicPageEnabled = "false";
+  loadMusicCardAssets(plan().toLoad);
+  assert.equal(document.querySelector("script").dataset.musicPageEnabled, "false");
+  assert.equal(plan().ignoreNext.length, 2);
+  script.dataset.musicPageEnabled = "true";
+  assert.deepEqual(plan().ignoreNext, []);
+  delete script.dataset.musicPageEnabled;
+  assert.deepEqual(plan().ignoreCurrent, []);
+  next.querySelector("link").dataset.ncmCardCss = "";
+  script.removeAttribute("data-music-card-api");
+  script.removeAttribute("data-legacy-card-api");
+  Object.assign(script.dataset, { ncmCardJs: "", endpoint: "/music/card/", musicPageEnabled: "false" });
+  document.head.replaceChildren();
+  assert.equal(plan().toLoad, null);
+});
+
+test("music handshake preserves the dialog and comment history bypasses full exits", async (t) => {
+  const env = installDom(
+    '<main id="main" class="loading" aria-busy="true"><dialog data-ncm-folia-view></dialog><section data-navigation-exit="full"></section></main>',
+    "https://blog.example.com/p?q=a%20b",
+  );
+  const ready = [],
+    reloads = [];
+  document.addEventListener("ncm:swup-ready", (e) => ready.push(e.detail));
+  const nav = new PartialPageNavigator((url) => reloads.push(url));
+  nav.start();
+  t.after(async () => {
+    nav.stop();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    env.restore();
+  });
+  document.dispatchEvent(new Event("ncm:request-swup"));
+  const [client] = ready;
+  assert.deepEqual(ready, [client, client]);
+  const fetchPage = t.mock.method(globalThis, "fetch", async () => new Response(""));
+  for (const query of ["?q=a+b&comment-page=2", "?q=a+b&comment-page=3", "?q=a+b"]) {
+    window.history.pushState({ index: 4 }, "", "/p" + query);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    assert.equal(nav.currentPageUrl.href, window.location.href);
+    assert.equal(client.location.search, query);
+    assert.equal(nav.displayedState.index, 4);
+  }
+  assert.equal(fetchPage.mock.callCount(), 0);
+  assert.deepEqual(reloads, []);
+  const dialog = document.querySelector("dialog");
+  for (const path of ["/music", "/music/2"]) {
+    const visit = client.createVisit({ to: path, hash: "#song" });
+    visit.meta.ncmMusic = true;
+    await client.hooks.call("visit:start", visit, {});
+    await client.hooks.call("content:replace", visit, {}, () => assert.fail("unexpected default replacement"));
+    assert.equal(nav.currentPageUrl.pathname, path);
+    assert.equal(nav.currentPageUrl.hash, "#song");
+    if (document.querySelector("main")) {
+      assert.equal(document.querySelector("dialog"), dialog);
+      assert.equal(document.querySelector(".loading,[aria-busy]"), null);
+      document.querySelector("main").remove();
+    }
+  }
+  nav.stop();
+  document.dispatchEvent(new Event("ncm:request-swup"));
+  assert.equal(ready.length, 2);
+});
+
+test("comment page parameters mount immediately or on history before intersection", (t) => {
+  for (const value of ["0", "-2", "", "1.5", "abc", "Infinity"])
+    assert.equal(hasCommentPageParam("?comment-page=" + value), false);
+  assert.equal(hasCommentPageParam("?comment-page=%202%20"), true);
+  const env = installDom('<main><div id="comment-x"></div></main>', "https://blog.example.com/p?comment-page=2");
+  t.after(() => env.restore());
+  let intersect;
+  window.IntersectionObserver = class {
+    constructor(cb) {
+      intersect = () => cb([{ isIntersecting: true }]);
+    }
+    observe() {}
+    disconnect() {}
+  };
+  const main = document.querySelector("main"),
+    container = main.firstElementChild;
+  const start = () => observePostComments(main, { containerId: container.id, name: "x" });
+  const dispose = start();
+  assert.equal(container.childElementCount, 1);
+  assert.equal(intersect, undefined);
+  dispose();
+  container.replaceChildren();
+  window.history.replaceState({}, "", "/p");
+  const stop = start();
+  window.dispatchEvent(new PopStateEvent("popstate"));
+  assert.equal(container.childElementCount, 0);
+  window.history.pushState({}, "", "?comment-page=2");
+  window.dispatchEvent(new PopStateEvent("popstate"));
+  assert.equal(container.childElementCount, 1);
+  intersect();
+  assert.equal(container.childElementCount, 1);
+  stop();
+});
+
+for (const kind of ["Post", "SinglePage"])
+  test("cold comment page waits safely for " + kind, async (t) => {
+    const env = installDom(
+      `<main id="main"><section class="terminal-comments" data-navigation-exit="full"><h2>C</h2><div id="comment-p"></div><script type="module">import { init } from "/plugins/PluginCommentWidget/assets/static/comment-widget.js"; init("#comment-p", { group: "content.halo.run", kind: "${kind}", name: "p" });</script></section></main>`,
+      "https://blog.example.com/p?comment-page=2",
+    );
+    t.after(() => env.restore());
+    const box = document.querySelector("#comment-p");
+    hydrateColdCommentPage(null);
+    hydrateColdCommentPage(document.createElement("main"));
+    hydrateColdCommentPage();
+    window.haloData = { pageType: "post", currentPost: { name: "wrong" } };
+    hydrateColdCommentPage();
+    assert.equal(box.childElementCount, 0);
+    window.haloData =
+      kind === "Post"
+        ? { pageType: "post", currentPost: { name: "p" } }
+        : { pageType: "page", currentPage: { name: "p" } };
+    if (kind === "Post") {
+      hydrateColdCommentPage();
+      hydrateColdCommentPage();
+      assert.equal(box.childElementCount, 0);
+    }
+    const stale = document.querySelector("main").cloneNode(true);
+    document.body.append(stale);
+    hydrateColdCommentPage(stale);
+    if (kind === "Post") stale.remove();
+    else window.history.replaceState({}, "", "/p");
+    window.customElements.define("comment-widget", class extends HTMLElement {});
+    await Promise.resolve();
+    assert.equal(stale.querySelector("div").childElementCount, 0);
+    stale.remove();
+    window.history.replaceState({}, "", "/p?comment-page=2");
+    if (kind === "Post") assert.equal(box.childElementCount, 1);
+    else hydrateColdCommentPage();
+    assert.equal(box.firstElementChild.kind, kind);
+    assert.equal(box.firstElementChild.name, "p");
+    assert.equal(box.firstElementChild.group, "content.halo.run");
+    assert.equal(box.firstElementChild.version, "v1alpha1");
+    hydrateColdCommentPage();
+    assert.equal(box.childElementCount, 1);
+  });
+
+test("image enhancement respects content boundaries, inert markup and authored attributes", (t) => {
+  const env =
+    installDom(`<main><div class="terminal-content"><noscript><img class="lozad" data-src="/no"></noscript><template><img></template>
+    <img class="lozad" data-src="/first"><img><img loading="eager" decoding="sync"></div>
+    <div class="terminal-content"><img><img class="lozad" data-srcset="/second 2x"></div></main>`);
+  t.after(() => env.restore());
+  enhanceContentImages();
+  enhanceContentImages(document.querySelector("main"));
+  const [first, next, custom, other, last] = document.querySelectorAll(".terminal-content > img");
+  assert.equal(first.getAttribute("src"), "/first");
+  assert.equal(first.hasAttribute("loading"), false);
+  assert.equal(other.hasAttribute("loading"), false);
+  assert.equal(next.getAttribute("loading"), "lazy");
+  assert.equal(next.getAttribute("decoding"), "async");
+  assert.equal(custom.getAttribute("loading"), "eager");
+  assert.equal(custom.getAttribute("decoding"), "sync");
+  assert.equal(last.srcset, "/second 2x");
+  assert.equal(document.querySelector("noscript img").hasAttribute("src"), false);
+  assert.equal(document.querySelector("template").content.querySelector("img").hasAttribute("loading"), false);
+});
+
+test("global cleanup removes stale modal hosts and zoom but preserves shared references", (t) => {
+  const remove = [
+    "vote-user-modal",
+    "content-restrict-answer-modal",
+    "content-restrict-mp-modal",
+    "content-restrict-pay-modal",
+    "halo-contact-form-auto-display",
+  ];
+  const keep = [
+    "vote-toast-container",
+    "content-restrict-toast-container",
+    "halo-contact-form-toast-container",
+    "lit-toast-container",
+  ];
+  const env = installDom(
+    [...remove, ...keep].map((tag) => `<${tag}></${tag}>`).join("") +
+      '<div class="form__emoji-panel"></div><div class="medium-zoom-overlay"></div><img class="medium-zoom-image--opened"><main><vote-user-modal></vote-user-modal></main>',
+  );
+  t.after(() => env.restore());
+  const click = t.mock.method(document.querySelector(".medium-zoom-overlay"), "click");
+  cleanupPluginGlobalHosts();
+  assert.equal(click.mock.callCount(), 1);
+  assert.equal(document.querySelector(".medium-zoom-overlay,.medium-zoom-image--opened"), null);
+  for (const tag of remove) assert.equal(document.querySelector("body > " + tag), null);
+  for (const selector of [...keep, ".form__emoji-panel", "main vote-user-modal"])
+    assert.ok(document.querySelector(selector));
+});
+
+test("KaTeX handles plugin selectors, skips rendered and literal content and restores failed source", (t) => {
+  const env =
+    installDom(String.raw`<script>renderMath(".math-inline\"", false);renderMath(".extra\"", false);renderMath('.block', true);renderMath("[",false)</script>
+  <span class="math-inline"> x </span><span class="extra">extra</span><div class="block">y</div><span math-display>fail</span>
+  <span math-inline> </span><span class="math-inline katex">a</span><span math-inline data-katex-rendered="true">b</span>
+  <span math-inline><math>c</math></span><span math-inline><span class="katex">d</span></span>
+  <pre><span math-inline>e</span></pre><code><span math-inline>f</span></code><shiki-code><span math-inline>g</span></shiki-code>`);
+  t.after(() => env.restore());
+  renderKatexContent();
+  const calls = [];
+  window.katex = {
+    render(tex, el, opts) {
+      calls.push([tex, opts.displayMode]);
+      assert.equal(opts.throwOnError, false);
+      el.textContent = "rendered";
+      if (tex === "fail") throw new Error("invalid");
+    },
+  };
+  renderKatexContent();
+  assert.deepEqual(calls, [
+    ["x", false],
+    ["extra", false],
+    ["fail", true],
+    ["y", true],
+  ]);
+  assert.equal(document.querySelector("[math-display]").textContent, "fail");
+  assert.equal(document.querySelectorAll("[data-katex-rendered]").length, 4);
+});
+
+test("Mermaid shares pending loads, retries failures and changes theme only with saved source", async (t) => {
+  const env =
+    installDom(`<html class="color-scheme-dark"><body><main><text-diagram data-type="mermaid">graph A</text-diagram><text-diagram data-type="mermaid"></text-diagram></main>
+    <aside><text-diagram data-type="mermaid">graph B</text-diagram></aside>
+    <text-diagram data-type="mermaid" data-mermaid-theme="default"><svg>original</svg></text-diagram></body></html>`);
+  t.after(() => env.restore());
+  const a = document.querySelector("main"),
+    b = document.querySelector("aside"),
+    raw = a.firstElementChild,
+    original = document.querySelector("svg");
+  const scripts = () => document.querySelectorAll('script[src="/plugins/text-diagram/assets/static/mermaid.min.js"]');
+  const fail = syncMermaidDiagrams();
+  scripts()[0].dispatchEvent(new Event("error"));
+  await fail;
+  assert.equal(scripts().length, 0);
+  assert.equal(raw.textContent, "graph A");
+  const loading = [syncMermaidDiagrams(a), syncMermaidDiagrams(b), syncMermaidDiagrams()];
+  assert.equal(scripts().length, 1);
+  const themes = [],
+    sources = [];
+  window.mermaid = {
+    initialize(options) {
+      themes.push(options.theme);
+      assert.equal(options.startOnLoad, false);
+    },
+    async run({ nodes }) {
+      for (const node of nodes) {
+        assert.equal(node.hasAttribute("data-processed"), false);
+        sources.push(node.textContent);
+        node.dataset.processed = "true";
+        node.innerHTML = "<svg>rendered</svg>";
+      }
+    },
+  };
+  scripts()[0].dispatchEvent(new Event("load"));
+  await Promise.all(loading);
+  await syncMermaidDiagrams();
+  assert.deepEqual(themes, ["dark", "dark"]);
+  assert.equal(raw.dataset.mermaidTheme, "dark");
+  assert.ok(original.isConnected);
+  document.documentElement.className = "";
+  await syncMermaidDiagrams();
+  assert.deepEqual(sources, ["graph A", "graph B", "graph A", "graph B"]);
+  assert.equal(raw.dataset.mermaidTheme, "default");
+  assert.ok(original.isConnected);
+  document.documentElement.dataset.theme = "dark";
+  window.mermaid = {};
+  await syncMermaidDiagrams(a);
+  assert.equal(raw.textContent, "graph A");
+  window.mermaid = {
+    initialize() {},
+    run() {
+      raw.textContent = "";
+      throw new Error("bad source");
+    },
+  };
+  await syncMermaidDiagrams(a);
+  assert.equal(raw.textContent, "graph A");
+  window.mermaid.run = () => {
+    raw.innerHTML = "<svg>partial</svg>";
+    throw new Error("another diagram failed");
+  };
+  await syncMermaidDiagrams(a);
+  assert.equal(raw.querySelector("svg").textContent, "partial");
 });

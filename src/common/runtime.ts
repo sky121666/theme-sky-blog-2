@@ -13,7 +13,19 @@ import {
   type NavigationEventDetail,
 } from "./navigation";
 import { syncHaloDataFromDocument } from "./page-data";
-import { loadPostCommentWidget, observePostComments, recordPostVisit, type PostComments } from "./post-navigation";
+import {
+  cleanupPluginGlobalHosts,
+  enhanceContentImages,
+  renderKatexContent,
+  syncMermaidDiagrams,
+} from "./plugin-content";
+import {
+  hydrateColdCommentPage,
+  loadPostCommentWidget,
+  observePostComments,
+  recordPostVisit,
+  type PostComments,
+} from "./post-navigation";
 import { dispatchPageReady, dispatchRuntimeStatus } from "./runtime-events";
 import { initTaskListInteraction } from "./task-list";
 import { initUiActions } from "./ui-actions";
@@ -27,20 +39,6 @@ let fullNavigationPending = false;
 let pendingFailure: NavigationEventDetail | null = null;
 let disposePostComments: (() => void) | undefined;
 const scrollPositions = new Map<string, { top: number; postHref?: string }>();
-
-function hydrateLegacyImages(root: ParentNode = document) {
-  for (const img of root.querySelectorAll<HTMLImageElement>("img.lozad:is([data-src], [data-srcset])")) {
-    if (img.dataset.loaded === "true") continue;
-    const { src, srcset, sizes } = img.dataset;
-    if (!src?.trim() && !srcset?.trim()) continue;
-    if (!img.hasAttribute("loading")) img.setAttribute("loading", "lazy");
-    if (sizes?.trim()) img.sizes = sizes;
-    if (srcset?.trim()) img.srcset = srcset;
-    if (src?.trim()) img.src = src;
-    img.dataset.loaded = "true";
-    img.classList.add("loaded");
-  }
-}
 
 function rememberScrollPosition(entryKey: string) {
   const main = document.getElementById("main");
@@ -168,12 +166,15 @@ function bindGlobalEvents() {
     disposePostComments?.();
     disposePostComments = undefined;
     const main = document.getElementById("main");
+    cleanupPluginGlobalHosts();
     const pageType = syncHaloDataFromDocument(e.detail.pageData)?.pageType ?? "unknown";
     if (main) {
       Alpine.initTree(main);
       initUiActions(main);
       initCodeBlocks(main);
-      hydrateLegacyImages(main);
+      enhanceContentImages(main);
+      renderKatexContent(main);
+      void syncMermaidDiagrams(main);
       main.classList.remove("loading");
       main.removeAttribute("aria-busy");
     }
@@ -222,7 +223,10 @@ export function bootstrapRuntime() {
   syncHaloDataFromDocument();
   window.Alpine = Alpine;
   Alpine.start();
-  hydrateLegacyImages();
+  enhanceContentImages();
+  renderKatexContent();
+  void syncMermaidDiagrams();
+  hydrateColdCommentPage();
   initContinuity();
   bindGlobalEvents();
   startPartialNavigation();

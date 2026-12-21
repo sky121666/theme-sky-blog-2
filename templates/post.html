@@ -83,7 +83,7 @@
 
         <!-- Post Content -->
         <div class="terminal-content max-w-full min-w-0">
-          <th:block th:utext="${post.content.content}"> </th:block>
+          <th:block th:replace="~{modules/lazy-content :: html(${post.content.content}, true)}"></th:block>
         </div>
       </article>
 
