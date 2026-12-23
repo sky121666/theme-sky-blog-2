@@ -80,8 +80,8 @@
         "src/common/head-contract.ts": "getHeadNavigationContractSignatures",
         "src/common/navigation.ts": "headNavigationContractChanged("
       },
-      "checks": ["20261221-guards", "20261221-navigation"],
-      "checkedDigest": "8b0a62fb5ec01c36a1c61f43769a80aadbd94e6b8ea3a7515893ef5ab1ba6a33"
+      "checks": ["20261223-guards", "20261223-navigation"],
+      "checkedDigest": "da83d65214a11615d06072bea1fcf8017b71a9002a9528a16133600786db44ae"
     },
     {
       "plugin": "shiki",
@@ -110,8 +110,8 @@
       "sources": {
         "src/common/head-contract.ts": "data-music-card-api"
       },
-      "checks": ["20261221-guards", "20261221-navigation", "20261221-ncm"],
-      "checkedDigest": "db2d50fb9dd210dd2326282e211fe58868a2437c71a0e271f04618a5f5456e54"
+      "checks": ["20261223-guards", "20261223-navigation", "20261223-ncm"],
+      "checkedDigest": "9996e21294a93e9968cad7915b2f56b152c6b2803a5a7a9be1ef2edb1c7b3e33"
     }
   ],
   "checks": {
@@ -243,6 +243,31 @@
       "evidence": "本地 Halo Pro 2.28.1，Chromium 1440×900 与 390×844（明/暗偏好模拟），匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 2f92ad4fad9504f4c0d222a0def7cddea47693ee01d13359bd2036a624a5c1b2。9 路由 Swup 往返 52/52 均保留同一文档（0 意外整页刷新），渲染 1 个 44×44 小播放器，每个文档握手 2 次 ncm:swup-ready，Swup 未重复增加。",
       "exclusions": "本地样例正文无 data-music-card 节点；未验证实际播放、私有曲目及账号绑定。",
       "assetVersion": "1.0.7"
+    },
+    "20261223-guards": {
+      "date": "2026-12-23",
+      "kind": "static",
+      "result": "passed",
+      "scope": "plugin-ncm 1.0.9 印章对齐后的模板、CSS 及换页静态约束",
+      "evidence": "pnpm verify:plugin-contracts、pnpm verify:theme-updates 与 pnpm lint 全部通过；theme.yaml 维持 requires: >=2.28.1，src/common/head-contract.ts 印章更新为 1.0.9。",
+      "exclusions": "仅当前仓库静态守卫，七月历史表不作本次通过凭据。"
+    },
+    "20261223-navigation": {
+      "date": "2026-12-23",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "head-contract.ts 印章更新后的 Swup 局部换页、head 契约与 music-card 开关校验",
+      "evidence": "pnpm test:coverage 52/52 全部通过（行覆盖率 98.60%、分支 88.71%、函数 97.26%）。",
+      "exclusions": "模拟环境不代替真实音频播放、后端写链与跨文档生命周期。"
+    },
+    "20261223-ncm": {
+      "date": "2026-12-23",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "plugin-ncm 1.0.9 双全局 API、/music、musicFinder 公开源/精选歌单只读联动、Swup 续播与新旧文章卡片亮暗渲染及禁用独立页降级",
+      "evidence": "本地 Halo Pro 2.28.1（generator 确认 Halo 2.28.1），Chromium 1440×900 与 390×844，匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 27e7558142c39d560bf27da731599e6db5bb5221d8d0416fbcd4f213a4723a7a、main.css SHA-256 8a8d48cf0e0d6d094daaa3c8db70fa1c77c5e1be8f38a999c8cc228de9386ea4（均与本地逐字节一致）。window.MusicPlayer（14 方法）与 window.NcmThemePlayer（version 1，12 方法）就绪，subscribe/setExpanded 同步（未载队列前 setLoopMode 保持 all，playPlaylist 后 canSeek: true）；ncm-mini-player 1 个（44×44，--ncm-player-accent: #00ff00）；/music SSR 200（含 #halo-music-config、1 条 meta description），GET /music/v1/providers（5 音源描述符）与 GET /music/v1/featured（2 份精选歌单）均 200。ncm:request-swup 返回同一 Swup 实例，playPlaylist 载入 227 首队列并建立 /music iframe；5 跳 Swup 及 /music 弹窗往返（visit.meta.ncmMusic=true，dialog 打开且 #main 无 loading/aria-busy）全程保留同一文档 token、小播放器与播放 iframe，card.css/card.js（data-music-page-enabled=true）单实例。响应注入新旧两代卡片在暗色预设（对比 12.85:1）、亮色系统偏好下暗色预设（未被 #ec4141/#f05a5a 覆盖）与自定义亮色调色板（对比 13.03:1）双视口均 0px 溢出、0px 圆角、无阴影；data-music-page-enabled=false 场景站内标题降级为 span 且外部链接保留 rel=noopener noreferrer；0 pageerror，0 非预期写请求。",
+      "exclusions": "未验证实际出声播放、已登录私有云盘/NAS 鉴权、Cookie 导入/免解绑更新及失效通知；文章音乐卡通过浏览器响应只读注入夹具验证，未写入数据库。",
+      "assetVersion": "1.0.9"
     }
   }
 }

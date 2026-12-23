@@ -45,7 +45,7 @@
 | 插件                    | 版本    | 适配内容                                                           |
 | ----------------------- | ------- | ------------------------------------------------------------------ |
 | `PluginCommentWidget`   | `3.6.0` | 高亮/图片变量、`?comment-page=` 直达与分页回退兼容、离页清放大层   |
-| `plugin-ncm`            | `1.0.7` | 强校验 `data-music-page-enabled`、Swup 握手切页不断歌、暗色变量    |
+| `plugin-ncm`            | `1.0.9` | 强校验 `data-music-page-enabled`、Swup 握手切页不断歌、暗色变量    |
 | `auth-passkey`          | `2.0.0` | 无 `PublicKeyCredential` 时双入口主动告警、禁用并拦截点击/键盘激活 |
 | `PluginSearchWidget`    | `1.8.0` | `[SEARCH]` / `search` 命令打开、`Esc` 焦点恢复、暗色变量           |
 | `shiki`                 | `1.5.2` | 冷载与 Swup 自动升级高亮、横向滚动边界                             |

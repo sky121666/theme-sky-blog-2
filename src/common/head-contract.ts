@@ -63,7 +63,7 @@ export function findUnusedLightGalleryResources(nextDoc: Document, pageUrl: URL)
   return out;
 }
 
-/* @halo-contract plugin=plugin-ncm surface=script-injection,js-api,custom:music-card contract=1.0.6 */
+/* @halo-contract plugin=plugin-ncm surface=script-injection,js-api,custom:music-card contract=1.0.9 */
 const CARD_ROOT = "/plugins/plugin-ncm/assets/static/";
 function findMusicCardAssets(head: HTMLHeadElement, pageUrl: URL) {
   const styles = head.querySelectorAll<HTMLLinkElement>(
