@@ -48,6 +48,12 @@ spec:
             - label: 警报控制
               value: alert_blood
               render: data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgODAiIHdpZHRoPSIxMDAiIGhlaWdodD0iODAiPgogIDxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iODAiIHJ4PSI0IiBmaWxsPSIjMWMwNTA1IiAvPgogIDxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTUiIGZpbGw9IiMxYTFhMWEiIHJ4PSI0IiAvPgogIDxjaXJjbGUgY3g9IjgiIGN5PSI3LjUiIHI9IjIuNSIgZmlsbD0iI2ZmNWY1NiIgLz4KICA8Y2lyY2xlIGN4PSIxNiIgY3k9IjcuNSIgcj0iMi41IiBmaWxsPSIjZmZiZDJlIiAvPgogIDxjaXJjbGUgY3g9IjI0IiBjeT0iNy41IiByPSIyLjUiIGZpbGw9IiMyN2M5M2YiIC8+CiAgPHRleHQgeD0iNSIgeT0iMzIiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iOCIgZmlsbD0iI2ZmMjIyMiI+PiBscyAtbGE8L3RleHQ+CiAgPHRleHQgeD0iNSIgeT0iNDQiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iOCIgZmlsbD0iI2IzMTcxNyI+ZHJ3eHIteHIteDwvdGV4dD4KICA8dGV4dCB4PSI1IiB5PSI1NiIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSI4IiBmaWxsPSIjZmYyMjIyIj4+IF88L3RleHQ+Cjwvc3ZnPg==
+            - label: 暗夜紫韵
+              value: dracula
+              render: data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgODAiIHdpZHRoPSIxMDAiIGhlaWdodD0iODAiPgogIDxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iODAiIHJ4PSI0IiBmaWxsPSIjMTYxNDIxIiAvPgogIDxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTUiIGZpbGw9IiMxYTFhMWEiIHJ4PSI0IiAvPgogIDxjaXJjbGUgY3g9IjgiIGN5PSI3LjUiIHI9IjIuNSIgZmlsbD0iI2ZmNWY1NiIgLz4KICA8Y2lyY2xlIGN4PSIxNiIgY3k9IjcuNSIgcj0iMi41IiBmaWxsPSIjZmZiZDJlIiAvPgogIDxjaXJjbGUgY3g9IjI0IiBjeT0iNy41IiByPSIyLjUiIGZpbGw9IiMyN2M5M2YiIC8+CiAgPHRleHQgeD0iNSIgeT0iMzIiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iOCIgZmlsbD0iI2JkOTNmOSI+Jmd0OyBscyAtbGE8L3RleHQ+CiAgPHRleHQgeD0iNSIgeT0iNDQiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iOCIgZmlsbD0iIzhkNmVjMCI+ZHJ3eHIteHIteDwvdGV4dD4KICA8dGV4dCB4PSI1IiB5PSI1NiIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSI4IiBmaWxsPSIjYmQ5M2Y5Ij4mZ3Q7IF88L3RleHQ+Cjwvc3ZnPg==
+            - label: 极地冰蓝
+              value: nord
+              render: data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgODAiIHdpZHRoPSIxMDAiIGhlaWdodD0iODAiPgogIDxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iODAiIHJ4PSI0IiBmaWxsPSIjMTMxODIwIiAvPgogIDxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTUiIGZpbGw9IiMxYTFhMWEiIHJ4PSI0IiAvPgogIDxjaXJjbGUgY3g9IjgiIGN5PSI3LjUiIHI9IjIuNSIgZmlsbD0iI2ZmNWY1NiIgLz4KICA8Y2lyY2xlIGN4PSIxNiIgY3k9IjcuNSIgcj0iMi41IiBmaWxsPSIjZmZiZDJlIiAvPgogIDxjaXJjbGUgY3g9IjI0IiBjeT0iNy41IiByPSIyLjUiIGZpbGw9IiMyN2M5M2YiIC8+CiAgPHRleHQgeD0iNSIgeT0iMzIiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iOCIgZmlsbD0iIzg4YzBkMCI+Jmd0OyBscyAtbGE8L3RleHQ+CiAgPHRleHQgeD0iNSIgeT0iNDQiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iOCIgZmlsbD0iIzYxOGM5OSI+ZHJ3eHIteHIteDwvdGV4dD4KICA8dGV4dCB4PSI1IiB5PSI1NiIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSI4IiBmaWxsPSIjODhjMGQwIj4mZ3Q7IF88L3RleHQ+Cjwvc3ZnPg==
             - label: 完全自定义
               value: custom
               render: data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgODAiIHdpZHRoPSIxMDAiIGhlaWdodD0iODAiPgogIDxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iODAiIHJ4PSI0IiBmaWxsPSIjMjIyMjIyIiAvPgogIDxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTUiIGZpbGw9IiMxYTFhMWEiIHJ4PSI0IiAvPgogIDxjaXJjbGUgY3g9IjgiIGN5PSI3LjUiIHI9IjIuNSIgZmlsbD0iI2ZmNWY1NiIgLz4KICA8Y2lyY2xlIGN4PSIxNiIgY3k9IjcuNSIgcj0iMi41IiBmaWxsPSIjZmZiZDJlIiAvPgogIDxjaXJjbGUgY3g9IjI0IiBjeT0iNy41IiByPSIyLjUiIGZpbGw9IiMyN2M5M2YiIC8+CiAgPHRleHQgeD0iNSIgeT0iMzIiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iOCIgZmlsbD0iI2ZmZmZmZiI+PiBscyAtbGE8L3RleHQ+CiAgPHRleHQgeD0iNSIgeT0iNDQiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iOCIgZmlsbD0iIzg4ODg4OCI+ZHJ3eHIteHIteDwvdGV4dD4KICA8dGV4dCB4PSI1IiB5PSI1NiIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSI4IiBmaWxsPSIjZmZmZmZmIj4/IF88L3RleHQ+Cjwvc3ZnPg==
@@ -56,24 +62,35 @@ spec:
           id: custom_primary_color
           name: custom_primary_color
           label: 自定义主色调 (Primary Text)
+          format: hex
           value: "#00ff00"
           if: $get(color_preset_selector).value === 'custom'
-          help: "仅当配色方案选为\u201c完全自定义\u201d时生效"
+          help: "仅当配色方案选为\u201c完全自定义\u201d时生效，使用 HEX 颜色值"
         - $formkit: color
           key: custom-background-color
           id: custom_bg_color
           name: custom_bg_color
           label: 自定义背景色 (Background)
+          format: hex
           value: "#0d0d0d"
           if: $get(color_preset_selector).value === 'custom'
-          help: "仅当配色方案选为\u201c完全自定义\u201d时生效"
-        - $formkit: checkbox
+          help: "仅当配色方案选为\u201c完全自定义\u201d时生效，使用 HEX 颜色值"
+        - $formkit: color
+          key: custom-reading-color
+          id: custom_reading_color
+          name: custom_reading_color
+          label: 自定义正文阅读色 (Reading Text)
+          format: hex
+          value: ""
+          if: $get(color_preset_selector).value === 'custom'
+          help: "可选；仅当配色方案选为\u201c完全自定义\u201d时生效。留空时沿用自定义主色调，设置后可单独柔化文章正文阅读文字颜色。"
+        - $formkit: switch
           id: enable_scanline
           name: enable_scanline
           label: CRT 扫描线效果
           value: true
           help: 模拟老式 CRT 显示器的扫描线，关闭可提升低性能设备流畅度
-        - $formkit: checkbox
+        - $formkit: switch
           id: enable_flicker
           name: enable_flicker
           label: CRT 闪烁动画
@@ -121,49 +138,49 @@ spec:
     - group: features
       label: 功能开关
       formSchema:
-        - $formkit: checkbox
+        - $formkit: switch
           id: show_search
           name: show_search
           label: 显示搜索按钮
           value: true
           help: 在页脚或手机阅读工具栏显示 [SEARCH] 按钮（需安装搜索插件）
-        - $formkit: checkbox
+        - $formkit: switch
           id: show_comments
           name: show_comments
           label: 显示评论组件
           value: false
-          help: 在文章页显示 Halo 评论扩展点（需安装并启用官方评论组件 PluginCommentWidget）
-        - $formkit: checkbox
+          help: 在文章页与独立页面显示 Halo 评论扩展点（需安装并启用官方评论组件 PluginCommentWidget）
+        - $formkit: switch
           id: show_login
           name: show_login
           label: 显示登录入口
           value: true
           help: 在顶部 Header 显示 [LOGIN] / [LOGOUT] 用户信息
-        - $formkit: checkbox
+        - $formkit: switch
           id: show_header
           name: show_header
           label: 显示顶部 Header
           value: true
           help: 显示 ASCII Art 标题栏和用户信息栏
-        - $formkit: checkbox
+        - $formkit: switch
           id: show_scrollbar
           name: show_scrollbar
           label: 显示滚动条
           value: false
           help: 在内容区域显示终端风格滚动条
-        - $formkit: checkbox
+        - $formkit: switch
           id: show_ls_simulation
           name: show_ls_simulation
           label: 显示首页命令模拟行
           value: true
           help: 首页显示可在终端运行的 ls 或 ll 命令
-        - $formkit: checkbox
+        - $formkit: switch
           id: show_pinned_folders
           name: show_pinned_folders
           label: 显示首页置顶目录
           value: true
           help: 首页显示 categories/、tags/、../ 三个置顶条目
-        - $formkit: checkbox
+        - $formkit: switch
           id: compact_mode
           name: compact_mode
           label: 紧凑模式
@@ -186,14 +203,14 @@ spec:
           id: custom_head
           name: custom_head
           label: 自定义底部代码
-          placeholder: 可用于添加统计代码等，将直接注入到 body 底部
-          help: 仅粘贴可信管理员代码，将直接注入到 body 底部。
+          placeholder: 可用于添加统计代码等，将直接注入到 </body> 前
+          help: 仅粘贴可信管理员代码，将直接注入到 </body> 结束标签前（保留历史配置键 custom_head 以兼容既有配置）。
           language: html
           height: 180px
     - group: advanced
       label: 高级设置
       formSchema:
-        - $formkit: checkbox
+        - $formkit: switch
           id: debug_mode
           name: debug_mode
           label: 开发者调试模式

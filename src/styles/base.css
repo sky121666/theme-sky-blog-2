@@ -28,6 +28,7 @@
 }
 
 html.terminal-theme.color-scheme-dark {
+  /* @halo-contract plugin=PluginSearchWidget surface=css-vars contract=1.8.0 */
   /* Search Widget Plugin - Terminal Theme Override */
   --halo-search-widget-base-font-family: var(--terminal-font-family);
   --halo-search-widget-base-rounded: 0px;
@@ -42,6 +43,7 @@ html.terminal-theme.color-scheme-dark {
   --halo-search-widget-kbd-border-color: color-mix(in srgb, var(--terminal-text) 30%, transparent);
   --halo-search-widget-kbd-shadow: 0px 2px 0px 0px color-mix(in srgb, var(--terminal-text) 15%, transparent);
 
+  /* @halo-contract plugin=PluginCommentWidget surface=css-vars contract=3.6.0 */
   /* Comment Widget Plugin - Terminal Theme Override */
   --halo-cw-base-font-family: var(--terminal-font-family);
   --halo-cw-base-font-size: 14px;
@@ -67,10 +69,12 @@ html.terminal-theme.color-scheme-dark {
   --halo-cw-mark-bg-color: color-mix(in srgb, var(--terminal-text) 24%, transparent);
   --halo-cw-content-img-max-width: 100%;
 
+  /* @halo-contract plugin=plugin-ncm surface=css-vars contract=1.0.9 */
   /* plugin-ncm mini-player */
   --ncm-player-accent: var(--terminal-text);
   --ncm-player-glass-tint: color-mix(in srgb, var(--terminal-bg) 88%, var(--terminal-text));
 
+  /* @halo-contract plugin=PluginContactForm surface=custom:css-vars contract=2.1.2 */
   /* PluginContactForm 2.1.2 */
   --halo-contact-form-auto-color-modal-bg: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
   --halo-contact-form-bg-input: transparent;
@@ -100,7 +104,7 @@ body {
   min-height: 100vh;
   min-height: 100svh;
   /* CRT Flicker Animation: intentionally subtle; disabled by default in settings. */
-  animation: flicker 8s step-end infinite;
+  animation: crt-flicker 8s step-end infinite;
 }
 
 /* Follow the visual viewport when mobile browser chrome or a soft keyboard changes height. */
@@ -488,8 +492,8 @@ strong,
   animation: cursor 1s infinite step-end;
 }
 
-/* CRT Flicker Keyframes */
-@keyframes flicker {
+/* CRT Flicker Keyframes (distinct from Tailwind's interactive `flicker` utility) */
+@keyframes crt-flicker {
   0%,
   48%,
   52%,
@@ -503,17 +507,6 @@ strong,
 
   50% {
     opacity: 0.985;
-  }
-}
-
-@keyframes cursor {
-  0%,
-  100% {
-    opacity: 0;
-  }
-
-  50% {
-    opacity: 1;
   }
 }
 

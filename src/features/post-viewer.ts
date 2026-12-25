@@ -43,6 +43,7 @@ export function registerPostViewerComponent() {
 
       handleKeydown(event: KeyboardEvent) {
         if (shouldIgnoreGlobalKeyboardEvent(event)) return;
+        if (event.shiftKey && event.key !== " ") return;
         const main = document.getElementById("main");
         if (!main) return;
         const pageStep = main.clientHeight * 0.8;

@@ -31,7 +31,7 @@ const checks = [
         theme.version === manifest.version &&
         /^ {2}requires: ["']>=2\.28\.1["']$/m.test(content) &&
         Boolean(settingName && settingName === settingsName) &&
-        manifest.engines?.node === "^24.15.0" &&
+        manifest.engines?.node === ">=24.15.0" &&
         manifest.engines?.pnpm === ">=12.6.0 <13" &&
         !("pjax" in (manifest.dependencies || {})) &&
         !("pjax" in (manifest.devDependencies || {}))
@@ -72,7 +72,7 @@ const checks = [
         actions.length === 1 &&
         isPinnedActionReference(workflow) &&
         workflow.startsWith("halo-sigs/reusable-workflows/.github/workflows/theme-cd.yaml@") &&
-        yamlScalarAtPath(content, ["jobs", "publish", "with", "pnpm-version"]) === "12.6.0" &&
+        yamlScalarAtPath(content, ["jobs", "publish", "with", "pnpm-version"]) === "12.29.0" &&
         Boolean(themeAppId) &&
         yamlScalarAtPath(content, ["jobs", "publish", "with", "app-id"]) === themeAppId
       );

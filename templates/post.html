@@ -91,6 +91,7 @@
       <div class="text-terminal-dim mt-12 mb-8 text-center">*** END OF FILE ***</div>
 
       <!-- Comments -->
+      <!--/* @halo-contract plugin=PluginCommentWidget surface=template-tag contract=3.6.0 */-->
       <section
         th:if="${theme.config.features?.show_comments == true and haloCommentEnabled}"
         data-navigation-exit="full"
@@ -101,32 +102,30 @@
       </section>
 
       <!-- Adjacent Posts Navigation -->
-      <th:block th:with="postCursor=${postFinder.cursor(post.metadata.name)}">
-        <nav
-          th:if="${postCursor != null and (postCursor.hasPrevious() or postCursor.hasNext())}"
-          aria-label="Adjacent articles"
-          class="terminal-adjacent-posts"
+      <nav
+        th:if="${postCursor != null and (postCursor.hasPrevious() or postCursor.hasNext())}"
+        aria-label="Adjacent articles"
+        class="terminal-adjacent-posts"
+      >
+        <a
+          th:if="${postCursor.hasPrevious()}"
+          th:href="@{${postCursor.previous.status.permalink}}"
+          th:title="${postCursor.previous.spec.title}"
+          class="terminal-adjacent-link"
         >
-          <a
-            th:if="${postCursor.hasPrevious()}"
-            th:href="@{${postCursor.previous.status.permalink}}"
-            th:title="${postCursor.previous.spec.title}"
-            class="terminal-adjacent-link"
-          >
-            <span class="terminal-adjacent-kicker" aria-hidden="true">&lt; PREV</span>
-            <span class="terminal-adjacent-title" th:text="${postCursor.previous.spec.title}">Previous article</span>
-          </a>
-          <a
-            th:if="${postCursor.hasNext()}"
-            th:href="@{${postCursor.next.status.permalink}}"
-            th:title="${postCursor.next.spec.title}"
-            class="terminal-adjacent-link terminal-adjacent-link--next"
-          >
-            <span class="terminal-adjacent-kicker" aria-hidden="true">NEXT &gt;</span>
-            <span class="terminal-adjacent-title" th:text="${postCursor.next.spec.title}">Next article</span>
-          </a>
-        </nav>
-      </th:block>
+          <span class="terminal-adjacent-kicker" aria-hidden="true">&lt; PREV</span>
+          <span class="terminal-adjacent-title" th:text="${postCursor.previous.spec.title}">Previous article</span>
+        </a>
+        <a
+          th:if="${postCursor.hasNext()}"
+          th:href="@{${postCursor.next.status.permalink}}"
+          th:title="${postCursor.next.spec.title}"
+          class="terminal-adjacent-link terminal-adjacent-link--next"
+        >
+          <span class="terminal-adjacent-kicker" aria-hidden="true">NEXT &gt;</span>
+          <span class="terminal-adjacent-title" th:text="${postCursor.next.spec.title}">Next article</span>
+        </a>
+      </nav>
 
       <!-- Return to the source page or move to the virtual parent directory. -->
       <div class="mb-8 flex flex-wrap gap-3">

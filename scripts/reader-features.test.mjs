@@ -139,6 +139,15 @@ test("binary-search scroll-spy, reading progress, and post keyboard shortcuts wo
     ["to", 1500],
   ]);
 
+  // Shift+Arrow / Shift+Home / Shift+End must not be intercepted (preserve text selection)
+  const beforeShiftCount = scrolls.length;
+  for (const key of ["ArrowDown", "ArrowUp", "Home", "End", "PageDown", "PageUp"]) {
+    const ev = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key, shiftKey: true });
+    window.dispatchEvent(ev);
+    assert.equal(ev.defaultPrevented, false, `Shift+${key} should not be prevented`);
+  }
+  assert.equal(scrolls.length, beforeShiftCount);
+
   // Navigation start suspends listener, complete restores it
   document.dispatchEvent(
     new CustomEvent(NAVIGATION_START_EVENT, {

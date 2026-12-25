@@ -126,6 +126,16 @@ const currentPageRequiresFullNavigationExit = () =>
     document.getElementById("main")?.querySelector(FULL_NAVIGATION_EXIT_SELECTOR),
   );
 
+/**
+ * Swup 4 declares `navigating` as protected and only resets it in the `finally` block after `visit:fail` resolves.
+ * Clearing it before dispatching synchronous error/complete events ensures follow-up navigations triggered by
+ * listeners are not silently dropped while the failed visit is still unwinding.
+ */
+function releaseSwupNavigationLock(client: Swup) {
+  const internal = client as unknown as { navigating?: unknown };
+  if (typeof internal.navigating === "boolean") internal.navigating = false;
+}
+
 function fetchPageHtml(url: string, options: RequestInit) {
   // WebKit can send max-age=0 for cache: "no-cache", which may still serve HTML from an older build.
   const headers = new Headers(options.headers);
@@ -182,8 +192,12 @@ export class PartialPageNavigator {
 
   private readonly blockUnsafeClick = (event: MouseEvent) => {
     if (!isPrimaryClick(event)) return;
-    const anchor = event.target instanceof Element ? event.target.closest("a[href], a[xlink\\:href]") : null;
-    const rawHref = anchor?.getAttribute("href") ?? anchor?.getAttribute("xlink:href") ?? null;
+    const anchor = event.target instanceof Element ? event.target.closest("a") : null;
+    const rawHref =
+      anchor?.getAttribute("href") ??
+      anchor?.getAttribute("xlink:href") ??
+      anchor?.getAttributeNS("http://www.w3.org/1999/xlink", "href") ??
+      null;
     if (anchor && rawHref !== null && !resolveSafeNavigationUrl(rawHref)) {
       event.preventDefault();
       event.stopPropagation();
@@ -541,7 +555,7 @@ export class PartialPageNavigator {
     client.hooks.replace("content:scroll", () => true);
     client.hooks.on("visit:end", (visit) => this.finishVisit(visit));
     client.hooks.replace("visit:fail", (visit, { error }) => {
-      (client as unknown as { navigating: boolean }).navigating = false;
+      releaseSwupNavigationLock(client);
       if (this.active?.visit !== visit) return;
       dispatchNav(NAVIGATION_ERROR_EVENT, { ...this.active.detail, error });
       this.finishVisit(visit);

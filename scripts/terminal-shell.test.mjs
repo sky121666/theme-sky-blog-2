@@ -242,7 +242,10 @@ test("terminal-input component handles history, Tab cycling, Escape cancellation
   window.matchMedia = origMM;
 
   assert.equal(shouldAutoFocusTerminal("post"), false);
+  assert.equal(shouldAutoFocusTerminal("index"), true);
+  window.matchMedia = () => ({ addEventListener() {}, matches: false, removeEventListener() {} });
   assert.equal(shouldAutoFocusTerminal("index"), false);
+  window.matchMedia = origMM;
   document.dispatchEvent(new CustomEvent(RUNTIME_STATUS_EVENT, { detail: { level: "warning", message: "offline" } }));
   assert.equal(term.output, "[WARNING] offline");
 

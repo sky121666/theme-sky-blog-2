@@ -36,13 +36,13 @@ const standardFlf = readFileSync(new URL("../node_modules/figlet/fonts/Standard.
 globalThis.fetch = async () => new Response(standardFlf, { status: 200 });
 
 const Alpine = (await import("../src/common/alpine.ts")).default;
-const { normalizeFigletFont, registerFigletFont } = await import("../src/common/figlet-fonts.ts");
+const { getFigletFontUrl, normalizeFigletFont, registerFigletFont } = await import("../src/common/figlet-fonts.ts");
 const { isInteractiveEventTarget, shouldIgnoreGlobalKeyboardEvent } = await import("../src/common/keyboard.ts");
 const { logError, logInfo, logWarn } = await import("../src/common/logger.ts");
 const { NAVIGATION_COMPLETE_EVENT, NAVIGATION_FULL_RELOAD_EVENT, NAVIGATION_START_EVENT } =
   await import("../src/common/navigation.ts");
 const { RUNTIME_STATUS_EVENT, dispatchPageReady } = await import("../src/common/runtime-events.ts");
-const { initUiActions } = await import("../src/common/ui-actions.ts");
+const { disconnectSearchModalObserver, initUiActions } = await import("../src/common/ui-actions.ts");
 const { setCopyButtonState } = await import("../src/features/code-blocks.ts");
 const { canLoadAsciiTitle, registerAsciiTitleComponent } = await import("../src/features/ascii-title.ts");
 const { initContinuity, resetContinuityForTests } = await import("../src/features/continuity.ts");
@@ -66,7 +66,32 @@ test.after(async () => {
 
 test("ascii-title, figlet-fonts, typewriter, and logger utilities operate cleanly", async (t) => {
   assert.equal(normalizeFigletFont("UnknownFont"), "Standard");
+  assert.equal(
+    getFigletFontUrl("Standard"),
+    "https://blog.example.com/themes/theme-sky-blog-2/assets/fonts/Standard.flf?v=1.4.0",
+  );
   assert.equal(await registerFigletFont("Standard"), "Standard");
+
+  // Subpath + hashed asset filename, stylesheet fallback, and no-asset fallback
+  const origScript = document.head.querySelector("script[src]");
+  origScript.setAttribute("src", "https://blog.example.com/sub/themes/theme-sky-blog-2/assets/app.9f8e7d.js?v=1.5.0");
+  assert.equal(
+    getFigletFontUrl("Slant"),
+    "https://blog.example.com/sub/themes/theme-sky-blog-2/assets/fonts/Slant.flf?v=1.5.0",
+  );
+  origScript.remove();
+  const cssLink = Object.assign(document.createElement("link"), {
+    href: "https://blog.example.com/sub/themes/theme-sky-blog-2/assets/main.css?v=1.5.0",
+    rel: "stylesheet",
+  });
+  document.head.append(cssLink);
+  assert.equal(
+    getFigletFontUrl("Slant"),
+    "https://blog.example.com/sub/themes/theme-sky-blog-2/assets/fonts/Slant.flf?v=1.5.0",
+  );
+  cssLink.remove();
+  assert.equal(getFigletFontUrl("Slant"), "https://blog.example.com/assets/fonts/Slant.flf");
+  document.head.append(origScript);
   const ascii = document.getElementById("ascii");
   assert.equal(canLoadAsciiTitle(ascii), true);
   ascii.hidden = true;
@@ -270,6 +295,32 @@ test("ui-actions handle SearchWidget focus & style, source-back depth, and copy-
   window.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, key: "Escape" }));
   await new Promise((r) => window.requestAnimationFrame(r));
   assert.equal(document.activeElement, other);
+
+  // Async search-form mount: observer injects style once then disconnects; navigation also cleans up pending observer
+  wrapper.replaceChildren();
+  window.SearchWidget = {
+    open() {
+      wrapper.style.display = "flex";
+    },
+  };
+  searchBtn.click();
+  const asyncForm = document.createElement("search-form");
+  asyncForm.attachShadow({ mode: "open" });
+  wrapper.append(asyncForm);
+  await Promise.resolve();
+  assert.ok(asyncForm.shadowRoot.querySelector("style[data-theme-search-selected]"));
+  // Removing and re-appending after disconnect should not re-inject until SearchWidget opens again
+  const secondForm = document.createElement("search-form");
+  secondForm.attachShadow({ mode: "open" });
+  wrapper.replaceChildren(secondForm);
+  await Promise.resolve();
+  assert.equal(secondForm.shadowRoot.querySelector("style[data-theme-search-selected]"), null);
+  // Pending observer cancels cleanly on navigation start or explicit disconnect
+  wrapper.replaceChildren();
+  searchBtn.click();
+  document.dispatchEvent(new CustomEvent(NAVIGATION_START_EVENT, { detail: { targetUrl: "/posts/c" } }));
+  document.dispatchEvent(new CustomEvent(NAVIGATION_COMPLETE_EVENT, { detail: { targetUrl: "/posts/c" } }));
+  disconnectSearchModalObserver();
 
   // C15: fileListNav Enter passes through download and target="_blank" without preventDefault
   const first = document.getElementById("first");

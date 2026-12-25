@@ -8,8 +8,8 @@ import {
 } from "./navigation";
 
 const SEARCH_RESTORE_TIMEOUT_MS = 60_000;
-const observedSearchModals = new WeakSet<ShadowRoot>();
 let cancelSearchFocusRestoration: (() => void) | null = null;
+let cancelSearchStyleObservation: (() => void) | null = null;
 
 function armSearchFocusRestoration(trigger: HTMLElement) {
   cancelSearchFocusRestoration?.();
@@ -44,20 +44,43 @@ function armSearchFocusRestoration(trigger: HTMLElement) {
   cancelSearchFocusRestoration = cleanup;
 }
 
+export function disconnectSearchModalObserver() {
+  cancelSearchStyleObservation?.();
+}
+
 function styleSearchSelectedResults() {
   const modal = document.querySelector("search-modal")?.shadowRoot;
-  if (!modal || observedSearchModals.has(modal)) return;
+  if (!modal) return;
   const injectStyle = () => {
     const form = modal.querySelector("search-form")?.shadowRoot;
-    if (!form || form.querySelector("[data-theme-search-selected]")) return;
-    const style = document.createElement("style");
-    style.dataset.themeSearchSelected = "";
-    style.textContent = `[data-index]:is([class~="!bg-primary"],.bg-primary){--halo-search-widget-primary-color:color-mix(in srgb,#101610 82%,var(--terminal-text));box-shadow:inset 2px 0 var(--terminal-text);}`;
-    form.append(style);
+    if (!form) return false;
+    if (!form.querySelector("[data-theme-search-selected]")) {
+      const style = document.createElement("style");
+      style.dataset.themeSearchSelected = "";
+      style.textContent = `[data-index]:is([class~="!bg-primary"],.bg-primary){--halo-search-widget-primary-color:color-mix(in srgb,#101610 82%,var(--terminal-text));box-shadow:inset 2px 0 var(--terminal-text);}`;
+      form.append(style);
+    }
+    return true;
   };
-  observedSearchModals.add(modal);
-  new MutationObserver(injectStyle).observe(modal, { childList: true, subtree: true });
-  injectStyle();
+  cancelSearchStyleObservation?.();
+  if (injectStyle()) return;
+
+  let timeoutId: number | null = null;
+  const observer = new MutationObserver(() => {
+    if (!modal.host.isConnected || injectStyle()) cleanup();
+  });
+  const cleanup = () => {
+    observer.disconnect();
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
+    document.removeEventListener(NAVIGATION_START_EVENT, cleanup);
+    document.removeEventListener(NAVIGATION_FULL_RELOAD_EVENT, cleanup);
+    if (cancelSearchStyleObservation === cleanup) cancelSearchStyleObservation = null;
+  };
+  observer.observe(modal, { childList: true, subtree: true });
+  document.addEventListener(NAVIGATION_START_EVENT, cleanup, { once: true });
+  document.addEventListener(NAVIGATION_FULL_RELOAD_EVENT, cleanup, { once: true });
+  timeoutId = window.setTimeout(cleanup, SEARCH_RESTORE_TIMEOUT_MS);
+  cancelSearchStyleObservation = cleanup;
 }
 
 export function openSearchWidget(

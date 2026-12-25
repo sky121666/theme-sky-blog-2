@@ -74,10 +74,12 @@ export function findPostComments(
   resourceName: string,
   expectedKind: ContentResourceKind = "Post",
 ) {
+  const scripts = section.querySelectorAll("script");
+  const containers = section.querySelectorAll<HTMLElement>(':scope > div[id^="comment-"]');
   const script = section.querySelector<HTMLScriptElement>(':scope > script[type="module"]:not([src])');
-  const container = section.querySelector<HTMLElement>(':scope > div[id^="comment-"]');
+  const container = containers.length === 1 ? containers[0] : null;
   const match = script?.textContent?.match(COMMENT_INIT);
-  if (!script || !container || !match || section.children.length !== 3) return null;
+  if (!script || !container || !match || scripts.length !== 1) return null;
 
   const [, source, containerId, kind, name] = match;
   const moduleUrl = resolveNavigationUrl(source, pageUrl);

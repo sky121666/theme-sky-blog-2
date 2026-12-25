@@ -38,11 +38,14 @@ export function findReusedContactFormLoader(currentHead: HTMLHeadElement, nextHe
 
 export function findUnusedLightGalleryResources(nextDoc: Document, pageUrl: URL) {
   if (nextDoc.getElementById("article-content") || document.getElementById("article-content")) return [];
-  const init = Array.from(nextDoc.head.querySelectorAll('script[type="text/javascript"]:not([src])')).find(
-    (s) =>
+  const init = Array.from(nextDoc.head.querySelectorAll("script:not([src])")).find((s) => {
+    const type = s.getAttribute("type")?.trim().toLowerCase();
+    return (
+      (!type || type === "text/javascript") &&
       s.getAttributeNames().every((n) => n === "type" || n === "nonce") &&
-      s.textContent?.replace(/\s+/g, "") === LG_INIT,
-  );
+      s.textContent?.replace(/\s+/g, "") === LG_INIT
+    );
+  });
   if (!init) return [];
   const specs = [
     ['link[rel="stylesheet"][href]', "href", "css/lightgallery.min.css", ["href", "rel"]],
@@ -51,12 +54,12 @@ export function findUnusedLightGalleryResources(nextDoc: Document, pageUrl: URL)
   ] as const;
   const out: Element[] = [init];
   for (const [sel, attr, sub, allowed] of specs) {
-    const expected = new URL(LG_ROOT + sub, pageUrl).href;
-    const node = Array.from(nextDoc.head.querySelectorAll(sel)).find(
-      (n) =>
-        n.getAttributeNames().every((a) => (allowed as readonly string[]).includes(a)) &&
-        resolveNavigationUrl(n.getAttribute(attr)!, pageUrl)?.href === expected,
-    );
+    const expectedPath = new URL(LG_ROOT + sub, pageUrl).pathname;
+    const node = Array.from(nextDoc.head.querySelectorAll(sel)).find((n) => {
+      if (!n.getAttributeNames().every((a) => (allowed as readonly string[]).includes(a))) return false;
+      const resolved = resolveNavigationUrl(n.getAttribute(attr)!, pageUrl);
+      return resolved?.origin === pageUrl.origin && resolved.pathname === expectedPath && !resolved.hash;
+    });
     if (!node) return [];
     out.push(node);
   }
@@ -76,7 +79,7 @@ function findMusicCardAssets(head: HTMLHeadElement, pageUrl: URL) {
   const cssUrl = resolveNavigationUrl(stylesheet.getAttribute("href") ?? "", pageUrl);
   const scriptUrl = resolveNavigationUrl(script.getAttribute("src") ?? "", pageUrl);
   const musicPageEnabled = script.getAttribute("data-music-page-enabled");
-  const attrs = ["defer", "src", "data-music-card-api", "data-legacy-card-api", "data-music-page-enabled"];
+  const attrs = ["defer", "nonce", "src", "data-music-card-api", "data-legacy-card-api", "data-music-page-enabled"];
   if (
     script.dataset.musicCardApi !== "/music/v1/cards/" ||
     script.dataset.legacyCardApi !== "/music/card/" ||

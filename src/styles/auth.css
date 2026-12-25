@@ -111,15 +111,15 @@
 }
 
 .terminal-gateway #login-form .form-input-stack input {
-  padding-inline-end: 2.75rem !important;
+  padding-inline-end: 2.75rem;
 }
 
 .terminal-gateway #login-form > .form-item > button[type="submit"] {
   min-block-size: 2.75rem;
-  margin-block: 0 !important;
-  border-width: 1px !important;
-  background: var(--terminal-text) !important;
-  color: var(--terminal-bg) !important;
+  margin-block: 0;
+  border-width: 1px;
+  background: var(--terminal-text);
+  color: var(--terminal-bg);
 }
 
 .terminal-gateway #login-form > .form-item > button[type="submit"]:active {
@@ -128,7 +128,7 @@
 
 @media (hover: hover) {
   .terminal-gateway #login-form > .form-item > button[type="submit"]:hover {
-    background: color-mix(in srgb, var(--terminal-text) 84%, white) !important;
+    background: color-mix(in srgb, var(--terminal-text) 84%, white);
   }
 }
 
@@ -176,17 +176,17 @@
   box-shadow: 0 4px 0 -2px var(--terminal-glow) !important;
 }
 
-.auth-form-terminal button {
-  background: transparent !important;
-  border: 2px solid var(--terminal-text) !important;
-  color: var(--terminal-text) !important;
-  font-family: var(--terminal-font-family) !important;
-  text-transform: uppercase !important;
-  font-weight: bold !important;
-  padding: 0.75rem 2rem !important;
-  width: 100% !important;
-  cursor: pointer !important;
-  margin-top: 1.5rem !important;
+.terminal-gateway .auth-form-terminal button:not(.password-toggle-button) {
+  background: transparent;
+  border: 2px solid var(--terminal-text);
+  color: var(--terminal-text);
+  font-family: var(--terminal-font-family);
+  text-transform: uppercase;
+  font-weight: bold;
+  padding: 0.75rem 2rem;
+  width: 100%;
+  cursor: pointer;
+  margin-top: 1.5rem;
   transition:
     background-color var(--duration-fast) var(--ease-out-strong),
     color var(--duration-fast) var(--ease-out-strong),
@@ -197,15 +197,15 @@
   overflow: hidden;
 }
 
-.auth-form-terminal button:not(.password-toggle-button):active {
+.terminal-gateway .auth-form-terminal button:not(.password-toggle-button):active {
   transform: translateY(1px) scale(0.99);
 }
 
 @media (hover: hover) {
-  .auth-form-terminal button:hover {
-    background: var(--terminal-text) !important;
-    color: var(--terminal-bg) !important;
-    box-shadow: 0 0 15px var(--terminal-glow) !important;
+  .terminal-gateway .auth-form-terminal button:not(.password-toggle-button):hover {
+    background: var(--terminal-text);
+    color: var(--terminal-bg);
+    box-shadow: 0 0 15px var(--terminal-glow);
   }
 }
 
@@ -216,35 +216,36 @@
   outline-offset: 3px;
 }
 
-.auth-form-terminal .password-toggle-button,
-.auth-form-terminal .password-toggle-button:hover {
-  width: auto !important;
+.terminal-gateway .auth-form-terminal .password-toggle-button,
+.terminal-gateway .auth-form-terminal .password-toggle-button:hover {
+  width: auto;
   min-width: 2rem;
   height: 2rem;
-  margin: 0 !important;
-  padding: 0.25rem !important;
-  border: 0 !important;
-  background: transparent !important;
-  color: var(--terminal-dim) !important;
-  box-shadow: none !important;
+  margin: 0;
+  padding: 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--terminal-dim);
+  box-shadow: none;
+  cursor: pointer;
 }
 
-.auth-form-terminal .password-toggle-button:focus-visible {
-  color: var(--terminal-text) !important;
+.terminal-gateway .auth-form-terminal .password-toggle-button:focus-visible {
+  color: var(--terminal-text);
 }
 
 @media (hover: hover) {
-  .auth-form-terminal .password-toggle-button:hover {
-    color: var(--terminal-text) !important;
+  .terminal-gateway .auth-form-terminal .password-toggle-button:hover {
+    color: var(--terminal-text);
   }
 }
 
-.auth-form-terminal label {
-  color: var(--terminal-dim) !important;
-  font-size: 0.8rem !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.1em !important;
-  margin-bottom: 0.25rem !important;
+.terminal-gateway .auth-form-terminal label {
+  color: var(--terminal-dim);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.25rem;
   display: block;
 }
 
@@ -252,16 +253,16 @@
   margin-bottom: 1.5rem;
 }
 
-.auth-form-terminal a {
-  color: var(--terminal-dim) !important;
-  font-size: 0.8rem !important;
-  text-decoration: none !important;
+.terminal-gateway .auth-form-terminal a {
+  color: var(--terminal-dim);
+  font-size: 0.8rem;
+  text-decoration: none;
   border-bottom: 1px dashed var(--terminal-dim);
 }
 
 @media (hover: hover) {
-  .auth-form-terminal a:hover {
-    color: var(--terminal-text) !important;
+  .terminal-gateway .auth-form-terminal a:hover {
+    color: var(--terminal-text);
     border-bottom-style: solid;
   }
 }
@@ -408,10 +409,10 @@
   }
 }
 
-.auth-form-terminal .social-auth-provider-form button {
-  width: auto !important;
-  margin: 0 !important;
-  padding: 0.5rem !important;
+.terminal-gateway .auth-form-terminal .social-auth-provider-form button {
+  width: auto;
+  margin: 0;
+  padding: 0.5rem;
 }
 
 /* ========================================
@@ -556,9 +557,9 @@
    Form Label Group
    ======================================== */
 .auth-form-terminal .form-label-group {
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   width: 100%;
 }
 
@@ -592,12 +593,12 @@
     align-items: stretch;
   }
 
-  .auth-form-terminal .signup-email-code-row .send-code-btn {
-    width: 100% !important;
+  .terminal-gateway .auth-form-terminal .signup-email-code-row .send-code-btn {
+    width: 100%;
   }
 
-  .auth-form-terminal button:not(.password-toggle-button) {
-    padding-inline: 1rem !important;
+  .terminal-gateway .auth-form-terminal button:not(.password-toggle-button) {
+    padding-inline: 1rem;
   }
 }
 

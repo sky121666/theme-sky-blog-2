@@ -18,7 +18,10 @@
 
   <body
     class="flex min-h-screen flex-col font-mono"
-    th:with="showHeader=${theme.config.features?.show_header != false}, unixLayout=${theme.config.appearance?.terminal_layout == 'unix'}"
+    th:with="
+      showHeader=${theme.config.features?.show_header != false},
+      unixLayout=${theme.config.appearance?.terminal_layout == 'unix'},
+      primaryMenu=${menuFinder != null ? menuFinder.getPrimary() : null}"
   >
     <a
       href="#plugin-page-content"
@@ -66,12 +69,33 @@
         >
           <th:block th:replace="~{modules/layout :: siteLinks}" />
         </nav>
-        <div class="ml-auto">
-          &copy; <span th:text="${#dates.year(#dates.createNow())}"></span> <span th:text="${site.title}"></span>
+        <div class="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div th:if="${theme.config.footer?.icp}">
+            <a
+              href="https://beian.miit.gov.cn/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+              th:text="${theme.config.footer.icp}"
+            ></a>
+          </div>
+          <div th:if="${theme.config.footer?.police_icp}">
+            <a
+              href="http://www.beian.gov.cn/portal/registerSystemInfo"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+            >
+              <span th:text="${theme.config.footer.police_icp}"></span>
+            </a>
+          </div>
+          <div>
+            &copy; <span th:text="${#dates.year(#dates.createNow())}"></span> <span th:text="${site.title}"></span>
+          </div>
         </div>
       </footer>
     </div>
-    <th:block th:if="${theme.config.footer.custom_head}">
+    <th:block th:if="${theme.config.footer?.custom_head}">
       <th:block th:utext="${theme.config.footer.custom_head}"></th:block>
     </th:block>
     <halo:footer />

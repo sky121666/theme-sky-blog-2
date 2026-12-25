@@ -74,6 +74,8 @@
       showHeader=${theme.config.features?.show_header != null ? theme.config.features.show_header : true},
       showScrollbar=${theme.config.features?.show_scrollbar != null ? theme.config.features.show_scrollbar : false},
       readerMode=${post != null or singlePage != null},
+      postCursor=${post != null ? postFinder.cursor(post.metadata.name) : null},
+      primaryMenu=${menuFinder != null ? menuFinder.getPrimary() : null},
       currentUser=${#authentication.name != 'anonymousUser' ? contributorFinder.getContributor(#authentication.name) : null}"
     class="terminal-viewport flex w-full flex-col overflow-hidden font-mono"
   >
@@ -146,12 +148,7 @@
         }"
       >
         <th:block th:replace="${content}" />
-        <script
-          id="halo-page-data"
-          type="application/json"
-          th:inline="javascript"
-          th:with="postCursor=${post != null ? postFinder.cursor(post.metadata.name) : null}"
-        >
+        <script id="halo-page-data" type="application/json" th:inline="javascript">
           {
             "categories": /*[[${categories == null ? null : categories.![{
               'metadata': {'name': metadata.name, 'creationTimestamp': metadata.creationTimestamp},
@@ -223,6 +220,7 @@
       >
         <nav class="reader-actions" aria-label="Reading tools">
           <button type="button" data-terminal-action="source-back" th:data-home-url="@{/}">[BACK]</button>
+          <!--/* @halo-contract plugin=PluginSearchWidget surface=js-api contract=1.8.0 */-->
           <button
             th:if="${theme.config.features?.show_search != false and pluginFinder.available('PluginSearchWidget')}"
             type="button"
@@ -318,27 +316,43 @@
               aria-label="Site navigation"
               class="terminal-site-navigation flex flex-wrap gap-x-4 gap-y-1"
             >
-              <th:block th:fragment="siteLinks">
-                <a
-                  th:href="@{/}"
-                  class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
-                  >[INDEX]</a
-                >
-                <a
-                  th:href="@{${site.routes.categoriesUri}}"
-                  class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
-                  >[CATEGORY]</a
-                >
-                <a
-                  th:href="@{${site.routes.tagsUri}}"
-                  class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
-                  >[TAG]</a
-                >
-                <a
-                  th:href="@{${site.routes.archivesUri}}"
-                  class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
-                  >[ARCHIVES]</a
-                >
+              <th:block
+                th:fragment="siteLinks"
+                th:with="menuItems=${primaryMenu != null ? primaryMenu.menuItems : null}"
+              >
+                <th:block th:if="${menuItems != null and !#lists.isEmpty(menuItems)}">
+                  <a
+                    th:each="menuItem : ${menuItems}"
+                    th:if="${menuItem.status != null and !#strings.isEmpty(menuItem.status.href)}"
+                    th:href="@{${menuItem.status.href}}"
+                    th:target="${menuItem.spec?.target?.value}"
+                    th:rel="${menuItem.spec?.target?.value == '_blank' ? 'noopener noreferrer' : null}"
+                    class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+                    th:text="|[${menuItem.status.displayName}]|"
+                  ></a>
+                </th:block>
+                <th:block th:unless="${menuItems != null and !#lists.isEmpty(menuItems)}">
+                  <a
+                    th:href="@{/}"
+                    class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+                    >[INDEX]</a
+                  >
+                  <a
+                    th:href="@{${site.routes.categoriesUri}}"
+                    class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+                    >[CATEGORY]</a
+                  >
+                  <a
+                    th:href="@{${site.routes.tagsUri}}"
+                    class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+                    >[TAG]</a
+                  >
+                  <a
+                    th:href="@{${site.routes.archivesUri}}"
+                    class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+                    >[ARCHIVES]</a
+                  >
+                </th:block>
               </th:block>
               <button
                 th:if="${theme.config.features?.show_search != false and pluginFinder.available('PluginSearchWidget')}"

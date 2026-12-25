@@ -314,3 +314,42 @@ test("lazy content protects bounded closing tags and skips the first visible ima
   }
   assert.equal(simulate("<img><!--break--><img>"), '<img><!--break--><img decoding="async" loading="lazy">');
 });
+
+test("appearance settings and theme-style cover dracula/nord presets, custom_reading_color, and switch controls", () => {
+  const settings = read("settings.yaml");
+  for (const preset of [
+    "classic_green",
+    "amber",
+    "phosphor_blue",
+    "cyberpunk",
+    "alert_blood",
+    "dracula",
+    "nord",
+    "custom",
+  ]) {
+    assert.match(settings, new RegExp(`^\\s+value:\\s*${preset}\\s*$`, "m"), preset);
+  }
+  assert.match(settings, /value:\s*dracula\s*\n\s*render:\s*data:image\/svg\+xml;base64,/);
+  assert.match(settings, /value:\s*nord\s*\n\s*render:\s*data:image\/svg\+xml;base64,/);
+
+  for (const id of ["custom_primary_color", "custom_bg_color", "custom_reading_color"]) {
+    assert.match(
+      settings,
+      new RegExp(
+        `- \\$formkit: color[\\s\\S]*?id: ${id}[\\s\\S]*?format: hex[\\s\\S]*?if: \\$get\\(color_preset_selector\\)\\.value === 'custom'`,
+      ),
+      id,
+    );
+  }
+  assert.equal((settings.match(/^\s*-\s+\$formkit:\s*switch\s*$/gm) ?? []).length, 11);
+  assert.doesNotMatch(settings, /^\s*-\s+\$formkit:\s*checkbox\s*$/m);
+
+  const themeStyle = read("templates/modules/theme-style.html");
+  assert.match(themeStyle, /preset == 'dracula'\s*\?\s*'#bd93f9'/);
+  assert.match(themeStyle, /preset == 'dracula'\s*\?\s*'#161421'/);
+  assert.match(themeStyle, /preset == 'nord'\s*\?\s*'#88c0d0'/);
+  assert.match(themeStyle, /preset == 'nord'\s*\?\s*'#131820'/);
+  assert.match(themeStyle, /cRead=\$\{theme\.config\.appearance\?\.custom_reading_color \?: ''\}/);
+  assert.match(themeStyle, /--theme-reading-color:\s*' \+ cRead/);
+  assert.match(themeStyle, /--theme-reading-color:\s*var\(--theme-color-primary\)/);
+});

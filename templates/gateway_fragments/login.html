@@ -100,6 +100,7 @@
   <!-- Altcha Captcha (Halo Pro 自动注入) -->
   <div halo:captcha class="form-item-compact mb-6 w-full"></div>
 
+  <!--/* @halo-contract plugin=auth-passkey surface=custom:delegated-passkey contract=2.0.0 */-->
   <!-- auth-passkey 2.0.0 can handle its delegated link on both login routes. -->
   <div class="pill-items mt-8" th:if="${delegatedPasskey}">
     <a

@@ -1,8 +1,8 @@
 # 文档总览
 
-**Sky Blog 2 v1.5.0** · 最低支持 Halo `2.28.1+` · 设置入口：**外观 → 主题 → Sky Blog 2 → 主题设置**
+**Sky Blog 2 v1.5.1** · 最低支持 Halo `2.28.1+` · 设置入口：**外观 → 主题 → Sky Blog 2 → 主题设置**
 
-[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-2) · [最新 v1.5.0](./release-1.5.0.md) · [验收记录](./upgrade-2026-09-24.md#latest-2026-12-21)
+[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-2) · [最新 v1.5.1](./release-1.5.1.md) · [验收记录](./upgrade-2026-09-24.md#latest-2026-12-21)
 
 ## 文档索引
 
@@ -12,8 +12,9 @@
 | [插件适配](./plugins.md)                                    | 已集成 10 个插件的版本、适配效果、公共布局与未适配边界                          |
 | [认证与网关](./auth.md)                                     | 登录/注册/密码重置/退出、ALTCHA `3.2.3`、协议白名单、Passkey `2.0.0` 与内置网关 |
 | [插件契约快照](./plugin-adaptation.md)                      | 历史静态守卫与插件契约基线                                                      |
+| [形式化不变量](./formal-invariants.md)                      | 10 项核心运行时隐式不变量形式化证明、21 个反例目录与属性测试映射                |
 | [兼容与验收记录](./upgrade-2026-09-24.md#latest-2026-12-21) | Halo Pro `2.28.1` 双视口验收结果与已知缺样                                      |
 
 ## 历史版本
 
-[v1.5.0](./release-1.5.0.md) · [v1.4.1](./release-1.4.1.md) · [v1.4.0](./release-1.4.0.md) · [v1.3.1](./release-1.3.1.md) · [v1.3.0](./release-1.3.0.md) · [v1.2.13](./release-1.2.13.md)
+[v1.5.1](./release-1.5.1.md) · [v1.5.0](./release-1.5.0.md) · [v1.4.1](./release-1.4.1.md) · [v1.4.0](./release-1.4.0.md) · [v1.3.1](./release-1.3.1.md) · [v1.3.0](./release-1.3.0.md) · [v1.2.13](./release-1.2.13.md)

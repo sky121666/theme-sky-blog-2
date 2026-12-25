@@ -471,6 +471,12 @@ test("head-contract plugin adapters reject mismatched assets and preserve malfor
     "text/html",
   );
   assert.deepEqual(findUnusedLightGalleryResources(docIncomplete, pageUrl), []);
+  // LightGallery tolerates omitted type="text/javascript" and versioned query strings on same-origin assets
+  const docVersioned = new DOMParser().parseFromString(
+    `<!doctype html><html><head><link rel="stylesheet" href="/plugins/PluginLightGallery/assets/static/css/lightgallery.min.css?v=2"><script defer src="/plugins/PluginLightGallery/assets/static/js/lightgallery.min.js?v=2"></script><script defer src="/plugins/PluginLightGallery/assets/static/js/plugins/zoom/lg-zoom.min.js?v=2"></script><script nonce="abc">${LG_INIT}</script></head><body></body></html>`,
+    "text/html",
+  );
+  assert.equal(findUnusedLightGalleryResources(docVersioned, pageUrl).length, 4);
 
   // Music card rejection & reuse/load/keep plans
   const prevHead = document.head.innerHTML;
@@ -557,10 +563,27 @@ test("post-navigation handles disabled tracker, HTTP/network errors, comment tim
   });
   await recordPostVisit({ endpoint: `${origin}/api`, name: "p1" });
 
-  // findPostComments wrong child count / mismatched containerId
+  // findPostComments accepts flexible benign wrapper markup, rejects missing/extra scripts or multiple containers
   const badSec = document.createElement("section");
   badSec.innerHTML = '<div id="comment-x"></div>';
   assert.equal(findPostComments(badSec, pageUrl, "p1", "Post"), null);
+
+  const validCommentScript = `<script type="module">import { init } from "/plugins/PluginCommentWidget/assets/static/comment-widget.js"; init("#comment-p1", { group: "content.halo.run", kind: "Post", name: "p1" });</script>`;
+  const minimalSec = document.createElement("section");
+  minimalSec.innerHTML = `<div id="comment-p1"></div>${validCommentScript}`;
+  assert.ok(findPostComments(minimalSec, pageUrl, "p1", "Post"));
+
+  const decoratedSec = document.createElement("section");
+  decoratedSec.innerHTML = `<h2>Comments</h2><p>Note</p><div id="comment-p1"></div>${validCommentScript}`;
+  assert.ok(findPostComments(decoratedSec, pageUrl, "p1", "Post"));
+
+  const extraScriptSec = document.createElement("section");
+  extraScriptSec.innerHTML = `<div id="comment-p1"></div>${validCommentScript}<script>window.x=1</script>`;
+  assert.equal(findPostComments(extraScriptSec, pageUrl, "p1", "Post"), null);
+
+  const dupContainerSec = document.createElement("section");
+  dupContainerSec.innerHTML = `<div id="comment-p1"></div><div id="comment-p2"></div>${validCommentScript}`;
+  assert.equal(findPostComments(dupContainerSec, pageUrl, "p1", "Post"), null);
 
   // loadPostCommentWidget timeout & missing export
   await assert.rejects(

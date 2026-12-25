@@ -1,11 +1,11 @@
 # Sky Blog 2
 
-复古终端风格 Halo `2.28.1+` 博客主题。Swup 4 局部切页、全键盘指令导航、6 套内置终端配色与 10 项已集成插件适配。
+复古终端风格 Halo `2.28.1+` 博客主题。Swup 4 局部切页、全键盘指令导航、8 套内置终端配色与 10 项已集成插件适配。
 
 [![Halo](https://img.shields.io/badge/Halo-2.28.1%2B-00ff00)](https://halo.run)
 [![License](https://img.shields.io/badge/License-MIT-green)](https://github.com/sky121666/theme-sky-blog-2/blob/main/LICENSE)
 
-[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-2) · [Halo 应用市场](https://www.halo.run/store/apps/app-1xzraibt) · [Releases](https://github.com/sky121666/theme-sky-blog-2/releases) · [v1.5.0 更新说明](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.0/docs/release-1.5.0.md) · [文档总览](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.0/docs/README.md)
+[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-2) · [Halo 应用市场](https://www.halo.run/store/apps/app-1xzraibt) · [Releases](https://github.com/sky121666/theme-sky-blog-2/releases) · [v1.5.1 更新说明](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.1/docs/release-1.5.1.md) · [文档总览](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.1/docs/README.md)
 
 ## 安装
 
@@ -21,13 +21,13 @@
 
 ## 核心特性
 
-| 模块                   | 核心能力                                                                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 终端外观与双布局       | 经典文件表 / Unix 长列表、6 套配色（含完全自定义）、12 种 ASCII 标题字体、可选 CRT 扫描线与闪烁（遵循减少动态效果）         |
-| Swup 4 局部切页        | 列表、文章、独立页共享终端外壳与命令历史，无 Pjax 残留；切页上报阅读计数、恢复阅读位置、高亮返回条目，消除 `#main` 系统蓝框 |
-| 全键盘指令与快捷键     | `ls` / `cd` / `next` / `prev` / `toc` / `jump` / `search`、Tab 补全、上下方向键命令历史及 Vim 阅读键                        |
-| 正文排版与懒加载       | 树形列表、代码块标题栏、媒体播放器外观；文章与独立页首图立即加载，其余图片 SSR + Swup 原生懒加载                            |
-| 认证网关与 Passkey 2.0 | 直载 ALTCHA `3.2.3` 与 JSEncrypt `3.5.4`（兼容 CE），协议链接白名单、窄屏换行、捕获阶段去空格校验与 Passkey 降级禁用        |
+| 模块                   | 核心能力                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 终端外观与双布局       | 经典文件表 / Unix 长列表、8 套配色（含完全自定义主色/背景色/阅读色）、12 种 ASCII 标题字体、可选 CRT 扫描线与闪烁（遵循减少动态效果） |
+| Swup 4 局部切页        | 列表、文章、独立页共享终端外壳与命令历史，无 Pjax 残留；切页上报阅读计数、恢复阅读位置、高亮返回条目，消除 `#main` 系统蓝框           |
+| 全键盘指令与快捷键     | `ls` / `cd` / `next` / `prev` / `toc` / `jump` / `search`、Tab 补全、上下方向键命令历史及 Vim 阅读键                                  |
+| 正文排版与懒加载       | 树形列表、代码块标题栏、媒体播放器外观；文章与独立页首图立即加载，其余图片 SSR + Swup 原生懒加载                                      |
+| 认证网关与 Passkey 2.0 | 直载 ALTCHA `3.2.3` 与 JSEncrypt `3.5.4`（兼容 CE），协议链接白名单、窄屏换行、捕获阶段去空格校验与 Passkey 降级禁用                  |
 
 ## 常用命令与快捷键
 
@@ -38,28 +38,28 @@
 | 通用指令 | `search [关键词]` · `back` · `help` · `clear`             | 打开搜索弹窗、返回上页、查看帮助、清屏                      |
 | 阅读键   | `j`/`↓` · `k`/`↑` · `Space`/`PgDn` · `Home`/`End` · `Esc` | 正文滚动、翻页、首尾跳转；`Esc` 退出命令框                  |
 
-完整配置与命令清单见 [使用指南](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.0/docs/guide.md)。
+完整配置与命令清单见 [使用指南](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.1/docs/guide.md)。
 
 ## 插件适配
 
-| 插件                    | 版本    | 适配内容                                                           |
-| ----------------------- | ------- | ------------------------------------------------------------------ |
-| `PluginCommentWidget`   | `3.6.0` | 高亮/图片变量、`?comment-page=` 直达与分页回退兼容、离页清放大层   |
-| `plugin-ncm`            | `1.0.9` | 强校验 `data-music-page-enabled`、Swup 握手切页不断歌、暗色变量    |
-| `auth-passkey`          | `2.0.0` | 无 `PublicKeyCredential` 时双入口主动告警、禁用并拦截点击/键盘激活 |
-| `PluginSearchWidget`    | `1.8.0` | `[SEARCH]` / `search` 命令打开、`Esc` 焦点恢复、暗色变量           |
-| `shiki`                 | `1.5.2` | 冷载与 Swup 自动升级高亮、横向滚动边界                             |
-| `editor-hyperlink-card` | `1.9.2` | 块级（`regular` / `small` / `grid`）与行内卡片暗色变量             |
-| `vote`                  | `1.1.3` | 投票块与弹窗暗色变量、离页清 `vote-user-modal` 防串数据            |
-| `lottery`               | `1.1.0` | 暗色变量与空态样式                                                 |
-| `PluginContactForm`     | `2.1.2` | 暗色变量与离页清自动弹窗宿主                                       |
-| `PluginLightGallery`    | `1.2.1` | 沿用现有正文与 Swup 兼容                                           |
+| 插件                    | 版本                                 | 适配内容                                                                |
+| ----------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
+| `PluginCommentWidget`   | `3.6.0`                              | 高亮/图片变量、`?comment-page=` 直达与分页回退兼容、离页清放大层        |
+| `plugin-ncm`            | `1.0.9`                              | 强校验 `data-music-page-enabled`、Swup 握手切页不断歌、暗色变量         |
+| `auth-passkey`          | `2.0.0`                              | 无 `PublicKeyCredential` 时双入口主动告警、禁用并拦截点击/键盘激活      |
+| `PluginSearchWidget`    | `1.8.0`                              | `[SEARCH]` / `search` 命令打开、`Esc` 焦点恢复、暗色变量                |
+| `shiki`                 | `1.5.2`                              | 冷载与 Swup 自动升级高亮、横向滚动边界                                  |
+| `editor-hyperlink-card` | `1.10.0`（静态兼容；已实测 `1.9.2`） | 块级（`regular` / `small` / `grid`）与行内卡片暗色变量（兼容 `@layer`） |
+| `vote`                  | `1.1.3`                              | 投票块与弹窗暗色变量、离页清 `vote-user-modal` 防串数据                 |
+| `lottery`               | `1.1.0`                              | 暗色变量与空态样式                                                      |
+| `PluginContactForm`     | `2.1.2`                              | 暗色变量与离页清自动弹窗宿主                                            |
+| `PluginLightGallery`    | `1.2.1`                              | 沿用现有正文与 Swup 兼容                                                |
 
-未适配相册、商城、KaTeX、Mermaid、限制阅读与 AI 页面工坊等第三方插件。详情见 [插件适配说明](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.0/docs/plugins.md)。
+未适配相册、商城、KaTeX、Mermaid、限制阅读与 AI 页面工坊等第三方插件。详情见 [插件适配说明](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.1/docs/plugins.md)。
 
 ## 开发
 
-环境：Node.js `^24.15.0`、pnpm `12.x`（`zip` / `unzip` / `zipinfo`）。技术栈：Thymeleaf · Alpine.js · Swup 4 · Tailwind CSS 4 · Vite 8。
+环境：Node.js `>=24.15.0`、pnpm `12.x`（`zip` / `unzip` / `zipinfo`）。技术栈：Thymeleaf · Alpine.js · Swup 4 · Tailwind CSS 4 · Vite 8。
 
 ```bash
 pnpm install

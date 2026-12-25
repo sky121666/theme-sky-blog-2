@@ -49,50 +49,6 @@ module.exports = {
             '[class~="lead"]': {
               color: theme("colors.terminal.green"),
             },
-            a: {
-              color: theme("colors.terminal.green"),
-              textDecoration: "underline",
-              "&:hover": {
-                backgroundColor: theme("colors.terminal.green"),
-                color: theme("colors.terminal.black"),
-              },
-            },
-            strong: {
-              color: theme("colors.terminal.green"),
-              textShadow: `0 0 5px ${theme("colors.terminal.green")}`,
-            },
-            h1: {
-              color: theme("colors.terminal.green"),
-              textShadow: `0 0 10px ${theme("colors.terminal.green")}`,
-              borderBottom: `2px dashed ${theme("colors.terminal.green")}`,
-              paddingBottom: "0.5rem",
-            },
-            h2: {
-              color: theme("colors.terminal.green"),
-              borderBottom: `1px dashed ${theme("colors.terminal.dim")}`,
-            },
-            h3: {
-              color: theme("colors.terminal.green"),
-            },
-            h4: {
-              color: theme("colors.terminal.green"),
-            },
-            code: {
-              color: theme("colors.terminal.black"),
-              backgroundColor: theme("colors.terminal.green"),
-              padding: "0.1rem 0.3rem",
-              fontWeight: "bold",
-            },
-            pre: {
-              backgroundColor: "color-mix(in srgb, var(--terminal-bg) 85%, var(--terminal-text))",
-              color: theme("colors.terminal.green"),
-              border: `1px solid ${theme("colors.terminal.green")}`,
-            },
-            blockquote: {
-              color: theme("colors.terminal.green"),
-              borderLeftColor: theme("colors.terminal.green"),
-              fontStyle: "italic",
-            },
           },
         },
       }),

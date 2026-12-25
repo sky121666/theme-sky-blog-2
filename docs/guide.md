@@ -12,13 +12,14 @@
 
 ### 外观设置（`appearance`）
 
-| 设置项                              | 默认值                | 说明                                                                            |
-| ----------------------------------- | --------------------- | ------------------------------------------------------------------------------- |
-| 终端布局（`terminal_layout`）       | `classic`             | `classic` 经典文件表 / `unix` 长列表                                            |
-| 终端配色方案（`color_preset`）      | `classic_green`       | `classic_green`、`amber`、`phosphor_blue`、`cyberpunk`、`alert_blood`、`custom` |
-| 自定义主色调 / 背景色               | `#00ff00` / `#0d0d0d` | 仅配色选为 `custom` 时生效                                                      |
-| CRT 扫描线效果（`enable_scanline`） | 开启                  | 关闭可降低低性能设备开销                                                        |
-| CRT 闪烁动画（`enable_flicker`）    | 关闭                  | 开启后仍遵循系统「减少动态效果」                                                |
+| 设置项                                     | 默认值                | 说明                                                                                                           |
+| ------------------------------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 终端布局（`terminal_layout`）              | `classic`             | `classic` 经典文件表 / `unix` 长列表                                                                           |
+| 终端配色方案（`color_preset`）             | `classic_green`       | `classic_green`、`amber`、`phosphor_blue`、`cyberpunk`、`alert_blood`、`dracula`、`nord`、`custom`（8 套配色） |
+| 自定义主色调 / 背景色                      | `#00ff00` / `#0d0d0d` | 仅配色选为 `custom` 时生效，使用 Halo FormKit `color`（`format: hex`）拾色器                                   |
+| 自定义正文阅读色（`custom_reading_color`） | 空                    | 可选；仅 `custom` 时生效，留空沿用自定义主色调，设置后可单独柔化文章正文阅读文字颜色                           |
+| CRT 扫描线效果（`enable_scanline`）        | 开启                  | 关闭可降低低性能设备开销                                                                                       |
+| CRT 闪烁动画（`enable_flicker`）           | 关闭                  | 开启后仍遵循系统「减少动态效果」                                                                               |
 
 ### 基础设置（`basic`）
 
