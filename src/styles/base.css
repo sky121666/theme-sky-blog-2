@@ -69,12 +69,12 @@ html.terminal-theme.color-scheme-dark {
   --halo-cw-mark-bg-color: color-mix(in srgb, var(--terminal-text) 24%, transparent);
   --halo-cw-content-img-max-width: 100%;
 
-  /* @halo-contract plugin=plugin-ncm surface=css-vars contract=1.0.9 */
+  /* @halo-contract plugin=plugin-ncm surface=css-vars contract=1.0.10 */
   /* plugin-ncm mini-player */
   --ncm-player-accent: var(--terminal-text);
   --ncm-player-glass-tint: color-mix(in srgb, var(--terminal-bg) 88%, var(--terminal-text));
 
-  /* @halo-contract plugin=PluginContactForm surface=custom:css-vars contract=2.1.2 */
+  /* @halo-contract plugin=PluginContactForm surface=css-vars contract=2.1.2 */
   /* PluginContactForm 2.1.2 */
   --halo-contact-form-auto-color-modal-bg: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
   --halo-contact-form-bg-input: transparent;

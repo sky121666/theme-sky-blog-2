@@ -13,6 +13,7 @@ const THEME_ROUTES = new Set<HaloPageType>([
   "post",
   "page",
 ]);
+/* @halo-contract plugin=PluginLightGallery surface=script-injection contract=1.2.1 */
 const LG_ROOT = "/plugins/PluginLightGallery/assets/static/";
 const LG_INIT =
   `document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll(\`#article-content img\`)?.forEach(function(node){if(node){node.dataset.src=node.src;}const galleries=document.querySelectorAll(\`#article-content\`);if(galleries.length>0){galleries.forEach(function(node){lightGallery(node,{selector:"img",});});}});});`.replace(
@@ -66,7 +67,7 @@ export function findUnusedLightGalleryResources(nextDoc: Document, pageUrl: URL)
   return out;
 }
 
-/* @halo-contract plugin=plugin-ncm surface=script-injection,js-api,custom:music-card contract=1.0.9 */
+/* @halo-contract plugin=plugin-ncm surface=script-injection,js-api,custom:music-card contract=1.0.10 */
 const CARD_ROOT = "/plugins/plugin-ncm/assets/static/";
 function findMusicCardAssets(head: HTMLHeadElement, pageUrl: URL) {
   const styles = head.querySelectorAll<HTMLLinkElement>(
@@ -163,6 +164,7 @@ function isInertInlineStyleElement(el: Element) {
   return el.tagName.toLowerCase() === "style" && !el.hasAttribute(THEME_NAVIGATION_STYLE_ATTRIBUTE);
 }
 
+/* @halo-contract plugin=shiki surface=script-injection contract=1.5.2 */
 export function getHeadNavigationContractSignatures(root: Document, baseUrl: URL, ignored: readonly Element[] = []) {
   return Array.from(root.head?.children ?? [])
     .filter((el) => !ignored.includes(el) && !isPageMetadataElement(el) && !isInertInlineStyleElement(el))

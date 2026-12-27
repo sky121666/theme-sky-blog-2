@@ -83,6 +83,7 @@ function styleSearchSelectedResults() {
   cancelSearchStyleObservation = cleanup;
 }
 
+/* @halo-contract plugin=PluginSearchWidget surface=js-api contract=1.8.0 */
 export function openSearchWidget(
   trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null,
 ) {

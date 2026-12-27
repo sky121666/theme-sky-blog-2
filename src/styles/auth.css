@@ -267,7 +267,8 @@
   }
 }
 
-/* auth-passkey 2.0.0 injects these status messages into the shared login form. */
+/* @halo-contract plugin=auth-passkey surface=login-template contract=3.0.0 */
+/* auth-passkey 3.0.0 injects #passkey-error / #passkey-warn and @layer halo-plugins.auth-passkey submit button layout into the shared login form. */
 .auth-form-terminal :is(#passkey-error, #passkey-warn) {
   margin: 0.75rem 0;
   padding: 0.75rem;

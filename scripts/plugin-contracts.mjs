@@ -1,11 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const CONTRACT_FILES = Object.freeze([
   "settings.yaml",
   "templates/modules/layout.html",
   "templates/modules/theme-style.html",
+  "templates/gateway_fragments/login.html",
   "templates/post.html",
   "templates/page.html",
   "src/common/ui-actions.ts",
@@ -16,6 +17,7 @@ export const CONTRACT_FILES = Object.freeze([
   "src/common/runtime.ts",
   "src/styles/base.css",
   "src/styles/content.css",
+  "src/styles/auth.css",
 ]);
 
 const SEARCH_CSS_VARIABLES = [
@@ -78,6 +80,44 @@ const HYPERLINK_CSS_VARIABLES = [
   "--halo-hyperlink-card-border-hover-color",
   "--halo-hyperlink-card-skeleton-color",
 ];
+
+const LOTTERY_CSS_VARIABLES = [
+  "--lottery-bg",
+  "--lottery-border",
+  "--lottery-text",
+  "--lottery-text-secondary",
+  "--lottery-text-muted",
+  "--lottery-primary",
+  "--lottery-radius",
+  "--lottery-font",
+];
+
+const NCM_CARD_CSS_VARIABLES = [
+  "--ncm-card-accent",
+  "--ncm-card-bg",
+  "--ncm-card-text",
+  "--ncm-card-muted",
+  "--ncm-card-line",
+  "--ncm-card-hover",
+  "--ncm-card-radius",
+  "--ncm-card-shadow",
+];
+
+const NCM_PLAYER_CSS_VARIABLES = ["--ncm-player-accent", "--ncm-player-glass-tint"];
+
+const FORBIDDEN_LOTTERY_API_PATTERN =
+  /\bsourceToken\b|\bdrawSource\b|api\.lottery\.xhhao\.com|\/lotteries\/[^'"`\s]*\/recover/;
+
+function listRepositorySourceFiles(rootDirectory, directory) {
+  const absoluteDirectory = resolve(rootDirectory, directory);
+  if (!existsSync(absoluteDirectory)) return [];
+  return readdirSync(absoluteDirectory, { withFileTypes: true }).flatMap((entry) => {
+    const relativePath = join(directory, entry.name);
+    if (relativePath === join("templates", "assets")) return [];
+    if (entry.isDirectory()) return listRepositorySourceFiles(rootDirectory, relativePath);
+    return entry.isFile() ? [relativePath] : [];
+  });
+}
 
 function addIssue(issues, area, message) {
   issues.push(`[${area}] ${message}`);
@@ -238,7 +278,107 @@ export function validatePluginContracts(files) {
     "超链接卡片作用域必须声明暗色 color-scheme",
   );
 
+  // auth-passkey 3.0.0 login hooks, route guard, and @layer compatibility
+  const login = files["templates/gateway_fragments/login.html"];
+  const authCss = files["src/styles/auth.css"];
+  for (const [pattern, message] of [
+    [/class="auth-form-terminal halo-form"/, "登录表单必须保留 .halo-form 容器"],
+    [/class="pill-items\b/, "登录表单必须保留 .pill-items 容器"],
+    [/id="passkey-error"/, "登录表单必须保留 #passkey-error 钩子"],
+    [/id="passkey-warn"/, "登录表单必须保留 #passkey-warn 钩子"],
+    [/isPasskeyMethod=\$\{authProvider\.metadata\.name == 'passkey'\}/, "登录表单必须判定 isPasskeyMethod"],
+    [
+      /isPasskeyRoute=\$\{param\.method != null and param\.method\.size\(\) > 0 and param\.method\[0\] == 'passkey'\}/,
+      "登录表单必须判定 isPasskeyRoute",
+    ],
+    [
+      /passkeyV3=\$\{pluginFinder != null and pluginFinder\.available\('auth-passkey', '>=3\.0\.0'\)\}/,
+      "登录表单必须检测 auth-passkey >=3.0.0",
+    ],
+    [
+      /delegatedPasskey=\$\{isPasskeyMethod and not \(passkeyV3 and isPasskeyRoute\)\}/,
+      "仅在 >=3.0.0 且显式 ?method=passkey 时使用原生提交按钮",
+    ],
+    [
+      /hasPasskeyProvider=\$\{formAuthProviders != null and not #lists\.isEmpty\(formAuthProviders\.\?\[metadata != null and metadata\.name == 'passkey'\]\)\}/,
+      "登录表单必须判定 hasPasskeyProvider",
+    ],
+    [
+      /th:attr="data-passkey-trigger=\$\{isPasskeyMethod \? 'submit' : null\}"/,
+      "提交按钮必须声明 data-passkey-trigger",
+    ],
+  ]) {
+    expectPattern(issues, "auth-passkey", login, pattern, message);
+  }
+  if (/<!--\s*auth-passkey\b/.test(login)) {
+    addIssue(issues, "auth-passkey", "login.html 不得泄漏普通 HTML 注释 <!-- auth-passkey");
+  }
+  expectIncludes(
+    issues,
+    "auth-passkey-css",
+    authCss,
+    ".auth-form-terminal :is(#passkey-error, #passkey-warn)",
+    "auth.css 必须保留 #passkey-error / #passkey-warn 联合样式",
+  );
+  expectIncludes(
+    issues,
+    "auth-passkey-css",
+    authCss,
+    ".auth-form-terminal #passkey-error",
+    "auth.css 缺少 #passkey-error 样式",
+  );
+  expectIncludes(
+    issues,
+    "auth-passkey-css",
+    authCss,
+    ".auth-form-terminal #passkey-warn",
+    "auth.css 缺少 #passkey-warn 样式",
+  );
+  for (const selectorPattern of [
+    /\.terminal-gateway #login-form > \.form-item > button\[type="submit"\]\s*\{/,
+    /\.terminal-gateway \.auth-form-terminal button:not\(\.password-toggle-button\)\s*\{/,
+  ]) {
+    const body = extractCssRuleBody(authCss, selectorPattern);
+    if (!body) {
+      addIssue(issues, "auth-passkey-css", `缺少预期按钮样式规则：${selectorPattern}`);
+    } else if (/\b(?:display|align-items|justify-content|gap)\s*:/.test(body)) {
+      addIssue(
+        issues,
+        "auth-passkey-css",
+        `按钮样式不得覆写 display/align-items/justify-content/gap：${selectorPattern}`,
+      );
+    }
+  }
+
+  // lottery 1.1.1 CSS variables and empty-state contract
+  const lotteryScope = extractCssRuleBody(contentCss, /\.terminal-theme \.terminal-content lottery-card\s*\{/);
+  for (const variable of LOTTERY_CSS_VARIABLES) {
+    if (!hasCssVariableDeclaration(lotteryScope, variable)) addIssue(issues, "lottery-css", `缺少抽奖变量 ${variable}`);
+  }
+  expectIncludes(
+    issues,
+    "lottery-css",
+    contentCss,
+    ".terminal-theme .terminal-content lottery-card .lottery-card:has(.lottery-card__empty)",
+    "lottery 必须保留空态暗色覆写规则",
+  );
+
+  // plugin-ncm 1.0.10 player/card CSS variables, pre-hydration selector, and head attributes
+  for (const variable of NCM_PLAYER_CSS_VARIABLES) {
+    if (!hasCssVariableDeclaration(darkScope, variable)) addIssue(issues, "ncm-css", `缺少小播放器变量 ${variable}`);
+  }
+  const ncmCardScope = extractCssRuleBody(
+    contentCss,
+    /\.terminal-theme\s+\.terminal-content\s+:is\(\.ncm-card\[data-music-card\],\s*\.music-card\[data-music-card\],\s*\.ncm-card\[data-ncm-card\]\)\s*\{/,
+  );
+  for (const variable of NCM_CARD_CSS_VARIABLES) {
+    if (!hasCssVariableDeclaration(ncmCardScope, variable)) addIssue(issues, "ncm-css", `缺少音乐卡片变量 ${variable}`);
+  }
+
   const headContract = files["src/common/head-contract.ts"];
+  for (const marker of ["data-music-page-enabled", "data-music-card-api", "data-legacy-card-api"]) {
+    expectIncludes(issues, "ncm-head", headContract, marker, `head-contract.ts 必须校验 ${marker}`);
+  }
   const navigation = files["src/common/navigation.ts"];
   const postNavigation = files["src/common/post-navigation.ts"];
   const runtime = files["src/common/runtime.ts"];
@@ -300,7 +440,17 @@ export function validateRepository(rootDirectory) {
       return [path, readFileSync(absolutePath, "utf8")];
     }),
   );
-  return validatePluginContracts(files);
+  const { issues } = validatePluginContracts(files);
+  for (const relPath of [
+    ...listRepositorySourceFiles(rootDirectory, "src"),
+    ...listRepositorySourceFiles(rootDirectory, "templates"),
+  ]) {
+    const source = readFileSync(resolve(rootDirectory, relPath), "utf8");
+    if (FORBIDDEN_LOTTERY_API_PATTERN.test(source)) {
+      addIssue(issues, "lottery-api", `不得引用已移除的 lottery 字段或无验证码找回端点：${relPath}`);
+    }
+  }
+  return { issues };
 }
 
 const invokedPath = process.argv[1] ? resolve(process.argv[1]) : "";

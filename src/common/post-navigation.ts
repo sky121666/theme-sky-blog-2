@@ -5,6 +5,7 @@ export const HALO_TRACKER_SELECTOR = 'script[src*="/halo-tracker.js"][data-plura
 export const POST_COMMENT_SECTION_SELECTOR = '.terminal-comments[data-navigation-exit="full"]';
 
 const POST_GROUP = "content.halo.run";
+/* @halo-contract plugin=PluginCommentWidget surface=template-tag,custom:swup contract=3.6.0 */
 const COMMENT_MODULE_PATH = "/plugins/PluginCommentWidget/assets/static/comment-widget.js";
 const ALLOWED_TRACKER_ATTRS = new Set(["async", "defer", "src", "data-group", "data-plural", "data-name", "nonce"]);
 const COMMENT_INIT =

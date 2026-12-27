@@ -285,7 +285,7 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   color: var(--terminal-text);
 }
 
-/* @halo-contract plugin=shiki surface=custom:shiki-code contract=1.5.2 */
+/* @halo-contract plugin=shiki surface=code-dom,custom:shiki-code contract=1.5.2 */
 /* Code Blocks */
 .terminal-content pre,
 .terminal-content shiki-code {
@@ -996,8 +996,10 @@ html.terminal-theme hyperlink-inline-card {
   --vote-shadow: none;
 }
 
-/* @halo-contract plugin=plugin-ncm surface=css-vars contract=1.0.9 */
-.terminal-theme .terminal-content :is(.ncm-card[data-music-card], .ncm-card[data-ncm-card]) {
+/* @halo-contract plugin=plugin-ncm surface=css-vars contract=1.0.10 */
+.terminal-theme
+  .terminal-content
+  :is(.ncm-card[data-music-card], .music-card[data-music-card], .ncm-card[data-ncm-card]) {
   --ncm-card-accent: var(--terminal-text);
   --ncm-card-bg: color-mix(in srgb, var(--terminal-bg) 90%, var(--terminal-text));
   --ncm-card-text: var(--terminal-reading-text);
@@ -1008,7 +1010,7 @@ html.terminal-theme hyperlink-inline-card {
   --ncm-card-shadow: none;
 }
 
-/* @halo-contract plugin=lottery surface=css-vars contract=1.1.0 */
+/* @halo-contract plugin=lottery surface=css-vars contract=1.1.1 */
 .terminal-theme .terminal-content lottery-card {
   --lottery-bg: color-mix(in srgb, var(--terminal-bg) 90%, var(--terminal-text));
   --lottery-border: var(--terminal-dim);

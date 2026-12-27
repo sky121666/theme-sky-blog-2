@@ -2,7 +2,11 @@
   th:fragment="form"
   class="auth-form-terminal halo-form"
   th:with="isChinese=${#locale.language == 'zh'},
-    delegatedPasskey=${authProvider.metadata.name == 'passkey'}"
+    isPasskeyMethod=${authProvider.metadata.name == 'passkey'},
+    isPasskeyRoute=${param.method != null and param.method.size() > 0 and param.method[0] == 'passkey'},
+    passkeyV3=${pluginFinder != null and pluginFinder.available('auth-passkey', '>=3.0.0')},
+    delegatedPasskey=${isPasskeyMethod and not (passkeyV3 and isPasskeyRoute)},
+    hasPasskeyProvider=${formAuthProviders != null and not #lists.isEmpty(formAuthProviders.?[metadata != null and metadata.name == 'passkey'])}"
   name="login-form"
   id="login-form"
   th:action="@{${authProvider.spec.authenticationUrl}}"
@@ -80,6 +84,12 @@
     <strong th:text="#{form.messages.oauth2Bind}">Sign in to link your account.</strong>
   </div>
 
+  <!--/* Passkey status hooks for /login (plugin fragment provides them on ?method=passkey) */-->
+  <th:block th:if="${not isPasskeyMethod and hasPasskeyProvider}">
+    <div id="passkey-error" class="alert alert-error" role="alert" style="display: none"></div>
+    <div id="passkey-warn" class="alert" role="alert" style="display: none"></div>
+  </th:block>
+
   <!-- Dynamic Form Fields Injection -->
   <div
     th:replace="~{__${#strings.startsWith(fragmentTemplateName, 'plugin:') ? fragmentTemplateName : (fragmentTemplateName == 'login_local' ? 'gateway_fragments/login_local' : fragmentTemplateName)}__::form}"
@@ -100,8 +110,8 @@
   <!-- Altcha Captcha (Halo Pro 自动注入) -->
   <div halo:captcha class="form-item-compact mb-6 w-full"></div>
 
-  <!--/* @halo-contract plugin=auth-passkey surface=custom:delegated-passkey contract=2.0.0 */-->
-  <!-- auth-passkey 2.0.0 can handle its delegated link on both login routes. -->
+  <!--/* @halo-contract plugin=auth-passkey surface=login-template,auth-flow,custom:delegated-passkey contract=3.0.0 */-->
+  <!--/* auth-passkey >=3.0.0 uses the native submit button on ?method=passkey; <3.0.0 or /login without ?method=passkey falls back to the delegated link. */-->
   <div class="pill-items mt-8" th:if="${delegatedPasskey}">
     <a
       data-passkey-trigger="delegated"
@@ -114,11 +124,17 @@
   <div class="form-item mt-8" th:unless="${delegatedPasskey}">
     <button
       type="submit"
+      th:attr="data-passkey-trigger=${isPasskeyMethod ? 'submit' : null}"
       class="group border-terminal-green text-terminal-green hover:bg-terminal-green hover:text-terminal-black relative flex w-full items-center justify-center overflow-hidden border-2 px-4 py-3 font-bold tracking-widest uppercase transition-all"
     >
       <span class="relative z-10 flex items-center justify-center gap-2 font-mono">
-        <span th:text="${isChinese ? '登录' : 'Sign in'}">Sign in</span>
-        <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">-&gt;</span>
+        <span
+          th:text="${isPasskeyMethod ? (isChinese ? '使用通行密钥登录' : 'Sign in with a passkey') : (isChinese ? '登录' : 'Sign in')}"
+          >Sign in</span
+        >
+        <span th:unless="${isPasskeyMethod}" aria-hidden="true" class="transition-transform group-hover:translate-x-1"
+          >-&gt;</span
+        >
       </span>
     </button>
   </div>
@@ -144,7 +160,11 @@
         triggers.forEach((trigger) => {
           trigger.setAttribute("aria-disabled", "true");
           trigger.setAttribute("aria-describedby", "passkey-warn");
-          trigger.removeAttribute("href");
+          if (trigger.tagName === "BUTTON") {
+            trigger.disabled = true;
+          } else {
+            trigger.removeAttribute("href");
+          }
         });
 
         function blockPasskey(event) {

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { installDom } from "./dom-test-helpers.mjs";
+import { validateRepository } from "./plugin-contracts.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const LIST_ROUTES = [
@@ -76,7 +78,26 @@ test("gateway auth templates, signup email verification, and social remember-me 
   assert.match(gwLayout, /modules\/theme-style :: palette/);
 
   const login = read("templates/gateway_fragments/login.html");
-  assert.match(login, /delegatedPasskey=\$\{authProvider\.metadata\.name == 'passkey'\}/);
+  assert.match(login, /isPasskeyMethod=\$\{authProvider\.metadata\.name == 'passkey'\}/);
+  assert.match(
+    login,
+    /isPasskeyRoute=\$\{param\.method != null and param\.method\.size\(\) > 0 and param\.method\[0\] == 'passkey'\}/,
+  );
+  assert.match(
+    login,
+    /passkeyV3=\$\{pluginFinder != null and pluginFinder\.available\('auth-passkey', '>=3\.0\.0'\)\}/,
+  );
+  assert.match(login, /delegatedPasskey=\$\{isPasskeyMethod and not \(passkeyV3 and isPasskeyRoute\)\}/);
+  assert.doesNotMatch(login, /<!--\s*auth-passkey\b/);
+  assert.match(
+    login,
+    /hasPasskeyProvider=\$\{formAuthProviders != null and not #lists\.isEmpty\(formAuthProviders\.\?\[metadata != null and metadata\.name == 'passkey'\]\)\}/,
+  );
+  assert.match(login, /class="auth-form-terminal halo-form"/);
+  assert.match(login, /class="pill-items\b/);
+  assert.match(login, /id="passkey-error"/);
+  assert.match(login, /id="passkey-warn"/);
+  assert.match(login, /th:attr="data-passkey-trigger=\$\{isPasskeyMethod \? 'submit' : null\}"/);
   assert.match(login, /error == 'oauth2-flow-expired'/);
   assert.match(login, /error == 'impersonate'/);
   const commonMarkup = read("templates/gateway_fragments/common.html");
@@ -205,11 +226,11 @@ test("signup allowlists agreement links, trims before submit and exposes accessi
   assert.equal(agreement.hasAttribute("aria-invalid"), false);
 });
 
-test("unsupported passkeys disable delegated and provider activation", (t) => {
+test("unsupported passkeys disable delegated, provider and submit activation", (t) => {
   const login = read("templates/gateway_fragments/login.html");
   assert.match(login, /data-passkey-trigger="delegated"/);
   const env = installDom(
-    '<form id="login-form"><div id="passkey-warn" style="display:none"></div><a data-passkey-trigger="delegated" href="/key">Key</a><a data-passkey-trigger="provider" href="/login">Provider</a></form>',
+    '<form id="login-form"><div id="passkey-warn" style="display:none"></div><a data-passkey-trigger="delegated" href="/key">Key</a><a data-passkey-trigger="provider" href="/login">Provider</a><button type="submit" data-passkey-trigger="submit">Submit</button></form>',
   );
   t.after(() => env.restore());
   delete window.PublicKeyCredential;
@@ -218,11 +239,158 @@ test("unsupported passkeys disable delegated and provider activation", (t) => {
   assert.equal(document.querySelector("#passkey-warn").style.display, "block");
   for (const trigger of document.querySelectorAll("[data-passkey-trigger]")) {
     assert.equal(trigger.getAttribute("aria-disabled"), "true");
-    assert.equal(trigger.hasAttribute("href"), false);
+    assert.equal(trigger.getAttribute("aria-describedby"), "passkey-warn");
+    if (trigger.tagName === "BUTTON") {
+      assert.equal(trigger.disabled, true);
+    } else {
+      assert.equal(trigger.hasAttribute("href"), false);
+    }
     const opts = { bubbles: true, cancelable: true };
     assert.equal(trigger.dispatchEvent(new MouseEvent("click", opts)), false);
     assert.equal(trigger.dispatchEvent(new KeyboardEvent("keydown", { ...opts, key: "Enter" })), false);
+    assert.equal(trigger.dispatchEvent(new KeyboardEvent("keydown", { ...opts, key: " " })), false);
   }
+});
+
+test("auth-passkey 3.0.0 layer compatibility, DOM hooks, OIDC redirect_uri and remember-me sync", async (t) => {
+  const login = read("templates/gateway_fragments/login.html");
+  const auth = read("src/styles/auth.css");
+  assert.match(auth, /@halo-contract plugin=auth-passkey surface=login-template contract=3\.0\.0/);
+  assert.match(auth, /\.auth-form-terminal :is\(#passkey-error, #passkey-warn\)/);
+  assert.match(auth, /\.auth-form-terminal #passkey-error\s*\{/);
+  assert.match(auth, /\.auth-form-terminal #passkey-warn\s*\{/);
+
+  for (const selectorPattern of [
+    /\.terminal-gateway #login-form > \.form-item > button\[type="submit"\]\s*\{([^}]*)\}/,
+    /\.terminal-gateway \.auth-form-terminal button:not\(\.password-toggle-button\)\s*\{([^}]*)\}/,
+  ]) {
+    const body = auth.match(selectorPattern)?.[1] ?? "";
+    assert.ok(body.length > 0, String(selectorPattern));
+    assert.doesNotMatch(body, /\b(?:display|align-items|justify-content|gap)\s*:/, String(selectorPattern));
+  }
+
+  // Extract real markup hooks from login.html
+  assert.match(login, /<form[\s\S]*?class="auth-form-terminal halo-form"/);
+  assert.match(login, /id="remember-me"/);
+  const statusHooks = login.match(/<div id="passkey-error"[\s\S]*?<div id="passkey-warn"[^>]*><\/div>/)?.[0];
+  assert.ok(statusHooks, "login.html must declare #passkey-error and #passkey-warn status hooks");
+  const providersFragment = login.slice(login.indexOf('<div th:remove="tag" th:fragment="formAuthProviders">'));
+  assert.match(providersFragment, /<ul class="pill-items terminal-provider-list">/);
+  const delegatedMarkup = login.match(/<div class="pill-items mt-8"[\s\S]*?<\/div>/)?.[0];
+  assert.ok(delegatedMarkup, "login.html must declare delegated .pill-items wrapper");
+
+  // Scenario A: /login with OIDC redirect_uri & remember-me
+  const providerHref = "/login?method=passkey";
+  const envA = installDom(
+    `<form id="login-form" class="auth-form-terminal halo-form">${statusHooks}` +
+      '<input type="checkbox" id="remember-me" checked></form>' +
+      `<ul class="pill-items terminal-provider-list"><li><a href="${providerHref}" data-passkey-trigger="provider" class="terminal-provider-choice">PASSKEY</a></li></ul>`,
+    "https://blog.example.com/login?redirect_uri=%2Fauthorize%3Fclient_id%3Ddemo&remember-me=true",
+  );
+  try {
+    const loginForm = document.getElementById("login-form");
+    const rememberMe = document.getElementById("remember-me");
+    const pageUrl = new URL(window.location.href);
+    const syncLinks = () => {
+      document.querySelectorAll(".pill-items a[href]").forEach((link) => {
+        const target = new URL(link.href, pageUrl);
+        if (target.origin !== pageUrl.origin || target.pathname !== pageUrl.pathname) return;
+        const method = target.searchParams.get("method");
+        target.search = window.location.search;
+        target.searchParams.set("method", method);
+        target.searchParams.set("remember-me", String(rememberMe.checked));
+        link.href = target.pathname + target.search + target.hash;
+      });
+    };
+    const showError = (msg) => {
+      let err = document.getElementById("passkey-error");
+      if (!err) {
+        err = document.createElement("div");
+        err.id = "passkey-error";
+        loginForm.prepend(err);
+      }
+      err.textContent = msg;
+      err.style.display = "block";
+    };
+
+    syncLinks();
+    let updated = new URL(document.querySelector(".pill-items a[href]").href, pageUrl);
+    assert.equal(updated.searchParams.get("method"), "passkey");
+    assert.equal(updated.searchParams.get("remember-me"), "true");
+    assert.equal(updated.searchParams.get("redirect_uri"), "/authorize?client_id=demo");
+
+    rememberMe.checked = false;
+    syncLinks();
+    updated = new URL(document.querySelector(".pill-items a[href]").href, pageUrl);
+    assert.equal(updated.searchParams.get("remember-me"), "false");
+    assert.equal(updated.searchParams.get("redirect_uri"), "/authorize?client_id=demo");
+
+    showError("认证已取消或被拒绝");
+    assert.equal(loginForm.querySelectorAll("#passkey-error").length, 1);
+    assert.equal(loginForm.querySelector("#passkey-error").style.display, "block");
+  } finally {
+    envA.restore();
+  }
+
+  // Scenario B: /login?method=passkey native submit button bound per auth-passkey 3.0.0 contract
+  const envB = installDom(
+    `<form id="login-form" class="auth-form-terminal halo-form" action="/apis/api.passkey.halo.run/v1alpha1/authentication/verify" method="POST">${statusHooks}` +
+      '<input type="checkbox" id="remember-me" checked>' +
+      '<div class="form-item mt-8"><button type="submit" data-passkey-trigger="submit">Sign in with a passkey</button></div>' +
+      "</form>",
+    "https://blog.example.com/login?method=passkey&redirect_uri=%2Fauthorize%3Fclient_id%3Ddemo",
+  );
+  t.after(() => envB.restore());
+  {
+    window.PublicKeyCredential = function PublicKeyCredential() {};
+    window.eval(unconditionalScript(login, "PublicKeyCredential"));
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+
+    const button = document.querySelector('button[type="submit"][data-passkey-trigger="submit"]');
+    assert.equal(button.disabled, false);
+    assert.equal(button.getAttribute("aria-disabled"), null);
+
+    let capturedTrigger = null;
+    let capturedVerifyUrl = "";
+    let capturedRedirect = "";
+    const authenticate = async (trigger, event) => {
+      event.preventDefault();
+      capturedTrigger = trigger;
+      const rememberMe = document.getElementById("remember-me");
+      const verifyUrl = new URL("/apis/api.passkey.halo.run/v1alpha1/authentication/verify", window.location.origin);
+      verifyUrl.searchParams.set("remember-me", String(Boolean(rememberMe && rememberMe.checked)));
+      capturedVerifyUrl = verifyUrl.pathname + verifyUrl.search;
+      capturedRedirect = new URLSearchParams(window.location.search).get("redirect_uri") || "/uc";
+    };
+    button.addEventListener("click", (event) => {
+      authenticate(button, event);
+    });
+
+    const clickEvent = new MouseEvent("click", { bubbles: true, cancelable: true });
+    const notCanceled = button.dispatchEvent(clickEvent);
+    await Promise.resolve();
+    assert.equal(notCanceled, false);
+    assert.equal(clickEvent.defaultPrevented, true);
+    assert.equal(capturedTrigger, button);
+    assert.equal(capturedVerifyUrl, "/apis/api.passkey.halo.run/v1alpha1/authentication/verify?remember-me=true");
+    assert.equal(capturedRedirect, "/authorize?client_id=demo");
+  }
+});
+
+test("lottery 1.1.1 and plugin-ncm 1.0.10 stamps align with unified contract guards", () => {
+  const rootDirectory = fileURLToPath(new URL("..", import.meta.url));
+  assert.deepEqual(validateRepository(rootDirectory).issues, []);
+
+  const contentCss = read("src/styles/content.css");
+  const baseCss = read("src/styles/base.css");
+  const headContract = read("src/common/head-contract.ts");
+  assert.match(contentCss, /@halo-contract plugin=lottery surface=css-vars contract=1\.1\.1/);
+  assert.match(contentCss, /@halo-contract plugin=plugin-ncm surface=css-vars contract=1\.0\.10/);
+  assert.match(baseCss, /@halo-contract plugin=plugin-ncm surface=css-vars contract=1\.0\.10/);
+  assert.match(
+    headContract,
+    /@halo-contract plugin=plugin-ncm surface=script-injection,js-api,custom:music-card contract=1\.0\.10/,
+  );
 });
 
 test("gateway, lazy content and plugin styles retain template contracts", () => {

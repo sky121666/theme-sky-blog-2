@@ -8,8 +8,8 @@
         "src/features/commands.ts": "openSearchWidget()",
         "src/common/ui-actions.ts": "searchWidget.open()"
       },
-      "checks": ["20261221-guards", "20261221-search"],
-      "checkedDigest": "0cf65ed4c5de41212379660e3e92bee17ca09cb21f4b861e35aacafc99cebda3"
+      "checks": ["20261227-guards", "20261227-search-browser"],
+      "checkedDigest": "b002432e569a2eceb45f9ad9f43c2ef12a94b82ca97e553efbe143d8b5a05b77"
     },
     {
       "plugin": "PluginSearchWidget",
@@ -18,8 +18,8 @@
       "sources": {
         "src/styles/base.css": "--halo-search-widget-base-font-family"
       },
-      "checks": ["20261221-guards", "20261221-search"],
-      "checkedDigest": "50724ebd3e518b2f9cf49feedcb690d8a834b6b69c1d74576209b81531ee82a7"
+      "checks": ["20261227-guards", "20261227-search-browser"],
+      "checkedDigest": "d028d9b541567e25dd388b4f55d716b4aee93dfc868593d091a3e3df231f0fc1"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -28,8 +28,8 @@
       "sources": {
         "templates/page.html": "haloCommentEnabled"
       },
-      "checks": ["20261221-guards"],
-      "checkedDigest": "40aea2062447307ed6b08896b3da002be4e8765aa6f14fe566a3650b0ac280c1"
+      "checks": ["20261227-guards", "20261227-comment-browser"],
+      "checkedDigest": "f0707f35b50a4ca561e2322f4f1291f9aa672d2a113f96f51d7f9031a829cb62"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -39,8 +39,8 @@
         "templates/page.html": "singlePage.metadata.name",
         "templates/post.html": "post.metadata.name"
       },
-      "checks": ["20261221-guards", "20261221-navigation", "20261221-post-comment"],
-      "checkedDigest": "7cf655b48a90bdbd84dc9591bbcd5f2eed9e03db05a0188b397feb847358a126"
+      "checks": ["20261227-guards", "20261227-navigation", "20261227-comment-browser"],
+      "checkedDigest": "b2f9b1feda8066fbdb09f3f41d7c877a8cc5c5c433df4e7fff236081623ea02b"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -49,8 +49,8 @@
       "sources": {
         "src/styles/base.css": "--halo-cw-base-font-family"
       },
-      "checks": ["20261221-guards", "20261221-post-comment"],
-      "checkedDigest": "dab57daa8d64ad175246e6736ff65584e4a4785ac4b393e5e0ac82deabfbc8af"
+      "checks": ["20261227-guards", "20261227-comment-browser"],
+      "checkedDigest": "d6afba720dcd2866d9267b7a73f799f364ab0e8e343e3a703be88760502c59e7"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -59,8 +59,8 @@
       "sources": {
         "src/common/post-navigation.ts": "comment-widget.js"
       },
-      "checks": ["20261221-guards", "20261221-navigation", "20261221-post-comment"],
-      "checkedDigest": "f373d8428390cd25d904a67ac5f2d06d8e4d3f631003f2e68b1000ee7b5e47b4"
+      "checks": ["20261227-guards", "20261227-navigation", "20261227-comment-browser"],
+      "checkedDigest": "514227340c8e3aeea237842879f490911e9895795f796a767aa3c9668c4b8d65"
     },
     {
       "plugin": "shiki",
@@ -69,8 +69,8 @@
       "sources": {
         "src/styles/content.css": "shiki-code"
       },
-      "checks": ["20261221-guards", "20261221-shiki"],
-      "checkedDigest": "75518d35154958c62cd3486ae409a313bc8f7c1ac260b8c170078c2d085bccc6"
+      "checks": ["20261227-guards", "20261227-shiki-browser"],
+      "checkedDigest": "bb85d81171d859b9ec698dfa9373be2d3b2708b6259f97c55a6db7db5a853e83"
     },
     {
       "plugin": "shiki",
@@ -80,8 +80,8 @@
         "src/common/head-contract.ts": "getHeadNavigationContractSignatures",
         "src/common/navigation.ts": "headNavigationContractChanged("
       },
-      "checks": ["20261223-guards", "20261223-navigation"],
-      "checkedDigest": "da83d65214a11615d06072bea1fcf8017b71a9002a9528a16133600786db44ae"
+      "checks": ["20261227-guards", "20261227-navigation"],
+      "checkedDigest": "d0a149e0302e3c4e1266e2982c8c5060ed63ce563a6e40b25db8b3918adbe598"
     },
     {
       "plugin": "shiki",
@@ -90,8 +90,8 @@
       "sources": {
         "theme.yaml": "requires: \">=2.28.1\""
       },
-      "checks": ["20261221-minimum"],
-      "checkedDigest": "f414bf3778491586d613bea4b9d58f39ffa813471ee0e55fecd8c22ac03b02a6"
+      "checks": ["20261227-minimum"],
+      "checkedDigest": "6738ef9f567b0000a611853675ee31d54d1608ae925c525e0fc7229edb2ce544"
     },
     {
       "plugin": "editor-hyperlink-card",
@@ -100,8 +100,8 @@
       "sources": {
         "src/styles/content.css": "--halo-hyperlink-card-bg-color"
       },
-      "checks": ["20261221-guards", "20261221-hyperlink"],
-      "checkedDigest": "0e1ba6d0646d44cdadc4b61d9475b30dbaa15fba0dea9b128497245ae4bf4ddc"
+      "checks": ["20261227-guards", "20261227-hyperlink-browser"],
+      "checkedDigest": "76c563dc820b0f63a2efeb4936183fe623f4b0c59c9b9901a706d8b2c8cf0f15"
     },
     {
       "plugin": "plugin-ncm",
@@ -110,8 +110,59 @@
       "sources": {
         "src/common/head-contract.ts": "data-music-card-api"
       },
-      "checks": ["20261223-guards", "20261223-navigation", "20261223-ncm"],
-      "checkedDigest": "9996e21294a93e9968cad7915b2f56b152c6b2803a5a7a9be1ef2edb1c7b3e33"
+      "checks": ["20261227-guards", "20261227-ncm-static", "20261227-ncm-browser"],
+      "checkedDigest": "32c41ce4de4c753c07d98694383b5e7d9131f736a314453e0c53c70b6fca8a88"
+    },
+    {
+      "plugin": "auth-passkey",
+      "surface": "passkey-login-template",
+      "interfaces": ["login-template", "auth-flow"],
+      "sources": {
+        "templates/gateway_fragments/login.html": "id=\"passkey-error\"",
+        "src/styles/auth.css": ".auth-form-terminal :is(#passkey-error, #passkey-warn)"
+      },
+      "checks": ["20261227-guards", "20261227-passkey-static", "20261227-passkey-fixture", "20261227-passkey-browser"],
+      "checkedDigest": "f5942b0cf76b79fefd02dd441517979291404913aaca48de9c96eeec5306327b"
+    },
+    {
+      "plugin": "lottery",
+      "surface": "lottery-css-variables",
+      "interfaces": ["css-vars"],
+      "sources": {
+        "src/styles/content.css": "--lottery-bg:"
+      },
+      "checks": ["20261227-guards", "20261227-lottery-static", "20261227-lottery-browser"],
+      "checkedDigest": "d552c7a882cf322ed502afabc439534ce6beee6ad92672b10c5900b9421b793c"
+    },
+    {
+      "plugin": "vote",
+      "surface": "vote-css-variables",
+      "interfaces": ["css-vars"],
+      "sources": {
+        "src/styles/content.css": "--vote-text-title-color"
+      },
+      "checks": ["20261227-guards", "20261227-vote-browser"],
+      "checkedDigest": "a8fd3bbe8c6b0295c086115df4e92caf6b9f489855c69d9cdfbf811e3e9fb876"
+    },
+    {
+      "plugin": "PluginContactForm",
+      "surface": "contact-form-css-variables",
+      "interfaces": ["css-vars"],
+      "sources": {
+        "src/styles/base.css": "--halo-contact-form-auto-color-modal-bg"
+      },
+      "checks": ["20261227-contactform-static"],
+      "checkedDigest": "c1493c75496acf54e0d18e8a22e5f27a7a021b371c0164e2c026adce5ee041c8"
+    },
+    {
+      "plugin": "PluginLightGallery",
+      "surface": "lightgallery-head-boundary",
+      "interfaces": ["script-injection"],
+      "sources": {
+        "src/common/head-contract.ts": "PluginLightGallery"
+      },
+      "checks": ["20261227-guards", "20261227-lightgallery-browser"],
+      "checkedDigest": "7635c47321d14c67482745e4fd76133f79eb96dc8d9b09467ca7dbd7f2c3bde2"
     }
   ],
   "checks": {
@@ -268,6 +319,151 @@
       "evidence": "本地 Halo Pro 2.28.1（generator 确认 Halo 2.28.1），Chromium 1440×900 与 390×844，匿名 preview-theme=theme-sky-blog-2，main.iife.js SHA-256 27e7558142c39d560bf27da731599e6db5bb5221d8d0416fbcd4f213a4723a7a、main.css SHA-256 8a8d48cf0e0d6d094daaa3c8db70fa1c77c5e1be8f38a999c8cc228de9386ea4（均与本地逐字节一致）。window.MusicPlayer（14 方法）与 window.NcmThemePlayer（version 1，12 方法）就绪，subscribe/setExpanded 同步（未载队列前 setLoopMode 保持 all，playPlaylist 后 canSeek: true）；ncm-mini-player 1 个（44×44，--ncm-player-accent: #00ff00）；/music SSR 200（含 #halo-music-config、1 条 meta description），GET /music/v1/providers（5 音源描述符）与 GET /music/v1/featured（2 份精选歌单）均 200。ncm:request-swup 返回同一 Swup 实例，playPlaylist 载入 227 首队列并建立 /music iframe；5 跳 Swup 及 /music 弹窗往返（visit.meta.ncmMusic=true，dialog 打开且 #main 无 loading/aria-busy）全程保留同一文档 token、小播放器与播放 iframe，card.css/card.js（data-music-page-enabled=true）单实例。响应注入新旧两代卡片在暗色预设（对比 12.85:1）、亮色系统偏好下暗色预设（未被 #ec4141/#f05a5a 覆盖）与自定义亮色调色板（对比 13.03:1）双视口均 0px 溢出、0px 圆角、无阴影；data-music-page-enabled=false 场景站内标题降级为 span 且外部链接保留 rel=noopener noreferrer；0 pageerror，0 非预期写请求。",
       "exclusions": "未验证实际出声播放、已登录私有云盘/NAS 鉴权、Cookie 导入/免解绑更新及失效通知；文章音乐卡通过浏览器响应只读注入夹具验证，未写入数据库。",
       "assetVersion": "1.0.9"
+    },
+    "20261227-passkey-static": {
+      "date": "2026-12-27",
+      "kind": "static",
+      "result": "passed",
+      "scope": "auth-passkey 3.0.0 登录模板双入口兼容（含 isPasskeyRoute 守卫）、四必保 DOM 钩子及 @layer halo-plugins.auth-passkey 样式无冲突",
+      "evidence": "已核对上游 v3.0.0（d75964e6b843be76a2e576e41597825db64a6c37）源码；templates/gateway_fragments/login.html 与 src/styles/auth.css 印章对齐 3.0.0，通过 isPasskeyRoute 仅在 passkeyV3 且 URL 明确含 ?method=passkey 时启用原生提交按钮（<3.0.0 或直接访问 /login 默认 Passkey 回退 delegatedPasskey 链接），保留 .halo-form、.pill-items、#passkey-warn 与 #passkey-error 且零 HTML 注释泄漏，auth.css 未在提交按钮上声明 display/align-items/justify-content/gap；pnpm build-only && pnpm check 55/55（合并重复静态断言入 plugin-contracts.mjs） 通过。",
+      "exclusions": "仅静态契约检查，不含真实 WebAuthn 认证器绑定/登录/删除或跨设备恢复。"
+    },
+    "20261227-passkey-fixture": {
+      "date": "2026-12-27",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "auth-passkey 3.0.0 不支持态三类触发器禁用拦截、双场景 OIDC redirect_uri / remember-me、单实例 #passkey-error 及原生按钮 click 绑定夹具",
+      "evidence": "scripts/templates-and-auth.test.mjs 从 login.html 提取真实状态钩子与片段结构并验证 55/55 通过：覆盖 a[data-passkey-trigger=delegated]、a[data-passkey-trigger=provider]、button[type=submit][data-passkey-trigger=submit] 在缺少 PublicKeyCredential 时的告警、aria-disabled/disabled、removeAttribute(href)、click/Enter/Space 拦截；场景 A 覆盖 /login 携带 OIDC redirect_uri 时 remember-me 勾选/取消同步及 NotAllowedError 单实例写入 #passkey-error；场景 B 覆盖 /login?method=passkey 原生提交按钮按 3.0.0 bindPasskeyButton 契约绑定后 defaultPrevented=true、trigger===button、verify 查询串带 remember-me=true 及 redirect_uri 解析（且支持 WebAuthn 时内联脚本不误禁用按钮）。",
+      "exclusions": "模拟 DOM 夹具不替代真实浏览器渲染与后端 WebAuthn 验签。"
+    },
+    "20261227-lottery-static": {
+      "date": "2026-12-27",
+      "kind": "static",
+      "result": "passed",
+      "scope": "lottery 1.1.1 CSS 变量明暗覆写与全仓零 sourceToken/drawSource/recover 静态核对",
+      "evidence": "已核对上游 1.1.1（dbe66fcfbb6e2b254b12378bd03dedafd440066f）源码与 lottery-card.css；src/styles/content.css 印章对齐 1.1.1，在 .terminal-theme .terminal-content lottery-card 上覆写 --lottery-bg/--lottery-text 等变量及空态样式；scripts/templates-and-auth.test.mjs 扫描 src/ 与 templates/ 确认零 sourceToken、drawSource、api.lottery.xhhao.com 及 /lotteries/{name}/recover 调用。",
+      "exclusions": "仅静态只读核对，不触发验证码、参与或开奖。"
+    },
+    "20261227-passkey-browser": {
+      "date": "2026-12-27",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "auth-passkey 3.0.0 双视口（1440×900 / 390×844）只读渲染、四必保 DOM 钩子、@layer 按钮 gap 与 OIDC/remember-me 同步",
+      "evidence": "本地 Halo Pro 2.28.1，preview 浏览器匿名 preview-theme=theme-sky-blog-2，main.css SHA-256 0c711ac8b5505ccec05c0f675d9489d4a2f909a9521a8ca52aa769caca0c57ce（r=0c711ac8b550）、main.iife.js SHA-256 f1e112e72eeee3047cae31481fa1c44eb97aca2b50e90e9545abbe31961e956f。/login?method=passkey&redirect_uri=%2Fuc 渲染 #login-form.halo-form、2 处 .pill-items、单实例 #passkey-error（rgb(239,68,68)）与 #passkey-warn（rgb(0,255,0)），原生提交按钮 data-passkey-bound=true 且含 SVG，计算样式 display=flex、align-items=center、justify-content=center、gap=8px（0.5rem）；切换 #remember-me 同步链接查询串并保留 redirect_uri=%2Fuc；/login?redirect_uri=%2Fuc 单实例 #passkey-error/#passkey-warn、provider 链接同步 remember-me 且零 HTML 注释泄漏；双视口横向溢出 0px（注：上游脚本 URL 查询串仍硬编码 ?v=2.0.0，实际脚本与 @layer 规则均为 3.0.0）。",
+      "exclusions": "未执行真实 WebAuthn 认证器绑定、签名登录、删除或跨设备恢复。",
+      "assetVersion": "3.0.0"
+    },
+    "20261227-lottery-browser": {
+      "date": "2026-12-27",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "lottery 1.1.1 在 /archives/ijhJxHtw 双视口（390×844 / 1440×900）只读渲染与深色空态变量",
+      "evidence": "本地 Halo Pro 2.28.1，preview 浏览器匿名 preview-theme=theme-sky-blog-2，main.css SHA-256 0c711ac8b5505ccec05c0f675d9489d4a2f909a9521a8ca52aa769caca0c57ce（r=0c711ac8b550）。lottery-card.js?version=1.1.1 与 lottery-card.css?version=1.1.1 各单实例；--lottery-bg 解析为 color-mix(in srgb, #0d0d0d 90%, #00ff00)、--lottery-text 为 color-mix(in srgb, #e0e8e2 96%, #00ff00)、--lottery-radius 为 0px；.lottery-card 背景 rgb(13, 13, 13)、文字 rgb(0, 255, 0)，.lottery-card__empty 文案“活动不存在”颜色 color(srgb 0 1 0 / 0.7)；双视口横向溢出 0px。 临时只读注入自定义亮色调色板（#f6f8fa / #0f5132 / #1f2937，随即清除）确认 --lottery-bg=color-mix(in srgb, #f6f8fa 90%, #0f5132)、--lottery-text=#1f2937、.lottery-card 底色 rgb(246, 248, 250) 文字 rgb(15, 81, 50)。",
+      "exclusions": "样本活动不存在，仅只读渲染验证；未触发验证码、参与或开奖。",
+      "assetVersion": "1.1.1"
+    },
+    "20261227-ncm-static": {
+      "date": "2026-12-27",
+      "kind": "static",
+      "result": "passed",
+      "scope": "plugin-ncm 1.0.10 三处印章对齐与水合前 .music-card[data-music-card] 选择器静态契约",
+      "evidence": "src/styles/content.css、src/styles/base.css 与 src/common/head-contract.ts 印章均对齐 1.0.10；content.css 选择器扩展为 :is(.ncm-card[data-music-card], .music-card[data-music-card], .ncm-card[data-ncm-card])；pnpm build-only && pnpm check 55/55（合并重复静态断言入 plugin-contracts.mjs） 通过。",
+      "exclusions": "仅静态契约检查，不代替实际出声播放与私有数据源鉴权。"
+    },
+    "20261227-ncm-browser": {
+      "date": "2026-12-27",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "plugin-ncm 1.0.10 在本地 Halo Pro 2.28.1 下水合前/后及旧卡片变量、小播放器、/music、/music/v1/providers 与列表页 Swup 复用",
+      "evidence": "本地 Halo Pro 2.28.1，preview 浏览器匿名 preview-theme=theme-sky-blog-2，main.css r=0c711ac8b550。/archives/ijhJxHtw 加载 mini-player/index.js?v=1.0.10-25dce415、card.css/card.js?v=1.0.10-6a3a669e（data-music-page-enabled=true）均单实例；window.MusicPlayer 与 window.NcmThemePlayer 就绪，ncm-mini-player[data-floating] 44×44 且 --ncm-player-accent=#00ff00；探测节点 .music-card[data-music-card]（水合前）、.ncm-card[data-music-card] 与 .ncm-card[data-ncm-card] 均计算为 --ncm-card-accent=#00ff00、border-radius=0px、box-shadow=none；GET /music 200（含 #halo-music-config），GET /music/v1/providers 200（5 音源）；首页 -> /categories Swup 导航保持同一文档且小播放器单实例，ncm:request-swup 正确回发 Swup 实例；双视口横向溢出 0px。 临时只读注入自定义亮色调色板（#f6f8fa / #0f5132 / #1f2937，随即清除）确认 .music-card[data-music-card] 继承 --ncm-card-accent=#0f5132、--ncm-card-bg=color-mix(in srgb, #f6f8fa 90%, #0f5132)、--ncm-card-text=#1f2937、radius=0px、shadow=none（未被 #ec4141/#f05a5a 覆盖）。",
+      "exclusions": "未验证实际出声播放、已登录私有云盘/NAS、Cookie 导入及失效通知；文章页因站点安装未适配 text-diagram 1.6.0（正文内注入 mermaid.min.js）自动退化为整页导航。",
+      "assetVersion": "1.0.10"
+    },
+    "20261227-hyperlink-browser": {
+      "date": "2026-12-27",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "editor-hyperlink-card 1.10.0 在 /archives/editor-feature-demo 双视口（1440×900 / 390×844）只读渲染与暗色变量优先级",
+      "evidence": "本地 Halo Pro 2.28.1，preview 浏览器匿名 preview-theme=theme-sky-blog-2，main.css r=0c711ac8b550。index.iife.js?version=1.10.0 与 index.css?version=1.10.0 各单实例；渲染 3 个 hyperlink-card 与 1 个 hyperlink-inline-card，计算样式均 color-scheme=dark，块级 --halo-hyperlink-card-bg-color=color-mix(in srgb, #0d0d0d 50%, transparent)、title=#00ff00、border=color-mix(in srgb, #00ff00 50%, transparent)，行内 --halo-hyperlink-card-inline-bg-color=color-mix(in srgb, #00ff00 5%, transparent)；双视口横向溢出 0px。",
+      "exclusions": "未验证外站目标可达性及新增 custom-icon 远端跳过抓取条件。",
+      "assetVersion": "1.10.0"
+    },
+    "20261227-guards": {
+      "date": "2026-12-27",
+      "kind": "static",
+      "result": "passed",
+      "scope": "统一后的 scripts/plugin-contracts.mjs 单入口全量静态契约校验（搜索、评论、Shiki、超链接、auth-passkey 3.0.0、lottery 1.1.1、plugin-ncm 1.0.10）",
+      "evidence": "pnpm build-only && pnpm check（含 node scripts/plugin-contracts.mjs、verify:theme-updates、prettier:check、eslint .）通过；templates/assets/main.css SHA-256 0c711ac8b5505ccec05c0f675d9489d4a2f909a9521a8ca52aa769caca0c57ce、main.iife.js SHA-256 f1e112e72eeee3047cae31481fa1c44eb97aca2b50e90e9545abbe31961e956f。",
+      "exclusions": "仅当前仓库静态守卫，七月历史表不作本次通过凭据。"
+    },
+    "20261227-navigation": {
+      "date": "2026-12-27",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "Swup 局部换页、评论 Post/SinglePage 挂载与 ?comment-page= 兼容、Head 契约与 plugin-ncm 1.0.10 属性校验",
+      "evidence": "pnpm test:coverage 55/55 全部通过（行覆盖率 98.55%、分支 88.77%、函数 97.29%）。",
+      "exclusions": "模拟环境不代替真实音频播放、后端写链与跨文档生命周期。"
+    },
+    "20261227-minimum": {
+      "date": "2026-12-27",
+      "kind": "static",
+      "result": "passed",
+      "scope": "最低 Halo 核心版本声明核对",
+      "evidence": "theme.yaml 声明 requires: >=2.28.1，高于 shiki 1.5.2（>=2.26.0）及全部 10 个已集成插件最低要求。",
+      "exclusions": "仅静态声明核对，未在最低版本环境运行。"
+    },
+    "20261227-search-browser": {
+      "date": "2026-12-27",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "PluginSearchWidget 1.8.0 双视口（1440×900 / 390×844）搜索按钮打开、Escape 关闭、焦点恢复与暗色变量",
+      "evidence": "本地 Halo Pro 2.28.1，preview 浏览器匿名 preview-theme=theme-sky-blog-2，main.css r=0c711ac8b550。/archives/editor-feature-demo 加载 search-widget.iife.js?version=1.8.0；--halo-search-widget-base-font-family 为终端等宽字体、--halo-search-widget-primary-color=#00ff00；双视口点击按钮弹窗打开且 openOverflowX=0，Escape 关闭成功，移动端 focus() 后 Escape 焦点恢复 focusReturned=true。",
+      "exclusions": "未提交搜索或验证搜索结果权限。",
+      "assetVersion": "1.8.0"
+    },
+    "20261227-comment-browser": {
+      "date": "2026-12-27",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "PluginCommentWidget 3.6.0 文章 Post（?comment-page=2）挂载、独立页 /privacy 守卫与暗色变量",
+      "evidence": "本地 Halo Pro 2.28.1，preview 浏览器匿名 preview-theme=theme-sky-blog-2，main.css r=0c711ac8b550。/archives/editor-feature-demo?comment-page=2 加载 comment-widget.js?version=3.6.0，挂载 1 个 comment-widget（kind=Post，ShadowRoot 非空），--halo-cw-mark-bg-color=color-mix(in srgb, #00ff00 24%, transparent)；/privacy 独立页 HTTP 200，存在 .terminal-comments[data-navigation-exit=full] 及评论模块脚本，overflowX=0。",
+      "exclusions": "未触发评论发布、上传、私密回复或管理操作；/privacy 未滚动至评论区触发懒挂载。",
+      "assetVersion": "3.6.0"
+    },
+    "20261227-shiki-browser": {
+      "date": "2026-12-27",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "shiki 1.5.2 在 /archives/FLQkQJLg 双视口（390×844 / 1440×900）Shadow DOM 渲染与横向滚动边界",
+      "evidence": "本地 Halo Pro 2.28.1，preview 浏览器匿名 preview-theme=theme-sky-blog-2，main.css r=0c711ac8b550。加载 shiki-code.js?version=1.5.2，3/3 <shiki-code> 建立非空 Shadow DOM 且 overflowX=auto；双视口页面横向溢出 0px。",
+      "exclusions": "未验折叠、排除语言与额外路径配置。",
+      "assetVersion": "1.5.2"
+    },
+    "20261227-vote-browser": {
+      "date": "2026-12-27",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "vote 1.1.3 在 /archives/editor-feature-demo 投票块渲染与暗色 CSS 变量",
+      "evidence": "本地 Halo Pro 2.28.1，preview 浏览器匿名 preview-theme=theme-sky-blog-2，main.css r=0c711ac8b550。加载 vote.iife.js?version=1.1.3，渲染 2 个 <vote-block>，计算样式 --vote-background-primary-color=color-mix(in srgb, #0d0d0d 90%, #00ff00)、--vote-text-title-color=#00ff00，双视口横向溢出 0px。",
+      "exclusions": "仅只读检查，未提交真实投票或触发 vote-user-modal 写链。",
+      "assetVersion": "1.1.3"
+    },
+    "20261227-lightgallery-browser": {
+      "date": "2026-12-27",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "PluginLightGallery 1.2.1 在 /archives/editor-feature-demo 头部资产单实例校验",
+      "evidence": "本地 Halo Pro 2.28.1，preview 浏览器匿名 preview-theme=theme-sky-blog-2。lightgallery.min.css、lightgallery.min.js 与 lg-zoom.min.js 均单实例加载，双视口横向溢出 0px。",
+      "exclusions": "未触发灯箱放大交互。",
+      "assetVersion": "1.2.1"
+    },
+    "20261227-contactform-static": {
+      "date": "2026-12-27",
+      "kind": "static",
+      "result": "passed",
+      "scope": "PluginContactForm 2.1.2 双代表单 CSS 变量（--halo-contact-form-* / --cf-*）静态核对",
+      "evidence": "src/styles/base.css 规范化印章为 surface=css-vars contract=2.1.2 并保留双代 CSS 变量；本地 /archives/editor-feature-demo 探测到注入数为 0（插件处于禁用状态）。",
+      "exclusions": "本地插件禁用未做运行态实测；上游 2.1.3 为闭源单选校验修复无公开源码，按规范保持 2.1.2 静态契约。"
     }
   }
 }
