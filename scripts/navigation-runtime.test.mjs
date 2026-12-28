@@ -17,10 +17,8 @@ const {
   NAVIGATION_START_EVENT,
   NAVIGATION_SUCCESS_EVENT,
   PartialPageNavigator,
-  headNavigationContractChanged,
   navigateToUrl,
   navigateWithFullReload,
-  syncPageMetadata,
 } = await import("../src/common/navigation.ts");
 const { PAGE_READY_EVENT, RUNTIME_STATUS_EVENT } = await import("../src/common/runtime-events.ts");
 const { announceNavigation, bootstrapRuntime, focusNavigationContext } = await import("../src/common/runtime.ts");
@@ -37,8 +35,10 @@ const {
   findReusedContactFormLoader,
   findUnusedLightGalleryResources,
   getHeadNavigationContractSignatures,
+  headNavigationContractChanged,
   loadMusicCardAssets,
   planMusicCardNavigation,
+  syncPageMetadata,
 } = await import("../src/common/head-contract.ts");
 const { ensureHomePostsLoaded, fetchRecentHomePosts, readPageDataFromDocument, syncHaloDataFromDocument } =
   await import("../src/common/page-data.ts");

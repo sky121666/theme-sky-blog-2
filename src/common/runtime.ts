@@ -1,7 +1,7 @@
-import { initCodeBlocks } from "../features/code-blocks";
-import { initContinuity } from "../features/continuity";
-import Alpine from "./alpine";
-import { logError, logWarn } from "./logger";
+import { initCodeBlocks } from "../features/code-blocks.ts";
+import { initContinuity } from "../features/continuity.ts";
+import Alpine from "./alpine.ts";
+import { logError, logWarn } from "./logger.ts";
 import {
   NAVIGATION_ERROR_EVENT,
   NAVIGATION_FULL_RELOAD_EVENT,
@@ -11,19 +11,19 @@ import {
   navigateWithFullReload,
   startPartialNavigation,
   type NavigationEventDetail,
-} from "./navigation";
-import { syncHaloDataFromDocument } from "./page-data";
-import { cleanupPluginGlobalHosts, enhanceContentImages } from "./plugin-content";
+} from "./navigation.ts";
+import { syncHaloDataFromDocument } from "./page-data.ts";
+import { cleanupPluginGlobalHosts, enhanceContentImages } from "./plugin-content.ts";
 import {
   hydrateColdCommentPage,
   loadPostCommentWidget,
   observePostComments,
   recordPostVisit,
   type PostComments,
-} from "./post-navigation";
-import { dispatchPageReady, dispatchRuntimeStatus } from "./runtime-events";
-import { initTaskListInteraction } from "./task-list";
-import { initUiActions } from "./ui-actions";
+} from "./post-navigation.ts";
+import { dispatchPageReady, dispatchRuntimeStatus } from "./runtime-events.ts";
+import { initTaskListInteraction } from "./task-list.ts";
+import { initUiActions } from "./ui-actions.ts";
 
 const COMMENT_WIDGET_TIMEOUT_MS = 5000;
 const MAX_SCROLL_ENTRIES = 100;

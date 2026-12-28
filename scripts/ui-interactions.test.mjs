@@ -38,7 +38,7 @@ globalThis.fetch = async () => new Response(standardFlf, { status: 200 });
 const Alpine = (await import("../src/common/alpine.ts")).default;
 const { getFigletFontUrl, normalizeFigletFont, registerFigletFont } = await import("../src/common/figlet-fonts.ts");
 const { isInteractiveEventTarget, shouldIgnoreGlobalKeyboardEvent } = await import("../src/common/keyboard.ts");
-const { logError, logInfo, logWarn } = await import("../src/common/logger.ts");
+const { logError, logWarn } = await import("../src/common/logger.ts");
 const { NAVIGATION_COMPLETE_EVENT, NAVIGATION_FULL_RELOAD_EVENT, NAVIGATION_START_EVENT } =
   await import("../src/common/navigation.ts");
 const { RUNTIME_STATUS_EVENT, dispatchPageReady } = await import("../src/common/runtime-events.ts");
@@ -128,10 +128,9 @@ test("ascii-title, figlet-fonts, typewriter, and logger utilities operate cleanl
   t.mock.method(console, "log", (...a) => logs.push(a));
   t.mock.method(console, "warn", (...a) => logs.push(a));
   t.mock.method(console, "error", (...a) => logs.push(a));
-  logInfo("i");
   logWarn("w");
   logError("e");
-  assert.equal(logs.length, 3);
+  assert.equal(logs.length, 2);
   document.documentElement.removeAttribute("data-debug");
 });
 

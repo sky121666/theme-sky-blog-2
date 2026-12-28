@@ -1,6 +1,31 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+
+export function readArgument(name, argv = process.argv) {
+  const inlinePrefix = `${name}=`;
+  const inline = argv.find((argument) => argument.startsWith(inlinePrefix));
+  if (inline) {
+    return inline.slice(inlinePrefix.length);
+  }
+
+  const index = argv.indexOf(name);
+  const value = index >= 0 ? argv[index + 1] || "" : "";
+  return value.startsWith("--") ? "" : value;
+}
+
+export function listFiles(directory, { exclude = [], extension = "", rootDirectory = "" } = {}) {
+  const baseDirectory = rootDirectory ? resolve(rootDirectory, directory) : directory;
+  if (!existsSync(baseDirectory)) return [];
+  const excluded = new Set(exclude);
+  return readdirSync(baseDirectory, { withFileTypes: true }).flatMap((entry) => {
+    const relativePath = join(directory, entry.name);
+    if (excluded.has(relativePath)) return [];
+    if (entry.isDirectory()) return listFiles(relativePath, { exclude, extension, rootDirectory });
+    return entry.isFile() && (!extension || entry.name.endsWith(extension)) ? [relativePath] : [];
+  });
+}
 
 function stripYamlComment(line) {
   let quote = "";

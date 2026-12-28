@@ -54,7 +54,7 @@
     <div class="form-item group">
       <label
         for="username"
-        class="text-terminal-dim group-focus-within:text-terminal-green mb-1 block font-mono text-xs tracking-widest uppercase transition-colors"
+        class="mb-1 block font-mono text-xs tracking-widest text-terminal-dim uppercase transition-colors group-focus-within:text-terminal-green"
       >
         用户名
       </label>
@@ -85,7 +85,7 @@
     <div class="form-item group">
       <label
         for="displayName"
-        class="text-terminal-dim group-focus-within:text-terminal-green mb-1 block font-mono text-xs tracking-widest uppercase transition-colors"
+        class="mb-1 block font-mono text-xs tracking-widest text-terminal-dim uppercase transition-colors group-focus-within:text-terminal-green"
       >
         昵称
       </label>
@@ -116,7 +116,7 @@
   <div class="form-item group mb-3">
     <label
       for="email"
-      class="text-terminal-dim group-focus-within:text-terminal-green mb-1 block font-mono text-xs tracking-widest uppercase transition-colors"
+      class="mb-1 block font-mono text-xs tracking-widest text-terminal-dim uppercase transition-colors group-focus-within:text-terminal-green"
     >
       邮箱
     </label>
@@ -146,7 +146,7 @@
   <div class="form-item group mb-3" th:if="${globalInfo.mustVerifyEmailOnRegistration}">
     <label
       for="emailCode"
-      class="text-terminal-dim group-focus-within:text-terminal-green mb-1 block font-mono text-xs tracking-widest uppercase transition-colors"
+      class="mb-1 block font-mono text-xs tracking-widest text-terminal-dim uppercase transition-colors group-focus-within:text-terminal-green"
     >
       邮箱验证码
     </label>
@@ -177,7 +177,7 @@
     <div class="form-item group">
       <label
         for="password"
-        class="text-terminal-dim group-focus-within:text-terminal-green mb-1 block font-mono text-xs tracking-widest uppercase transition-colors"
+        class="mb-1 block font-mono text-xs tracking-widest text-terminal-dim uppercase transition-colors group-focus-within:text-terminal-green"
       >
         密码
       </label>
@@ -198,7 +198,7 @@
         />
         <button
           type="button"
-          class="password-toggle-button form-input-stack-icon toggle-password-btn text-terminal-dim hover:text-terminal-green absolute right-0 cursor-pointer transition-colors"
+          class="password-toggle-button form-input-stack-icon toggle-password-btn absolute right-0 cursor-pointer text-terminal-dim transition-colors hover:text-terminal-green"
           data-target="password"
           aria-controls="password"
           aria-label="显示密码"
@@ -236,7 +236,7 @@
     <div class="form-item group">
       <label
         for="confirmPassword"
-        class="text-terminal-dim group-focus-within:text-terminal-green mb-1 block font-mono text-xs tracking-widest uppercase transition-colors"
+        class="mb-1 block font-mono text-xs tracking-widest text-terminal-dim uppercase transition-colors group-focus-within:text-terminal-green"
       >
         确认密码
       </label>
@@ -257,7 +257,7 @@
         />
         <button
           type="button"
-          class="password-toggle-button form-input-stack-icon toggle-password-btn text-terminal-dim hover:text-terminal-green absolute right-0 cursor-pointer transition-colors"
+          class="password-toggle-button form-input-stack-icon toggle-password-btn absolute right-0 cursor-pointer text-terminal-dim transition-colors hover:text-terminal-green"
           data-target="confirmPassword"
           aria-controls="confirmPassword"
           aria-label="显示密码"
@@ -346,7 +346,7 @@
   <div class="form-item mt-4">
     <button
       type="submit"
-      class="group border-terminal-green text-terminal-green hover:bg-terminal-green hover:text-terminal-black relative flex w-full items-center justify-center overflow-hidden border-2 px-4 py-3 font-bold tracking-widest uppercase transition-all"
+      class="group relative flex w-full items-center justify-center overflow-hidden border-2 border-terminal-green px-4 py-3 font-bold tracking-widest text-terminal-green uppercase transition-all hover:bg-terminal-green hover:text-terminal-black"
     >
       <span class="relative z-10 flex items-center justify-center gap-2 font-mono">
         <span>注册</span>

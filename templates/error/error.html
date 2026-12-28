@@ -8,19 +8,19 @@
     <th:block th:replace="~{modules/theme-style :: themeStyle}" />
   </head>
 
-  <body class="terminal-frame terminal-system-frame bg-terminal-black text-terminal-green font-mono">
+  <body class="terminal-frame terminal-system-frame bg-terminal-black font-mono text-terminal-green">
     <main class="terminal-panel min-w-0">
       <div
         class="terminal-panel-bar flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs font-bold tracking-wider"
       >
         <span class="flex items-center gap-2"
-          ><span aria-hidden="true" class="bg-terminal-black h-2 w-2 rounded-full"></span>SYSTEM RESPONSE</span
+          ><span aria-hidden="true" class="h-2 w-2 rounded-full bg-terminal-black"></span>SYSTEM RESPONSE</span
         >
         <span>HTTP <span th:text="${error.status}">404</span></span>
       </div>
 
       <div class="terminal-panel-content min-w-0">
-        <p class="text-terminal-dim mb-8 text-xs break-all">
+        <p class="mb-8 text-xs break-all text-terminal-dim">
           <span class="terminal-prompt-host">guest@<span th:text="${site.title}">blog</span>:</span>~<span
             class="terminal-command-sigil"
             >$</span
@@ -28,14 +28,14 @@
           status --code <span th:text="${error.status}">404</span>
         </p>
 
-        <section aria-labelledby="error-heading" class="border-terminal-dim border-l-2 pl-4 sm:pl-6">
+        <section aria-labelledby="error-heading" class="border-l-2 border-terminal-dim pl-4 sm:pl-6">
           <p
-            class="text-terminal-dim mb-3 text-xs tracking-widest"
+            class="mb-3 text-xs tracking-widest text-terminal-dim"
             th:text="${error.status >= 500 ? '[ SERVER ERROR ]' : '[ REQUEST FAILED ]'}"
           >
             [ REQUEST FAILED ]
           </p>
-          <h1 id="error-heading" class="text-terminal-green mb-4 text-2xl font-bold break-words sm:text-3xl">
+          <h1 id="error-heading" class="mb-4 text-2xl font-bold break-words text-terminal-green sm:text-3xl">
             <span th:if="${error.status == 404}">页面未找到</span>
             <span th:if="${error.status == 401}">需要登录</span>
             <span th:if="${error.status == 403}">访问受限</span>
@@ -46,7 +46,7 @@
               >请求未能完成</span
             >
           </h1>
-          <div class="text-terminal-dim space-y-2 text-sm leading-6 sm:text-base">
+          <div class="space-y-2 text-sm leading-6 text-terminal-dim sm:text-base">
             <p th:if="${error.status == 404}">这个地址没有找到对应页面。请检查链接，或从首页继续浏览。</p>
             <p th:if="${error.status == 401}">登录后再试一次，或返回首页浏览公开内容。</p>
             <p th:if="${error.status == 403}">当前账号没有访问权限。你可以更换账号，或返回首页。</p>
@@ -60,18 +60,18 @@
           </div>
         </section>
 
-        <nav aria-label="恢复操作" class="border-terminal-dim mt-8 border-t border-dashed pt-5">
-          <p class="text-terminal-dim mb-3 text-xs tracking-widest">RECOVERY OPTIONS</p>
+        <nav aria-label="恢复操作" class="mt-8 border-t border-dashed border-terminal-dim pt-5">
+          <p class="mb-3 text-xs tracking-widest text-terminal-dim">RECOVERY OPTIONS</p>
           <div class="flex flex-wrap gap-3">
             <a
               th:href="@{/}"
-              class="terminal-action-btn border-terminal-green text-terminal-green hover:bg-terminal-green hover:text-terminal-black focus-visible:outline-terminal-green inline-flex min-h-11 items-center border px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              class="terminal-action-btn inline-flex min-h-11 items-center border border-terminal-green px-4 py-2 text-sm font-bold text-terminal-green transition-colors hover:bg-terminal-green hover:text-terminal-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terminal-green"
               >cd / <span class="ml-2 font-normal">返回首页</span></a
             >
             <a
               th:if="${error.status == 401 or error.status == 403}"
               th:href="@{/login}"
-              class="terminal-action-btn border-terminal-dim text-terminal-green hover:border-terminal-green focus-visible:outline-terminal-green inline-flex min-h-11 items-center border px-4 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              class="terminal-action-btn inline-flex min-h-11 items-center border border-terminal-dim px-4 py-2 text-sm text-terminal-green transition-colors hover:border-terminal-green focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terminal-green"
               >login <span class="ml-2">登录</span></a
             >
             <button
@@ -80,7 +80,7 @@
               onclick="
                 window.history.length > 1 ? window.history.back() : (window.location.href = this.dataset.homeUrl)
               "
-              class="terminal-action-btn border-terminal-dim text-terminal-green hover:border-terminal-green focus-visible:outline-terminal-green inline-flex min-h-11 cursor-pointer items-center border bg-transparent px-4 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              class="terminal-action-btn inline-flex min-h-11 cursor-pointer items-center border border-terminal-dim bg-transparent px-4 py-2 text-sm text-terminal-green transition-colors hover:border-terminal-green focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terminal-green"
             >
               back <span class="ml-2">返回上页</span>
             </button>
@@ -89,7 +89,7 @@
       </div>
 
       <div
-        class="border-terminal-dim text-terminal-dim flex flex-wrap justify-between gap-2 border-t px-4 py-2 text-xs"
+        class="flex flex-wrap justify-between gap-2 border-t border-terminal-dim px-4 py-2 text-xs text-terminal-dim"
       >
         <span>SKY BLOG 2 / ERROR VIEW</span>
         <span>AWAITING COMMAND <span aria-hidden="true" class="animate-cursor">█</span></span>

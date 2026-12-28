@@ -1,5 +1,5 @@
-import { resolveNavigationUrl } from "./navigation-policy";
-import type { HaloPageType } from "./types";
+import { resolveNavigationUrl } from "./navigation-policy.ts";
+import type { HaloPageType } from "./types.ts";
 
 const THEME_NAVIGATION_STYLE_ATTRIBUTE = "data-theme-navigation-style";
 const THEME_ROUTES = new Set<HaloPageType>([

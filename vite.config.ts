@@ -1,15 +1,17 @@
-import { defineConfig } from "vite";
-import { fileURLToPath } from "url";
+import tailwindcss from "@tailwindcss/vite";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import path from "path";
-import { viteStaticCopy } from "vite-plugin-static-copy";
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vite";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const outDir = path.resolve(__dirname, "templates/assets");
 const figletFonts = JSON.parse(readFileSync(new URL("./figlet-fonts.json", import.meta.url), "utf8")) as string[];
 
 export default defineConfig({
   plugins: [
+    tailwindcss(),
     {
       name: "theme-runtime-assets",
       writeBundle(_options, bundle) {
@@ -18,6 +20,24 @@ export default defineConfig({
         if (stylesheet?.type !== "asset" || script?.type !== "chunk") {
           throw new Error("Cannot version the theme assets because the main stylesheet or script is missing.");
         }
+
+        const imagesDir = path.join(__dirname, "src/images");
+        const outImagesDir = path.join(outDir, "images");
+        const outFontsDir = path.join(outDir, "fonts");
+        mkdirSync(outImagesDir, { recursive: true });
+        mkdirSync(outFontsDir, { recursive: true });
+        for (const entry of readdirSync(imagesDir, { withFileTypes: true })) {
+          if (entry.isFile() && !entry.name.startsWith(".")) {
+            cpSync(path.join(imagesDir, entry.name), path.join(outImagesDir, entry.name));
+          }
+        }
+        for (const font of figletFonts) {
+          cpSync(
+            path.join(__dirname, "node_modules/figlet/fonts", `${font}.flf`),
+            path.join(outFontsDir, `${font}.flf`),
+          );
+        }
+
         const revision = (content: string | Uint8Array) =>
           createHash("sha256").update(content).digest("hex").slice(0, 12);
         writeFileSync(
@@ -33,23 +53,9 @@ export default defineConfig({
         );
       },
     },
-    viteStaticCopy({
-      targets: [
-        {
-          src: "src/images/*",
-          dest: "images",
-          rename: { stripBase: true },
-        },
-        ...figletFonts.map((font) => ({
-          src: `node_modules/figlet/fonts/${font}.flf`,
-          dest: "fonts",
-          rename: { stripBase: true },
-        })),
-      ],
-    }),
   ],
   build: {
-    outDir: fileURLToPath(new URL("./templates/assets", import.meta.url)),
+    outDir,
     emptyOutDir: true,
     lib: {
       entry: path.resolve(__dirname, "src/main.ts"),

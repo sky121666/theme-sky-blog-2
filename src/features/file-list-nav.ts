@@ -1,12 +1,12 @@
-import Alpine from "../common/alpine";
-import { isInteractiveEventTarget, shouldIgnoreGlobalKeyboardEvent } from "../common/keyboard";
-import { getPreferredScrollBehavior } from "../common/motion";
+import Alpine from "../common/alpine.ts";
+import { isInteractiveEventTarget, shouldIgnoreGlobalKeyboardEvent } from "../common/keyboard.ts";
+import { getPreferredScrollBehavior } from "../common/motion.ts";
 import {
   NAVIGATION_COMPLETE_EVENT,
   NAVIGATION_START_EVENT,
   navigateToUrl,
   navigateWithFullReload,
-} from "../common/navigation";
+} from "../common/navigation.ts";
 
 export function registerFileListNavComponent() {
   Alpine.data("fileListNav", () => ({

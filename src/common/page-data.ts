@@ -1,6 +1,6 @@
-import { logError } from "./logger";
-import { resolveNavigationUrl } from "./navigation-policy";
-import { dispatchRuntimeStatus } from "./runtime-events";
+import { logError } from "./logger.ts";
+import { resolveNavigationUrl } from "./navigation-policy.ts";
+import { dispatchRuntimeStatus } from "./runtime-events.ts";
 import type {
   HaloCurrentRef,
   HaloData,
@@ -8,7 +8,7 @@ import type {
   HaloPageType,
   HaloPostRecord,
   HaloTaxonomyRecord,
-} from "./types";
+} from "./types.ts";
 
 const POSTS_API = "/apis/api.content.halo.run/v1alpha1/posts?sort=spec.publishTime%2Cdesc";
 const HOME_POST_PAGE_SIZE = 50;

@@ -1,18 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
-import { assertReleaseState, readThemeMetadata } from "./workflow-rules.mjs";
-
-function readArgument(name) {
-  const inlinePrefix = `${name}=`;
-  const inline = process.argv.find((argument) => argument.startsWith(inlinePrefix));
-  if (inline) {
-    return inline.slice(inlinePrefix.length);
-  }
-
-  const index = process.argv.indexOf(name);
-  return index >= 0 ? process.argv[index + 1] : "";
-}
+import { assertReleaseState, readArgument, readThemeMetadata } from "./workflow-rules.mjs";
 
 function readEventReleaseTag() {
   const eventPath = process.env.GITHUB_EVENT_PATH;

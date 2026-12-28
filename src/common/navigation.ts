@@ -1,21 +1,20 @@
 import Swup, { Location as SwupLocation, updateHistoryRecord, type Visit } from "swup";
-import Alpine from "./alpine";
+import Alpine from "./alpine.ts";
 import {
   findUnusedLightGalleryResources,
-  getHeadNavigationContractSignatures,
   headNavigationContractChanged,
   loadMusicCardAssets,
   planMusicCardNavigation,
   syncPageMetadata,
-} from "./head-contract";
-import { logWarn } from "./logger";
+} from "./head-contract.ts";
+import { logWarn } from "./logger.ts";
 import {
   isPartialNavigationCandidate,
   isSameDocumentUrl,
   resolveNavigationUrl,
   withoutHash,
-} from "./navigation-policy";
-import { readPageDataFromDocument } from "./page-data";
+} from "./navigation-policy.ts";
+import { readPageDataFromDocument } from "./page-data.ts";
 import {
   findPostComments,
   findPostTracker,
@@ -23,11 +22,9 @@ import {
   POST_COMMENT_SECTION_SELECTOR,
   type PostComments,
   type PostVisit,
-} from "./post-navigation";
-import { dispatchRuntimeStatus } from "./runtime-events";
-import type { HaloPageDataPayload } from "./types";
-
-export { getHeadNavigationContractSignatures, headNavigationContractChanged, syncPageMetadata };
+} from "./post-navigation.ts";
+import { dispatchRuntimeStatus } from "./runtime-events.ts";
+import type { HaloPageDataPayload } from "./types.ts";
 
 export const NAVIGATION_START_EVENT = "theme:navigation-start";
 export const NAVIGATION_COMPLETE_EVENT = "theme:navigation-complete";
@@ -49,7 +46,7 @@ export interface NavigationEventDetail {
   targetUrl: string;
   triggerElement?: Element;
 }
-export interface FullNavigationEventDetail {
+interface FullNavigationEventDetail {
   targetUrl: string;
 }
 interface NavigateOptions {
@@ -100,9 +97,7 @@ function ensureCurrentHistoryEntryKey() {
   return entryKey;
 }
 
-export const shouldBypassPartialNavigation = (url: URL) =>
-  !isPartialNavigationCandidate(url, new URL(window.location.href));
-export const resolveSafeNavigationUrl = (url: string) => resolveNavigationUrl(url, window.location.href);
+const shouldBypassPartialNavigation = (url: URL) => !isPartialNavigationCandidate(url, new URL(window.location.href));
 
 function resolveProgrammaticNavigationUrl(url: string, current = new URL(window.location.href)) {
   const target = resolveNavigationUrl(url, current);
@@ -173,9 +168,10 @@ export class PartialPageNavigator {
   private hoverTimer?: number;
   private prefetchCache = new Map<string, PrefetchedEntry>();
   private prefetchInFlight = new Map<string, Promise<PrefetchedEntry | null>>();
+  private readonly assignLocation: (target: URL) => void;
 
   constructor(
-    private readonly assignLocation: (target: URL) => void = (target) => {
+    assignLocation: (target: URL) => void = (target) => {
       try {
         // Swup may already have pushed the target. Assigning its hash alone won't load a new document.
         if (target.hash && isSameDocumentUrl(target, new URL(window.location.href))) {
@@ -188,7 +184,9 @@ export class PartialPageNavigator {
         // Ignored in non-navigating test hosts.
       }
     },
-  ) {}
+  ) {
+    this.assignLocation = assignLocation;
+  }
 
   private readonly blockUnsafeClick = (event: MouseEvent) => {
     if (!isPrimaryClick(event)) return;
@@ -198,7 +196,7 @@ export class PartialPageNavigator {
       anchor?.getAttribute("xlink:href") ??
       anchor?.getAttributeNS("http://www.w3.org/1999/xlink", "href") ??
       null;
-    if (anchor && rawHref !== null && !resolveSafeNavigationUrl(rawHref)) {
+    if (anchor && rawHref !== null && !resolveNavigationUrl(rawHref, window.location.href)) {
       event.preventDefault();
       event.stopPropagation();
       reportUnsafeNavigation();
@@ -228,7 +226,7 @@ export class PartialPageNavigator {
       anchor.closest('[data-no-swup], [data-navigation="full"], [rel~="external"]')
     )
       return;
-    if (!resolveSafeNavigationUrl(rawHref)) return;
+    if (!resolveNavigationUrl(rawHref, window.location.href)) return;
     const target = this.linkTarget(anchor);
     if (target && withoutHash(target) !== withoutHash(this.displayedUrl) && !shouldBypassPartialNavigation(target)) {
       this.hoverTimer = window.setTimeout(() => {

@@ -1,12 +1,12 @@
-import Alpine from "../common/alpine";
-import { prefersReducedMotion } from "../common/motion";
+import Alpine from "../common/alpine.ts";
+import { prefersReducedMotion } from "../common/motion.ts";
 import {
   NAVIGATION_FULL_RELOAD_EVENT,
   NAVIGATION_START_EVENT,
   NAVIGATION_SUCCESS_EVENT,
   type NavigationEventDetail,
-} from "../common/navigation";
-import { PAGE_READY_EVENT } from "../common/runtime-events";
+} from "../common/navigation.ts";
+import { PAGE_READY_EVENT } from "../common/runtime-events.ts";
 
 interface SourceTitleRect {
   height: number;
@@ -132,7 +132,7 @@ function runForwardTitleFlip(main: HTMLElement, snapshot: ContinuitySnapshot) {
   }
 }
 
-export function applyContinuityTransition(main: HTMLElement | null = document.getElementById("main")) {
+function applyContinuityTransition(main: HTMLElement | null = document.getElementById("main")) {
   const snapshot = pendingSnapshot;
   pendingSnapshot = null;
   if (!main || !snapshot) return;

@@ -1,4 +1,4 @@
-import { getPreferredScrollBehavior } from "../common/motion";
+import { getPreferredScrollBehavior } from "../common/motion.ts";
 
 export interface ArticleTocItem {
   id: string;

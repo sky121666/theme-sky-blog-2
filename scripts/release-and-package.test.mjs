@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
 
+import { buildThemePackage } from "./build-theme-package.mjs";
 import {
   REQUIRED_PACKAGE_FILES,
   createPackageIntegrityRecord,
@@ -26,7 +27,6 @@ import {
 } from "./workflow-rules.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const require = createRequire(import.meta.url);
 
 test("package selection, entries, metadata, and SHA-256 integrity records reject invalid inputs", () => {
   assert.deepEqual(
@@ -124,19 +124,38 @@ test("release state, pinned CD workflow actions, and FormKit schema validation h
   );
 });
 
-test("glob and ESLint matcher overrides remain compatible with theme sources and exclusions", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "theme-pkg-glob-"));
+test("single-pass package builder and ESLint matcher rules handle sources, exclusions, and reproducibility", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "theme-pkg-build-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  for (const f of ["templates/index.html", "templates/pages/关于 页面.html", "templates/assets/main.js.map"]) {
-    await mkdir(dirname(join(dir, f)), { recursive: true });
-    await writeFile(join(dir, f), "fixture");
+  const fixtures = {
+    "dist/theme-sky-blog-2-0.0.1.zip": "stale",
+    "package.json": '{"name":"theme-sky-blog-2"}',
+    "settings.yaml": "apiVersion: v1alpha1\n",
+    "src/main.ts": "export {};",
+    "templates/assets/main.js.map": "sourcemap",
+    "templates/index.html": "<main>home</main>",
+    "templates/pages/关于 页面.html": "<main>about</main>",
+    "theme.yaml": "metadata:\n  name: theme-sky-blog-2\nspec:\n  version: 1.5.2\n",
+  };
+  for (const [rel, body] of Object.entries(fixtures)) {
+    await mkdir(dirname(join(dir, rel)), { recursive: true });
+    await writeFile(join(dir, rel), body);
   }
-  const pkgReq = createRequire(require.resolve("@halo-dev/theme-package-cli/package.json"));
-  const utils = createRequire(pkgReq.resolve("archiver"))("archiver-utils");
-  assert.deepEqual(
-    utils.file.expand({ cwd: dir, dot: true, filter: "isFile" }, ["templates/**/*", "!**/*.map"]).sort(),
-    ["templates/index.html", "templates/pages/关于 页面.html"],
-  );
+  const first = buildThemePackage({ rootDir: dir });
+  assert.deepEqual(first.files, [
+    "settings.yaml",
+    "templates/index.html",
+    "templates/pages/关于 页面.html",
+    "theme.yaml",
+  ]);
+  const digest1 = createHash("sha256")
+    .update(await readFile(first.packagePath))
+    .digest("hex");
+  const second = buildThemePackage({ rootDir: dir });
+  const digest2 = createHash("sha256")
+    .update(await readFile(second.packagePath))
+    .digest("hex");
+  assert.equal(digest1, digest2);
 
   const eslint = new ESLint({ cwd: root, cache: false, fix: false });
   assert.equal(await eslint.isPathIgnored("src/common/navigation.ts"), false);

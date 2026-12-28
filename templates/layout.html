@@ -25,19 +25,19 @@
   >
     <a
       href="#plugin-page-content"
-      class="focus:bg-terminal-black focus:text-terminal-green sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-2"
+      class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-terminal-black focus:p-2 focus:text-terminal-green"
       >Skip to content</a
     >
     <div class="terminal-frame flex flex-1 flex-col">
       <header th:if="${showHeader}" class="terminal-shell-header mb-4 border-b pb-3">
         <div class="min-w-0">
-          <a th:href="@{/}" class="text-terminal-green font-bold break-words" th:text="${site.title}"></a>
-          <div class="text-terminal-dim mt-1 text-xs">
+          <a th:href="@{/}" class="font-bold break-words text-terminal-green" th:text="${site.title}"></a>
+          <div class="mt-1 text-xs text-terminal-dim">
             <th:block th:replace="~{modules/layout :: promptHost}" />~/blog<span class="terminal-command-sigil">$</span>
           </div>
         </div>
         <div class="terminal-shell-header-meta mt-2 flex flex-wrap gap-x-4 gap-y-2">
-          <div th:if="${theme.config.features?.show_login != false}" class="text-terminal-dim text-xs">
+          <div th:if="${theme.config.features?.show_login != false}" class="text-xs text-terminal-dim">
             <a th:if="${#authentication.name == 'anonymousUser'}" th:href="@{/login}" class="hover:text-terminal-green"
               >[LOGIN]</a
             >
@@ -61,7 +61,7 @@
         <th:block th:replace="${content}" />
       </main>
 
-      <footer class="terminal-shell-footer text-terminal-dim mt-6 flex flex-wrap items-center border-t py-3 text-xs">
+      <footer class="terminal-shell-footer mt-6 flex flex-wrap items-center border-t py-3 text-xs text-terminal-dim">
         <nav
           th:unless="${showHeader and unixLayout}"
           aria-label="Site navigation"
@@ -75,7 +75,7 @@
               href="https://beian.miit.gov.cn/"
               target="_blank"
               rel="noopener noreferrer"
-              class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+              class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
               th:text="${theme.config.footer.icp}"
             ></a>
           </div>
@@ -84,7 +84,7 @@
               href="http://www.beian.gov.cn/portal/registerSystemInfo"
               target="_blank"
               rel="noopener noreferrer"
-              class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+              class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
             >
               <span th:text="${theme.config.footer.police_icp}"></span>
             </a>

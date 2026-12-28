@@ -1,15 +1,15 @@
-import Alpine from "../common/alpine";
-import { logError } from "../common/logger";
-import { navigateToUrl } from "../common/navigation";
+import Alpine from "../common/alpine.ts";
+import { logError } from "../common/logger.ts";
+import { navigateToUrl } from "../common/navigation.ts";
 import {
   PAGE_READY_EVENT,
   RUNTIME_STATUS_EVENT,
   type PageReadyDetail,
   type RuntimeStatusDetail,
-} from "../common/runtime-events";
-import { syncPathWithUrl } from "../common/virtual-fs";
-import { getSuggestions } from "./autocomplete";
-import { dispatchCommand, getCommandHelp, isListingCommand, type CommandResult } from "./commands";
+} from "../common/runtime-events.ts";
+import { syncPathWithUrl } from "../common/virtual-fs.ts";
+import { getSuggestions } from "./autocomplete.ts";
+import { dispatchCommand, getCommandHelp, isListingCommand, type CommandResult } from "./commands.ts";
 
 const READER_TYPES = new Set(["page", "post"]);
 

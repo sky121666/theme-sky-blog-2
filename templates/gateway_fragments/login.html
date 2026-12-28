@@ -52,7 +52,7 @@
 
   <!-- Success Messages -->
   <div
-    class="terminal-alert border-terminal-green text-terminal-green bg-terminal-green/10 mb-6 border p-3 font-mono text-sm"
+    class="terminal-alert mb-6 border border-terminal-green bg-terminal-green/10 p-3 font-mono text-sm text-terminal-green"
     role="alert"
     th:if="${param.logout != null and param.logout.size() > 0}"
   >
@@ -60,7 +60,7 @@
     <strong th:text="${isChinese ? '已退出登录。' : 'Logged out successfully.'}">Logged out successfully.</strong>
   </div>
   <div
-    class="terminal-alert border-terminal-green text-terminal-green bg-terminal-green/10 mb-6 border p-3 font-mono text-sm"
+    class="terminal-alert mb-6 border border-terminal-green bg-terminal-green/10 p-3 font-mono text-sm text-terminal-green"
     role="alert"
     th:if="${param.signup != null and param.signup.size() > 0}"
   >
@@ -68,7 +68,7 @@
     <strong th:text="${isChinese ? '注册成功。' : 'Registration successful.'}">Registration successful.</strong>
   </div>
   <div
-    class="terminal-alert border-terminal-green text-terminal-green bg-terminal-green/10 mb-6 border p-3 font-mono text-sm"
+    class="terminal-alert mb-6 border border-terminal-green bg-terminal-green/10 p-3 font-mono text-sm text-terminal-green"
     role="alert"
     th:if="${param.password_reset != null and param.password_reset.size() > 0}"
   >
@@ -76,7 +76,7 @@
     <strong th:text="#{form.messages.passwordReset}">Password reset successfully.</strong>
   </div>
   <div
-    class="terminal-alert border-terminal-green text-terminal-green bg-terminal-green/10 mb-6 border p-3 font-mono text-sm"
+    class="terminal-alert mb-6 border border-terminal-green bg-terminal-green/10 p-3 font-mono text-sm text-terminal-green"
     role="alert"
     th:if="${param.oauth2_bind != null and param.oauth2_bind.size() > 0}"
   >
@@ -125,7 +125,7 @@
     <button
       type="submit"
       th:attr="data-passkey-trigger=${isPasskeyMethod ? 'submit' : null}"
-      class="group border-terminal-green text-terminal-green hover:bg-terminal-green hover:text-terminal-black relative flex w-full items-center justify-center overflow-hidden border-2 px-4 py-3 font-bold tracking-widest uppercase transition-all"
+      class="group relative flex w-full items-center justify-center overflow-hidden border-2 border-terminal-green px-4 py-3 font-bold tracking-widest text-terminal-green uppercase transition-all hover:bg-terminal-green hover:text-terminal-black"
     >
       <span class="relative z-10 flex items-center justify-center gap-2 font-mono">
         <span
@@ -192,10 +192,10 @@
 
 <div th:remove="tag" th:fragment="formAuthProviders">
   <th:block th:unless="${#lists.isEmpty(formAuthProviders)}">
-    <div class="divider-wrapper text-terminal-dim my-6 flex items-center gap-2 font-mono text-xs">
-      <span class="bg-terminal-green/20 h-px flex-1"></span>
+    <div class="divider-wrapper my-6 flex items-center gap-2 font-mono text-xs text-terminal-dim">
+      <span class="h-px flex-1 bg-terminal-green/20"></span>
       <span>Other sign-in methods</span>
-      <span class="bg-terminal-green/20 h-px flex-1"></span>
+      <span class="h-px flex-1 bg-terminal-green/20"></span>
     </div>
     <ul class="pill-items terminal-provider-list">
       <li th:each="provider : ${formAuthProviders}">

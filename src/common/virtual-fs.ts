@@ -1,4 +1,4 @@
-import type { DirectoryEntry, HaloCurrentRef, HaloPostRecord, HaloTaxonomyRecord } from "./types";
+import type { DirectoryEntry, HaloCurrentRef, HaloPostRecord, HaloTaxonomyRecord } from "./types.ts";
 
 export function safeSegment(value: string | null | undefined, fallback = "unknown") {
   const normalized = (value?.trim() || fallback).replaceAll("/", "-");

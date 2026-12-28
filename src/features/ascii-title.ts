@@ -1,8 +1,8 @@
 import figlet from "figlet";
-import Alpine from "../common/alpine";
-import { registerFigletFont } from "../common/figlet-fonts";
-import { logError } from "../common/logger";
-import { PAGE_READY_EVENT, type PageReadyDetail } from "../common/runtime-events";
+import Alpine from "../common/alpine.ts";
+import { registerFigletFont } from "../common/figlet-fonts.ts";
+import { logError } from "../common/logger.ts";
+import { PAGE_READY_EVENT, type PageReadyDetail } from "../common/runtime-events.ts";
 
 const MEDIA_QUERY = "(min-width: 768px)";
 

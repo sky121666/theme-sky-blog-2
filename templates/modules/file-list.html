@@ -163,7 +163,7 @@
       <a
         th:if="${result.hasPrevious()}"
         th:href="@{${result.prevUrl}}"
-        class="text-terminal-green hover:bg-terminal-green hover:text-terminal-black border-terminal-green inline-flex min-h-10 items-center border px-3 py-2 transition-colors md:min-h-0 md:px-2 md:py-0"
+        class="inline-flex min-h-10 items-center border border-terminal-green px-3 py-2 text-terminal-green transition-colors hover:bg-terminal-green hover:text-terminal-black md:min-h-0 md:px-2 md:py-0"
         data-nav-item
         :class="{ '!bg-terminal-green !text-terminal-black': isSelected($el) }"
         >&lt; PREV</a
@@ -171,7 +171,7 @@
       <a
         th:if="${result.hasNext()}"
         th:href="@{${result.nextUrl}}"
-        class="text-terminal-green hover:bg-terminal-green hover:text-terminal-black border-terminal-green inline-flex min-h-10 items-center border px-3 py-2 transition-colors md:min-h-0 md:px-2 md:py-0"
+        class="inline-flex min-h-10 items-center border border-terminal-green px-3 py-2 text-terminal-green transition-colors hover:bg-terminal-green hover:text-terminal-black md:min-h-0 md:px-2 md:py-0"
         data-nav-item
         :class="{ '!bg-terminal-green !text-terminal-black': isSelected($el) }"
         >NEXT &gt;</a

@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+set -eu
+
+files="$(git diff --cached --name-only --diff-filter=ACMR -z | tr '\0' '\n' | grep -E '\.(ts|js|cjs|mjs|css|json|yaml|yml|html|md)$' || true)"
+if [ -z "$files" ]; then
+  exit 0
+fi
+
+git diff --cached --name-only --diff-filter=ACMR -z |
+  awk 'BEGIN { RS="\0"; ORS="\0" } /\.(ts|js|cjs|mjs|css|json|yaml|yml|html|md)$/ { print }' |
+  xargs -0 pnpm exec prettier --write --
+
+git diff --cached --name-only --diff-filter=ACMR -z |
+  awk 'BEGIN { RS="\0"; ORS="\0" } /\.(ts|js|cjs|mjs|css|json|yaml|yml|html|md)$/ { print }' |
+  xargs -0 git add --

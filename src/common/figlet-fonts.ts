@@ -1,8 +1,8 @@
 import figlet from "figlet";
-import figletFonts from "../../figlet-fonts.json";
+import figletFonts from "../../figlet-fonts.json" with { type: "json" };
 
-export const SUPPORTED_FIGLET_FONTS = figletFonts;
-export type SupportedFigletFont = (typeof SUPPORTED_FIGLET_FONTS)[number];
+const SUPPORTED_FIGLET_FONTS = figletFonts;
+type SupportedFigletFont = (typeof SUPPORTED_FIGLET_FONTS)[number];
 
 const supportedFontSet = new Set<string>(SUPPORTED_FIGLET_FONTS);
 const fontLoads = new Map<SupportedFigletFont, Promise<void>>();

@@ -125,10 +125,10 @@
 
 <div th:remove="tag" th:fragment="socialAuthProviders">
   <th:block th:unless="${#lists.isEmpty(socialAuthProviders)}">
-    <div class="divider-wrapper text-terminal-dim my-6 flex items-center gap-2 font-mono text-xs">
-      <span class="bg-terminal-green/20 h-px flex-1"></span>
+    <div class="divider-wrapper my-6 flex items-center gap-2 font-mono text-xs text-terminal-dim">
+      <span class="h-px flex-1 bg-terminal-green/20"></span>
       <span>Social Login</span>
-      <span class="bg-terminal-green/20 h-px flex-1"></span>
+      <span class="h-px flex-1 bg-terminal-green/20"></span>
     </div>
     <ul class="pill-items terminal-provider-list">
       <li th:each="provider : ${socialAuthProviders}">
@@ -189,7 +189,7 @@
 </div>
 
 <div th:remove="tag" th:fragment="signupNoticeContent">
-  <div th:if="${globalInfo.allowRegistration}" class="signup-notice-content text-terminal-dim text-xs">
+  <div th:if="${globalInfo.allowRegistration}" class="signup-notice-content text-xs text-terminal-dim">
     <div>
       <span>还没有账号？</span>
       <a th:href="@{/signup}" class="text-terminal-green decoration-dashed transition-colors hover:underline"
@@ -200,7 +200,7 @@
 </div>
 
 <div th:remove="tag" th:fragment="loginNoticeContent">
-  <div th:if="${globalInfo.allowRegistration}" class="login-notice-content text-terminal-dim text-xs">
+  <div th:if="${globalInfo.allowRegistration}" class="login-notice-content text-xs text-terminal-dim">
     <div>
       <span>已有账号？</span>
       <a th:href="@{/login}" class="text-terminal-green decoration-dashed transition-colors hover:underline"
@@ -211,7 +211,7 @@
 </div>
 
 <div th:remove="tag" th:fragment="returnToSiteContent">
-  <div class="returntosite-content text-terminal-dim mt-4 text-[10px] opacity-50 transition-opacity hover:opacity-100">
+  <div class="returntosite-content mt-4 text-[10px] text-terminal-dim opacity-50 transition-opacity hover:opacity-100">
     <a th:href="@{/}" class="flex items-center justify-center gap-1">
       <span>&larr;</span>
       <span>返回首页</span>

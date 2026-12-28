@@ -97,17 +97,17 @@
           th:data-title="${theme.config.basic?.ascii_title_text != null and theme.config.basic.ascii_title_text != '' ? theme.config.basic.ascii_title_text : site.title}"
           th:data-font="${theme.config.basic?.ascii_font != null ? theme.config.basic.ascii_font : 'Standard'}"
           x-text="asciiArt"
-          class="terminal-ascii-title text-terminal-green hidden text-xs leading-none font-bold whitespace-pre opacity-80 md:block md:text-sm"
+          class="terminal-ascii-title hidden text-xs leading-none font-bold whitespace-pre text-terminal-green opacity-80 md:block md:text-sm"
         ></pre>
 
-        <div class="terminal-shell-header-meta text-terminal-green mt-1 flex items-center gap-2 md:mt-4">
+        <div class="terminal-shell-header-meta mt-1 flex items-center gap-2 text-terminal-green md:mt-4">
           <!-- Login/User Info -->
           <div th:if="${theme.config.features?.show_login != false}" class="ml-auto flex gap-4 text-xs">
             <a
               th:if="${#authentication.name == 'anonymousUser'}"
               th:href="@{/login}"
               data-navigation="full"
-              class="text-terminal-dim hover:text-terminal-green inline-flex min-h-10 items-center md:min-h-0"
+              class="inline-flex min-h-10 items-center text-terminal-dim hover:text-terminal-green md:min-h-0"
               >[LOGIN]</a
             >
             <div th:if="${#authentication.name != 'anonymousUser'}" class="text-terminal-dim">
@@ -121,7 +121,7 @@
               <a
                 th:href="@{/logout}"
                 data-navigation="full"
-                class="hover:text-terminal-green inline-flex min-h-10 items-center md:min-h-0"
+                class="inline-flex min-h-10 items-center hover:text-terminal-green md:min-h-0"
                 >[LOGOUT]</a
               >
             </div>
@@ -244,10 +244,10 @@
           <th:block th:replace="~{modules/layout :: siteLinks}" />
         </nav>
         <div id="terminal-tools">
-          <div class="terminal-command-panel border-terminal-dim mt-4 border-t border-dashed pt-2">
+          <div class="terminal-command-panel mt-4 border-t border-dashed border-terminal-dim pt-2">
             <!-- Command Input Line -->
             <div class="terminal-command-line relative" @click="$refs.cmdInput.focus()">
-              <div class="terminal-command-prompt text-terminal-green flex items-center gap-2 overflow-hidden text-sm">
+              <div class="terminal-command-prompt flex items-center gap-2 overflow-hidden text-sm text-terminal-green">
                 <span class="terminal-command-path text-terminal-dim">
                   <span
                     th:fragment="promptHost"
@@ -292,7 +292,7 @@
             <div
               x-show="output"
               x-text="output"
-              class="terminal-command-output text-terminal-dim mt-1 pl-4 font-mono text-xs whitespace-pre-wrap"
+              class="terminal-command-output mt-1 pl-4 font-mono text-xs whitespace-pre-wrap text-terminal-dim"
               role="status"
               aria-live="polite"
               aria-atomic="true"
@@ -303,13 +303,13 @@
               id="terminal-command-help"
               x-show="showHelp"
               x-text="helpText"
-              class="text-terminal-dim mt-2 pl-4 text-xs whitespace-pre-wrap"
+              class="mt-2 pl-4 text-xs whitespace-pre-wrap text-terminal-dim"
             ></pre>
           </div>
 
           <!-- Terminal Footer -->
           <footer
-            class="terminal-shell-footer border-terminal-dim text-terminal-dim mt-2 flex flex-shrink-0 flex-col justify-between border-t border-dashed py-2 text-xs md:flex-row"
+            class="terminal-shell-footer mt-2 flex flex-shrink-0 flex-col justify-between border-t border-dashed border-terminal-dim py-2 text-xs text-terminal-dim md:flex-row"
           >
             <nav
               th:fragment="siteNavigation"
@@ -327,29 +327,29 @@
                     th:href="@{${menuItem.status.href}}"
                     th:target="${menuItem.spec?.target?.value}"
                     th:rel="${menuItem.spec?.target?.value == '_blank' ? 'noopener noreferrer' : null}"
-                    class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+                    class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
                     th:text="|[${menuItem.status.displayName}]|"
                   ></a>
                 </th:block>
                 <th:block th:unless="${menuItems != null and !#lists.isEmpty(menuItems)}">
                   <a
                     th:href="@{/}"
-                    class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+                    class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
                     >[INDEX]</a
                   >
                   <a
                     th:href="@{${site.routes.categoriesUri}}"
-                    class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+                    class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
                     >[CATEGORY]</a
                   >
                   <a
                     th:href="@{${site.routes.tagsUri}}"
-                    class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+                    class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
                     >[TAG]</a
                   >
                   <a
                     th:href="@{${site.routes.archivesUri}}"
-                    class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+                    class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
                     >[ARCHIVES]</a
                   >
                 </th:block>
@@ -358,7 +358,7 @@
                 th:if="${theme.config.features?.show_search != false and pluginFinder.available('PluginSearchWidget')}"
                 type="button"
                 data-terminal-action="search"
-                class="terminal-footer-search hover:text-terminal-green inline-flex min-h-10 cursor-pointer items-center bg-transparent p-0 font-mono text-inherit transition-colors md:min-h-0"
+                class="terminal-footer-search inline-flex min-h-10 cursor-pointer items-center bg-transparent p-0 font-mono text-inherit transition-colors hover:text-terminal-green md:min-h-0"
               >
                 [SEARCH]
               </button>
@@ -369,7 +369,7 @@
                   href="https://beian.miit.gov.cn/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+                  class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
                   th:text="${theme.config.footer.icp}"
                 ></a>
               </div>
@@ -378,7 +378,7 @@
                   href="http://www.beian.gov.cn/portal/registerSystemInfo"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="hover:text-terminal-green inline-flex min-h-10 items-center transition-colors md:min-h-0"
+                  class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
                 >
                   <span th:text="${theme.config.footer.police_icp}"></span>
                 </a>

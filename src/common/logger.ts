@@ -15,9 +15,3 @@ export function logWarn(message: string, ...args: unknown[]) {
     console.warn(PREFIX, message, ...args);
   }
 }
-
-export function logInfo(message: string, ...args: unknown[]) {
-  if (isDebug()) {
-    console.log(PREFIX, message, ...args);
-  }
-}

@@ -21,25 +21,13 @@ import {
   validatePackageMetadata,
   validatePackageSelection,
 } from "./package-verification.mjs";
-import { parseThemeMetadata, readThemeMetadata, readThemePackageName } from "./workflow-rules.mjs";
+import { parseThemeMetadata, readArgument, readThemeMetadata, readThemePackageName } from "./workflow-rules.mjs";
 
 const packagePath = join("dist", readThemePackageName());
 const packageFileName = basename(packagePath);
 const expectedTheme = readThemeMetadata();
 const packageManifest = JSON.parse(readFileSync("package.json", "utf8"));
 const allowHistorical = !process.argv.includes("--strict-dist");
-
-function readArgument(name) {
-  const inlinePrefix = `${name}=`;
-  const inline = process.argv.find((argument) => argument.startsWith(inlinePrefix));
-  if (inline) {
-    return inline.slice(inlinePrefix.length);
-  }
-
-  const index = process.argv.indexOf(name);
-  const value = index >= 0 ? process.argv[index + 1] || "" : "";
-  return value.startsWith("--") ? "" : value;
-}
 
 const integrityDirectory = readArgument("--write-integrity");
 const shouldWriteIntegrity = process.argv.some(

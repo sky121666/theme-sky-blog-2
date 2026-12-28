@@ -8,16 +8,11 @@ const environment = installDom(
 );
 
 const Alpine = (await import("../src/common/alpine.ts")).default;
+const { headNavigationContractChanged, syncPageMetadata } = await import("../src/common/head-contract.ts");
 const { isPartialNavigationCandidate, isSameDocumentUrl, resolveNavigationUrl, withoutHash } =
   await import("../src/common/navigation-policy.ts");
-const {
-  NAVIGATION_COMPLETE_EVENT,
-  NAVIGATION_START_EVENT,
-  NAVIGATION_SUCCESS_EVENT,
-  PartialPageNavigator,
-  headNavigationContractChanged,
-  syncPageMetadata,
-} = await import("../src/common/navigation.ts");
+const { NAVIGATION_COMPLETE_EVENT, NAVIGATION_START_EVENT, NAVIGATION_SUCCESS_EVENT, PartialPageNavigator } =
+  await import("../src/common/navigation.ts");
 const { ensureHomePostsLoaded, syncHaloDataFromDocument } = await import("../src/common/page-data.ts");
 const { findPostComments, findPostTracker } = await import("../src/common/post-navigation.ts");
 const { dispatchPageReady } = await import("../src/common/runtime-events.ts");

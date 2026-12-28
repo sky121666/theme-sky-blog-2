@@ -7,7 +7,7 @@
     <div class="form-item group">
       <label
         for="username"
-        class="text-terminal-dim group-focus-within:text-terminal-green mb-1 block font-mono text-xs tracking-widest uppercase transition-colors"
+        class="mb-1 block font-mono text-xs tracking-widest text-terminal-dim uppercase transition-colors group-focus-within:text-terminal-green"
       >
         用户名/邮箱
       </label>
@@ -25,13 +25,13 @@
       <div class="form-label-group mb-1 flex items-center justify-between">
         <label
           for="plainPassword"
-          class="text-terminal-dim group-focus-within:text-terminal-green block font-mono text-xs tracking-widest uppercase transition-colors"
+          class="block font-mono text-xs tracking-widest text-terminal-dim uppercase transition-colors group-focus-within:text-terminal-green"
         >
           密码
         </label>
         <a
           th:href="@{/password-reset/email}"
-          class="form-item-extra-link text-terminal-dim hover:text-terminal-green font-mono text-[10px] whitespace-nowrap decoration-dashed hover:underline"
+          class="form-item-extra-link font-mono text-[10px] whitespace-nowrap text-terminal-dim decoration-dashed hover:text-terminal-green hover:underline"
         >
           忘记密码?
         </a>
@@ -50,7 +50,7 @@
         />
         <button
           type="button"
-          class="password-toggle-button form-input-stack-icon login-password-toggle-button text-terminal-dim hover:text-terminal-green absolute right-0 cursor-pointer transition-colors"
+          class="password-toggle-button form-input-stack-icon login-password-toggle-button absolute right-0 cursor-pointer text-terminal-dim transition-colors hover:text-terminal-green"
           aria-controls="plainPassword"
           aria-label="显示密码"
           aria-pressed="false"

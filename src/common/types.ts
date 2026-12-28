@@ -1,17 +1,17 @@
 export type HaloPageType =
   "archives" | "author" | "categories" | "category" | "index" | "page" | "post" | "tag" | "tags" | "unknown";
-export interface HaloMetadata {
+interface HaloMetadata {
   creationTimestamp?: string | null;
   name?: string | null;
 }
-export interface HaloStatus {
+interface HaloStatus {
   permalink?: string | null;
 }
-export interface HaloTaxonomySpec {
+interface HaloTaxonomySpec {
   displayName?: string | null;
   slug?: string | null;
 }
-export interface HaloPostSpec {
+interface HaloPostSpec {
   owner?: string | null;
   publishTime?: string | null;
   slug?: string | null;
@@ -35,13 +35,13 @@ export interface HaloCurrentRef {
   slug?: string | null;
   title?: string | null;
 }
-export interface HaloPagination {
+interface HaloPagination {
   hasNext: boolean;
   hasPrev: boolean;
   nextUrl: string | null;
   prevUrl: string | null;
 }
-export interface HaloUrls {
+interface HaloUrls {
   archives: string;
   categories: string;
   home: string;

@@ -1,5 +1,5 @@
-import Alpine from "../common/alpine";
-import { prefersReducedMotion } from "../common/motion";
+import Alpine from "../common/alpine.ts";
+import { prefersReducedMotion } from "../common/motion.ts";
 
 export function registerTypewriterComponent() {
   Alpine.data("typewriter", (text: string = "", speed: number = 50) => ({

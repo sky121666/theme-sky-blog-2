@@ -1,2 +1,67 @@
 @import "tailwindcss";
-@config "../../tailwind.config.js";
+@source "../../templates/**/*.html";
+@source "../**/*.ts";
+@source inline("animate-cursor animate-flicker");
+
+@theme {
+  --color-terminal-black: var(--terminal-bg);
+  --color-terminal-green: var(--terminal-text);
+  --color-terminal-dim: var(--terminal-dim);
+  --color-terminal-glow: var(--terminal-glow);
+  --color-terminal-cursor: var(--terminal-text);
+
+  --font-mono: var(--terminal-font-family);
+
+  --animate-cursor: cursor 1s infinite step-end;
+  --animate-scanline: scanline 8s linear infinite;
+  --animate-flicker: flicker 0.15s infinite;
+
+  @keyframes cursor {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes scanline {
+    0% {
+      transform: translateY(0%);
+    }
+    100% {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes flicker {
+    0% {
+      opacity: 0.97;
+    }
+    5% {
+      opacity: 0.95;
+    }
+    10% {
+      opacity: 0.9;
+    }
+    15% {
+      opacity: 0.95;
+    }
+    20% {
+      opacity: 0.99;
+    }
+    50% {
+      opacity: 0.95;
+    }
+    55% {
+      opacity: 0.9;
+    }
+    60% {
+      opacity: 0.95;
+    }
+    100% {
+      opacity: 0.99;
+    }
+  }
+}

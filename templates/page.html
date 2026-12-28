@@ -5,8 +5,8 @@
       class="terminal-reader"
       th:with="displaySlug=${#strings.startsWith(singlePage.spec.slug, '/') ? singlePage.spec.slug.substring(1) : singlePage.spec.slug}"
     >
-      <div class="text-terminal-green mb-6 flex min-w-0 items-center gap-2">
-        <span class="text-terminal-dim min-w-0 truncate">
+      <div class="mb-6 flex min-w-0 items-center gap-2 text-terminal-green">
+        <span class="min-w-0 truncate text-terminal-dim">
           <span class="hidden sm:inline"><th:block th:replace="~{modules/layout :: promptHost}" />~/blog/pages/</span
           ><span class="sm:hidden">~/pages/</span><span th:text="${displaySlug}"></span
           ><span class="terminal-command-sigil">$</span>
@@ -25,9 +25,9 @@
       <section
         th:if="${theme.config.features?.show_comments == true and haloCommentEnabled}"
         data-navigation-exit="full"
-        class="terminal-comments border-terminal-dim my-8 border border-dashed p-4"
+        class="terminal-comments my-8 border border-dashed border-terminal-dim p-4"
       >
-        <h2 class="text-terminal-green mb-4 font-mono text-xs">[COMMENTS]</h2>
+        <h2 class="mb-4 font-mono text-xs text-terminal-green">[COMMENTS]</h2>
         <halo:comment
           group="content.halo.run"
           kind="SinglePage"
@@ -38,7 +38,7 @@
       <div class="mb-8">
         <a
           th:href="@{/}"
-          class="terminal-action-btn border-terminal-green text-terminal-green hover:bg-terminal-green hover:text-terminal-black inline-block border px-4 py-1 font-mono transition-colors"
+          class="terminal-action-btn inline-block border border-terminal-green px-4 py-1 font-mono text-terminal-green transition-colors hover:bg-terminal-green hover:text-terminal-black"
           >cd /</a
         >
       </div>

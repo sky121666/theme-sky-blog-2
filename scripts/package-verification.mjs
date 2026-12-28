@@ -1,38 +1,4 @@
-import { execFileSync } from "node:child_process";
-import {
-  chmodSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  renameSync,
-  rmSync,
-  utimesSync,
-} from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
-
-export const PACKAGE_EXCLUDE_ENTRIES = [
-  ".git/*",
-  ".github/*",
-  ".playwright-mcp/*",
-  "build.gradle",
-  "eslint.config.mjs",
-  "gradle/*",
-  "gradlew",
-  "gradlew.bat",
-  "node_modules/*",
-  "package.json",
-  "pnpm-lock.yaml",
-  "pnpm-workspace.yaml",
-  "src/*",
-  "scripts/*",
-  "settings.gradle",
-  "tailwind.config.js",
-  "tsconfig.json",
-  "vite.config.ts",
-];
+import { readFileSync } from "node:fs";
 
 export const PACKAGE_FORBIDDEN_PATTERNS = [
   /^pnpm-lock\.yaml$/,
@@ -79,9 +45,9 @@ export const REQUIRED_PACKAGE_FILES = [
 
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
 const RELEASE_PATH_PATTERN = /^dist\/[A-Za-z0-9][A-Za-z0-9._+-]*\.zip$/;
-const FIXED_ARCHIVE_TIME = new Date("2000-01-01T00:00:00.000Z");
+export const FIXED_ARCHIVE_TIME = new Date("2000-01-01T00:00:00.000Z");
 
-const isAllowedRootEntry = (e) =>
+export const isAllowedRootEntry = (e) =>
   e === "LICENSE" ||
   e === "README.md" ||
   /^[^/]+\.ya?ml$/.test(e) ||
@@ -186,55 +152,4 @@ export function validatePackageIntegrityRecord({ expectedPackagePath, expectedSh
   if (m[2] !== expectedPackagePath)
     errors.push(`Integrity manifest path ${m[2]} does not match ${expectedPackagePath}`);
   return errors;
-}
-
-function collectArchiveNodes(rootDir, dir = rootDir) {
-  const directories = [];
-  const files = [];
-  for (const name of readdirSync(dir).sort()) {
-    const abs = join(dir, name);
-    const rel = relative(rootDir, abs).split("\\").join("/");
-    const stat = lstatSync(abs);
-    if (stat.isDirectory()) {
-      directories.push({ abs, rel });
-      const nested = collectArchiveNodes(rootDir, abs);
-      directories.push(...nested.directories);
-      files.push(...nested.files);
-    } else if (stat.isFile()) {
-      files.push({ abs, rel });
-    } else {
-      throw new Error(`Unsupported non-file package entry: ${rel}`);
-    }
-  }
-  return { directories, files };
-}
-
-export function rewriteZipDeterministically(archivePath) {
-  const absArchive = resolve(archivePath);
-  if (!existsSync(absArchive)) throw new Error(`Theme package not found: ${archivePath}`);
-  const tmp = mkdtempSync(join(dirname(absArchive), ".theme-package-normalize-"));
-  const extracted = join(tmp, "contents");
-  const normalized = join(tmp, "normalized.zip");
-  try {
-    mkdirSync(extracted);
-    execFileSync("unzip", ["-qq", absArchive, "-d", extracted], { stdio: "pipe" });
-    const { directories, files } = collectArchiveNodes(extracted);
-    files.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
-    for (const d of directories) {
-      chmodSync(d.abs, 0o755);
-      utimesSync(d.abs, FIXED_ARCHIVE_TIME, FIXED_ARCHIVE_TIME);
-    }
-    for (const f of files) {
-      chmodSync(f.abs, 0o644);
-      utimesSync(f.abs, FIXED_ARCHIVE_TIME, FIXED_ARCHIVE_TIME);
-    }
-    execFileSync("zip", ["-X", "-q", "-9", normalized, ...files.map((f) => f.rel)], {
-      cwd: extracted,
-      env: { ...process.env, TZ: "UTC" },
-      stdio: "pipe",
-    });
-    renameSync(normalized, absArchive);
-  } finally {
-    rmSync(tmp, { force: true, recursive: true });
-  }
 }

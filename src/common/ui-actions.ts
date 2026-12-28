@@ -1,11 +1,11 @@
-import { setCopyButtonState } from "../features/code-blocks";
-import { logWarn } from "./logger";
+import { setCopyButtonState } from "../features/code-blocks.ts";
+import { logWarn } from "./logger.ts";
 import {
   NAVIGATION_FULL_RELOAD_EVENT,
   NAVIGATION_START_EVENT,
   navigateToUrl,
   THEME_SOURCE_HISTORY_DEPTH_KEY,
-} from "./navigation";
+} from "./navigation.ts";
 
 const SEARCH_RESTORE_TIMEOUT_MS = 60_000;
 let cancelSearchFocusRestoration: (() => void) | null = null;

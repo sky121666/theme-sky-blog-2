@@ -1,5 +1,5 @@
-import { getCurrentIndexPageContent, getDirectoryContent, normalizePath, resolvePath } from "../common/virtual-fs";
-import { getCommandNameSuggestions, supportsPathCompletion } from "./commands";
+import { getCurrentIndexPageContent, getDirectoryContent, normalizePath, resolvePath } from "../common/virtual-fs.ts";
+import { getCommandNameSuggestions, supportsPathCompletion } from "./commands.ts";
 
 export function getSuggestions(input: string, currentPath: string, isPost?: boolean): string[] {
   const space = input.indexOf(" ");

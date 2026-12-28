@@ -67,6 +67,20 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   text-shadow: none;
 }
 
+.reader-title {
+  margin-block-start: 0;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.terminal-content > :first-child {
+  margin-block-start: 0;
+}
+
+.terminal-content > :last-child {
+  margin-block-end: 0;
+}
+
 .reader-meta,
 .reader-toc {
   color: var(--terminal-secondary);
@@ -191,6 +205,8 @@ html:not([data-theme-ready]) .requires-theme-runtime {
 /* Headings with Terminal Decorators */
 .terminal-content h1 {
   font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.25;
   border-bottom: 2px dashed var(--terminal-text);
   padding-bottom: 0.5rem;
   margin: 2rem 0 1rem;
@@ -203,6 +219,8 @@ html:not([data-theme-ready]) .requires-theme-runtime {
 
 .terminal-content h2 {
   font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.35;
   border-left: 4px solid var(--terminal-text);
   padding-left: 0.75rem;
   margin: 1.5rem 0 1rem;
@@ -215,6 +233,8 @@ html:not([data-theme-ready]) .requires-theme-runtime {
 
 .terminal-content h3 {
   font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.5;
   border-left: 2px solid var(--terminal-dim);
   padding-left: 0.5rem;
   margin: 1.25rem 0 0.75rem;
@@ -229,7 +249,18 @@ html:not([data-theme-ready]) .requires-theme-runtime {
 .terminal-content h5,
 .terminal-content h6 {
   font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.5;
   margin: 1rem 0 0.5rem;
+}
+
+.terminal-content :where(h1, h2, h3, h4, h5, h6) strong {
+  color: inherit;
+  font-weight: bolder;
+}
+
+.terminal-content :where(hr, h2, h3, h4) + * {
+  margin-block-start: 0;
 }
 
 .terminal-content h4::before {
@@ -248,6 +279,13 @@ html:not([data-theme-ready]) .requires-theme-runtime {
 .terminal-content p {
   margin: 0.75rem 0;
   color: var(--terminal-reading-text);
+}
+
+.terminal-content :where([class~="lead"]) {
+  margin-block: 1.2em;
+  color: var(--terminal-reading-heading);
+  font-size: 1.25em;
+  line-height: 1.6;
 }
 
 /* Links */
@@ -275,7 +313,7 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   }
 }
 
-/* Inline Code */
+/* Inline Code & Keycaps */
 .terminal-content code:not(pre code) {
   background: color-mix(in srgb, var(--terminal-text) 10%, transparent);
   border: 1px solid var(--terminal-dim);
@@ -283,6 +321,23 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   border-radius: 2px;
   font-size: 0.9em;
   color: var(--terminal-text);
+}
+
+.terminal-content :where(a, h1, h2, h3, h4, blockquote, thead th) code:not(pre code) {
+  color: inherit;
+}
+
+.terminal-content kbd {
+  display: inline-block;
+  border: 1px solid var(--terminal-dim);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--terminal-text) 8%, var(--terminal-bg));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--terminal-text) 20%, transparent);
+  padding: 0.1em 0.4em;
+  color: var(--terminal-text);
+  font-size: 0.875em;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 /* @halo-contract plugin=shiki surface=code-dom,custom:shiki-code contract=1.5.2 */
@@ -299,6 +354,8 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   border-radius: 0;
   padding: 1rem;
   margin: 1rem 0;
+  font-size: 0.875rem;
+  line-height: 1.7;
   overflow-x: auto;
   position: relative;
 }
@@ -530,6 +587,14 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   font-style: italic;
 }
 
+.terminal-content blockquote > :first-child {
+  margin-block-start: 0;
+}
+
+.terminal-content blockquote > :last-child {
+  margin-block-end: 0;
+}
+
 /* Lists */
 .terminal-content :is(ul, ol) {
   margin: 0.75rem 0;
@@ -539,6 +604,28 @@ html:not([data-theme-ready]) .requires-theme-runtime {
 
 .terminal-content :is(ul:not([data-type="taskList"]), ol) > li {
   position: relative;
+  margin-block: 0.375rem;
+  padding-inline-start: 0.375em;
+}
+
+.terminal-content :where(ul, ol) :where(ul:not([data-type="taskList"]), ol),
+.terminal-content :where(li > p) {
+  margin-block: 0.5rem;
+}
+
+.terminal-content :where(dl) {
+  margin-block: 1rem;
+}
+
+.terminal-content :where(dt) {
+  margin-block-start: 1rem;
+  color: var(--terminal-reading-heading);
+  font-weight: 600;
+}
+
+.terminal-content :where(dd) {
+  margin-block-start: 0.375rem;
+  padding-inline-start: 1.5rem;
 }
 
 .terminal-content :is(ul:not([data-type="taskList"]), ol) > li::before {
@@ -683,11 +770,39 @@ html:not([data-theme-ready]) .requires-theme-runtime {
   }
 }
 
+.terminal-content table thead th {
+  vertical-align: bottom;
+}
+
+.terminal-content table tbody td {
+  vertical-align: baseline;
+}
+
 /* Images */
 .terminal-content figure,
 .terminal-content img {
   max-width: 100%;
   height: auto;
+}
+
+.terminal-content :where(img, picture) {
+  margin-block: 1rem;
+}
+
+.terminal-content :where(picture) {
+  display: block;
+}
+
+.terminal-content :where(figure > *, picture > img) {
+  margin-block: 0;
+}
+
+.terminal-content figcaption {
+  margin-block-start: 0.625rem;
+  color: var(--terminal-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: center;
 }
 
 .terminal-content figure {
@@ -775,6 +890,10 @@ html:not([data-theme-ready]) .requires-theme-runtime {
 .terminal-content strong {
   color: var(--terminal-reading-heading);
   font-weight: 700;
+}
+
+.terminal-content :where(a, blockquote, thead th) strong {
+  color: inherit;
 }
 
 .terminal-content em {

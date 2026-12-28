@@ -1,12 +1,12 @@
-import Alpine from "../common/alpine";
-import { shouldIgnoreGlobalKeyboardEvent } from "../common/keyboard";
-import { getPreferredScrollBehavior } from "../common/motion";
+import Alpine from "../common/alpine.ts";
+import { shouldIgnoreGlobalKeyboardEvent } from "../common/keyboard.ts";
+import { getPreferredScrollBehavior } from "../common/motion.ts";
 import {
   NAVIGATION_COMPLETE_EVENT,
   NAVIGATION_SAME_DOCUMENT_EVENT,
   NAVIGATION_START_EVENT,
-} from "../common/navigation";
-import { observeArticleToc, type ArticleTocItem } from "./article-tools";
+} from "../common/navigation.ts";
+import { observeArticleToc, type ArticleTocItem } from "./article-tools.ts";
 
 export function registerPostViewerComponent() {
   Alpine.data("postViewer", () => {

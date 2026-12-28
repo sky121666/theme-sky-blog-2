@@ -1,6 +1,6 @@
-import { ensureHomePostsLoaded } from "../common/page-data";
-import type { DirectoryEntry } from "../common/types";
-import { openSearchWidget } from "../common/ui-actions";
+import { ensureHomePostsLoaded } from "../common/page-data.ts";
+import type { DirectoryEntry } from "../common/types.ts";
+import { openSearchWidget } from "../common/ui-actions.ts";
 import {
   getCurrentIndexPageContent,
   getCurrentUser,
@@ -10,14 +10,14 @@ import {
   resolveTaxonomyPath,
   safeSegment,
   virtualPathToUrl,
-} from "../common/virtual-fs";
+} from "../common/virtual-fs.ts";
 import {
   copyArticleLink,
   formatArticleToc,
   scrollMainToBottom,
   scrollMainToTop,
   scrollToArticleHeading,
-} from "./article-tools";
+} from "./article-tools.ts";
 
 export interface CommandResult {
   navigate?: string;

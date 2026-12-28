@@ -1,5 +1,5 @@
-import { logWarn } from "./logger";
-import { resolveNavigationUrl } from "./navigation-policy";
+import { logWarn } from "./logger.ts";
+import { resolveNavigationUrl } from "./navigation-policy.ts";
 
 export const HALO_TRACKER_SELECTOR = 'script[src*="/halo-tracker.js"][data-plural][data-name]';
 export const POST_COMMENT_SECTION_SELECTOR = '.terminal-comments[data-navigation-exit="full"]';
@@ -11,8 +11,8 @@ const ALLOWED_TRACKER_ATTRS = new Set(["async", "defer", "src", "data-group", "d
 const COMMENT_INIT =
   /^\s*import\s+\{\s*init\s*\}\s+from\s+"([^"]+)";\s*init\(\s*"#([^"]+)",\s*\{\s*group:\s*"content\.halo\.run",\s*kind:\s*"(Post|SinglePage)",\s*name:\s*"([^"]+)",?\s*\}\s*\);\s*$/;
 
-export type ContentResourceKind = "Post" | "SinglePage";
-export type ContentResourcePlural = "posts" | "singlepages";
+type ContentResourceKind = "Post" | "SinglePage";
+type ContentResourcePlural = "posts" | "singlepages";
 export interface PostVisit {
   endpoint: string;
   name: string;

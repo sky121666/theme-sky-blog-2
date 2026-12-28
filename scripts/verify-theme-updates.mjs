@@ -1,21 +1,14 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
   collectActionReferences,
   isPinnedActionReference,
+  listFiles,
   parseThemeMetadata,
   validateFormKitSchema,
   yamlScalarAtPath,
 } from "./workflow-rules.mjs";
-
-function listFiles(directory, extension) {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return listFiles(path, extension);
-    return entry.isFile() && entry.name.endsWith(extension) ? [path] : [];
-  });
-}
 
 const checks = [
   {
@@ -85,7 +78,10 @@ const checks = [
     test: () => {
       const pattern = new RegExp("pjax", "i");
       const hasNoPjax = (file) => !pattern.test(readFileSync(file, "utf8"));
-      return listFiles("src", ".ts").every(hasNoPjax) && listFiles("templates", ".html").every(hasNoPjax);
+      return (
+        listFiles("src", { extension: ".ts" }).every(hasNoPjax) &&
+        listFiles("templates", { extension: ".html" }).every(hasNoPjax)
+      );
     },
   },
   {
@@ -93,7 +89,7 @@ const checks = [
     readFile: false,
     message: "templates must avoid javascript: URLs, unexpected inline onclick, and unsafe target=_blank links",
     test: () =>
-      listFiles("templates", ".html").every((file) => {
+      listFiles("templates", { extension: ".html" }).every((file) => {
         const content = readFileSync(file, "utf8");
         if (content.includes('href="javascript:')) return false;
         if (file !== join("templates", "error", "error.html") && content.includes("onclick=")) return false;

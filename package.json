@@ -8,27 +8,22 @@
     "pnpm": ">=12.6.0 <13"
   },
   "scripts": {
-    "build": "node scripts/check-release.mjs --when-publishing && tsc && vite build && theme-package && node scripts/prune-theme-package.mjs && pnpm verify:package -- --strict-dist",
+    "build": "node scripts/check-release.mjs --when-publishing && tsc && vite build && node scripts/build-theme-package.mjs && pnpm verify:package -- --strict-dist",
     "build-only": "tsc && vite build",
     "check": "pnpm test:coverage && pnpm verify:plugin-contracts && pnpm prettier:check && pnpm verify:theme-updates && pnpm lint",
     "check:release": "node scripts/check-release.mjs",
     "dev": "vite build --watch",
     "lint": "eslint .",
-    "prepare": "husky",
-    "prettier": "prettier --write README.md 'docs/**/*.md' './**/*.{ts,js,cjs,mjs,css,json,yaml,yml,html}'",
-    "prettier:check": "prettier --check README.md 'docs/**/*.md' 'templates/**/*.html' 'src/**/*.{ts,css}' 'scripts/**/*.{js,mjs}' '*.{ts,js,cjs,mjs,css,json,yaml,yml}' '.github/workflows/*.{yaml,yml}'",
+    "prepare": "[ -d .git ] && git config core.hooksPath .githooks || true",
+    "prettier": "prettier --write README.md 'docs/**/*.md' './**/*.{ts,js,mjs,css,json,yaml,yml,html}'",
+    "prettier:check": "prettier --check README.md 'docs/**/*.md' 'templates/**/*.html' 'src/**/*.{ts,css}' 'scripts/**/*.{js,mjs}' '*.{ts,js,mjs,css,json,yaml,yml}' '.github/workflows/*.{yaml,yml}'",
     "check:runtime-version": "node scripts/check-runtime-version.mjs",
     "reload:theme": "node scripts/reload-theme.mjs",
-    "test": "node --import tsx --test scripts/*.test.mjs",
-    "test:coverage": "node --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=92 --import tsx --test scripts/*.test.mjs",
+    "test": "node --test scripts/*.test.mjs",
+    "test:coverage": "node --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=92 --test scripts/*.test.mjs",
     "verify:package": "node scripts/verify-theme-package.mjs",
     "verify:plugin-contracts": "node scripts/plugin-contracts.mjs",
     "verify:theme-updates": "node scripts/verify-theme-updates.mjs"
-  },
-  "lint-staged": {
-    "*.{ts,js,cjs,mjs,css,json,yaml,yml,html}": [
-      "prettier --write"
-    ]
   },
   "dependencies": {
     "alpinejs": "^3.17.6",
@@ -37,27 +32,16 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@halo-dev/theme-package-cli": "^1.2.0",
-    "@tailwindcss/postcss": "^4.3.5",
-    "@tailwindcss/typography": "^0.5.20",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/alpinejs": "^3.17.0",
-    "@types/node": "^26.6.12",
     "@typescript/native": "npm:typescript@^7.1.2",
     "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-prettier": "^5.5.7",
-    "globals": "^17.15.1",
-    "husky": "^9.1.7",
     "jsdom": "^31.3.0",
-    "lint-staged": "^17.7.1",
-    "postcss": "^8.5.35",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.16",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.77.0",
-    "vite": "^8.4.6",
-    "vite-plugin-static-copy": "^4.1.1"
+    "vite": "^8.4.6"
   }
 }

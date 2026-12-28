@@ -1,6 +1,8 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { listFiles } from "./workflow-rules.mjs";
 
 export const CONTRACT_FILES = Object.freeze([
   "settings.yaml",
@@ -107,17 +109,6 @@ const NCM_PLAYER_CSS_VARIABLES = ["--ncm-player-accent", "--ncm-player-glass-tin
 
 const FORBIDDEN_LOTTERY_API_PATTERN =
   /\bsourceToken\b|\bdrawSource\b|api\.lottery\.xhhao\.com|\/lotteries\/[^'"`\s]*\/recover/;
-
-function listRepositorySourceFiles(rootDirectory, directory) {
-  const absoluteDirectory = resolve(rootDirectory, directory);
-  if (!existsSync(absoluteDirectory)) return [];
-  return readdirSync(absoluteDirectory, { withFileTypes: true }).flatMap((entry) => {
-    const relativePath = join(directory, entry.name);
-    if (relativePath === join("templates", "assets")) return [];
-    if (entry.isDirectory()) return listRepositorySourceFiles(rootDirectory, relativePath);
-    return entry.isFile() ? [relativePath] : [];
-  });
-}
 
 function addIssue(issues, area, message) {
   issues.push(`[${area}] ${message}`);
@@ -442,8 +433,8 @@ export function validateRepository(rootDirectory) {
   );
   const { issues } = validatePluginContracts(files);
   for (const relPath of [
-    ...listRepositorySourceFiles(rootDirectory, "src"),
-    ...listRepositorySourceFiles(rootDirectory, "templates"),
+    ...listFiles("src", { rootDirectory }),
+    ...listFiles("templates", { exclude: [join("templates", "assets")], rootDirectory }),
   ]) {
     const source = readFileSync(resolve(rootDirectory, relPath), "utf8");
     if (FORBIDDEN_LOTTERY_API_PATTERN.test(source)) {
