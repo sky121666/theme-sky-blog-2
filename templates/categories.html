@@ -5,7 +5,7 @@
       <h1 class="sr-only" th:text="|Categories - ${site.title}|">Categories</h1>
       <th:block th:replace="~{modules/file-list :: prompt('~/blog/categories')}"></th:block>
 
-      <th:block th:replace="~{modules/file-list :: directories(${categories}, '')}"></th:block>
+      <th:block th:replace="~{modules/file-list :: directories(${categories}, '', 'category')}"></th:block>
 
       <div class="terminal-list-total mt-3"><span th:text="${#lists.size(categories)}">0</span> directories found.</div>
     </div>

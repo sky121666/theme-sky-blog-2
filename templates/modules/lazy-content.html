@@ -20,8 +20,12 @@
         th:unless="${isProtected}"
         th:with="skipInThisChunk=${skipFirstImage and chunk.matches(imagePattern) and #lists.isEmpty(chunks.subList(0, chunkStat.index).?[!#strings.startsWith(#this, '&#31;') and #this.matches('(?is).*<img(?=\s|>|/).*')])},
     marked=${skipInThisChunk ? chunk.replaceFirst('(?i)<img(?=\s|>|/)', '$0' + imageMarker) : chunk},
-    lazy=${marked.replaceAll(loadingPattern, '$0 loading=&quot;lazy&quot;')},
-    decoded=${lazy.replaceAll(loadingPattern.replace('loading', 'decoding'), '$0 decoding=&quot;async&quot;')}"
-        th:utext="${decoded.replace(imageMarker, '')}"
+    stripFirstLazyPattern=${'(?i)(<img' + imageMarker + attributePrefix + ')\s+loading[\t\r\n ]{0,16}=[\t\r\n ]{0,16}(?:&quot;lazy&quot;|\x27lazy\x27|lazy)(?=\s|>|/)'},
+    unlaziedFirst=${skipInThisChunk ? marked.replaceFirst(stripFirstLazyPattern, '$1') : marked},
+    lazy=${unlaziedFirst.replaceAll(loadingPattern, '$0 loading=&quot;lazy&quot;')},
+    decoded=${lazy.replaceAll(loadingPattern.replace('loading', 'decoding'), '$0 decoding=&quot;async&quot;')},
+    firstPriorityPattern=${loadingPattern.replace('loading', 'fetchpriority').replace('<img(?=\s|>|/)', '<img' + imageMarker)},
+    prioritized=${skipInThisChunk ? decoded.replaceFirst(firstPriorityPattern, '<img fetchpriority=&quot;high&quot;') : decoded}"
+        th:utext="${prioritized.replace(imageMarker, '')}"
       ></th:block></th:block></th:block
 ></th:block>

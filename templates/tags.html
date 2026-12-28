@@ -5,7 +5,7 @@
       <h1 class="sr-only" th:text="|Tags - ${site.title}|">Tags</h1>
       <th:block th:replace="~{modules/file-list :: prompt('~/blog/tags')}"></th:block>
 
-      <th:block th:replace="~{modules/file-list :: directories(${tags}, '#')}"></th:block>
+      <th:block th:replace="~{modules/file-list :: directories(${tags}, '#', 'tag')}"></th:block>
 
       <div class="terminal-list-total mt-3"><span th:text="${#lists.size(tags)}">0</span> tags found.</div>
     </div>

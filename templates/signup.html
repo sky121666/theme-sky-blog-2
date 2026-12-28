@@ -2,7 +2,7 @@
 <th:block th:with="authPageType='signup'">
   <html
     xmlns:th="https://www.thymeleaf.org"
-    th:replace="~{gateway_fragments/layout :: layout(title = '注册 - ' + ${site.title}, head = null, body = ~{::body})}"
+    th:replace="~{gateway_fragments/layout :: layout(title = ${(#locale.language == 'zh' ? '注册' : 'Sign up') + ' - ' + site.title}, head = null, body = ~{::body})}"
   >
     <th:block th:fragment="body">
       <div class="terminal-login-wrapper w-full">

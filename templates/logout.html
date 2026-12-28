@@ -2,7 +2,7 @@
 <th:block th:with="authPageType='logout'">
   <html
     xmlns:th="https://www.thymeleaf.org"
-    th:replace="~{gateway_fragments/layout :: layout(title = 'Confirm Logout - ' + ${site.title}, head = ~{::head}, body = ~{::body})}"
+    th:replace="~{gateway_fragments/layout :: layout(title = ${(#locale.language == 'zh' ? '退出登录' : 'Sign out') + ' - ' + site.title}, head = ~{::head}, body = ~{::body})}"
   >
     <head>
       <style>

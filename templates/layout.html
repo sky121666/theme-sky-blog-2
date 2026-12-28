@@ -8,7 +8,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title th:if="${head == null}" th:text="${site.title}"></title>
+    <title
+      th:if="${head == null}"
+      th:text="${title != null and !#strings.isEmpty(title) ? title + ' - ' + site.title : site.title}"
+    ></title>
     <th:block th:replace="~{modules/runtime-assets :: stylesheet}" />
     <th:block th:replace="~{modules/theme-style :: themeStyle}" />
     <th:block th:if="${head != null}">

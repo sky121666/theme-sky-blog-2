@@ -150,7 +150,9 @@ function isPageMetadataElement(el: Element) {
       ["author", "description", "keywords", "robots"].includes(n) ||
       n.startsWith("twitter:") ||
       p.startsWith("article:") ||
-      p.startsWith("og:")
+      p.startsWith("og:") ||
+      p.startsWith("profile:") ||
+      (!el.hasAttribute("http-equiv") && el.hasAttribute("itemprop"))
     );
   }
   if (tag === "link") {

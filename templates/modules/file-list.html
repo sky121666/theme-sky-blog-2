@@ -63,7 +63,7 @@
     <th:block th:replace="~{modules/file-list :: directoryRow(${url}, '../', null, ${owner}, null)}"></th:block>
   </ul>
 
-  <th:block th:fragment="directories(entries, prefix)">
+  <th:block th:fragment="directories(entries, prefix, recordType)">
     <th:block th:replace="~{modules/file-list :: gridHeader('POSTS', null)}"></th:block>
     <th:block th:replace="~{modules/file-list :: parentShortcut('/', null)}"></th:block>
     <div th:if="${#lists.isEmpty(entries)}" class="terminal-empty-state" role="status">
@@ -76,11 +76,31 @@
       class="terminal-file-entries font-mono text-xs md:space-y-1 md:text-sm"
       aria-label="Directories"
     >
-      <th:block th:each="entry : ${entries}">
-        <th:block
-          th:replace="~{modules/file-list :: directoryRow(${entry.status.permalink}, |${prefix}${entry.spec.displayName}/|, null, null, ${entry.postCount})}"
-        ></th:block>
-      </th:block>
+      <li
+        th:each="entry : ${entries}"
+        data-nav-item
+        th:data-taxonomy-record="${recordType}"
+        th:data-taxonomy-name="${entry.metadata.name}"
+        th:data-taxonomy-display-name="${entry.spec.displayName}"
+        th:data-taxonomy-slug="${entry.spec.slug}"
+        th:data-taxonomy-permalink="${entry.status.permalink}"
+        th:data-taxonomy-count="${entry.postCount}"
+        th:data-taxonomy-created="${entry.metadata.creationTimestamp}"
+        :class="{ 'is-selected': isSelected($el) }"
+        class="terminal-directory-row home-file-grid home-file-row min-h-10 items-center"
+      >
+        <a
+          th:href="@{${entry.status.permalink}}"
+          class="home-file-title flex min-h-10 min-w-0 items-center py-1 md:min-h-0"
+        >
+          <span class="min-w-0" th:text="|${prefix}${entry.spec.displayName}/|">../</span>
+        </a>
+        <span
+          class="home-file-meta home-file-meta-main justify-self-end whitespace-nowrap md:justify-self-start"
+          th:text="${entry.postCount == null ? '—' : entry.postCount + ' posts'}"
+          >—</span
+        >
+      </li>
     </ul>
   </th:block>
 
@@ -163,6 +183,7 @@
       <a
         th:if="${result.hasPrevious()}"
         th:href="@{${result.prevUrl}}"
+        rel="prev"
         class="inline-flex min-h-10 items-center border border-terminal-green px-3 py-2 text-terminal-green transition-colors hover:bg-terminal-green hover:text-terminal-black md:min-h-0 md:px-2 md:py-0"
         data-nav-item
         :class="{ '!bg-terminal-green !text-terminal-black': isSelected($el) }"
@@ -171,6 +192,7 @@
       <a
         th:if="${result.hasNext()}"
         th:href="@{${result.nextUrl}}"
+        rel="next"
         class="inline-flex min-h-10 items-center border border-terminal-green px-3 py-2 text-terminal-green transition-colors hover:bg-terminal-green hover:text-terminal-black md:min-h-0 md:px-2 md:py-0"
         data-nav-item
         :class="{ '!bg-terminal-green !text-terminal-black': isSelected($el) }"

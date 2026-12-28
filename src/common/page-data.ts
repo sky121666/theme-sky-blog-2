@@ -72,6 +72,35 @@ function readCurrentPostsFromDocument(): HaloPostRecord[] {
   });
 }
 
+function getTaxonomyKey(item: HaloTaxonomyRecord) {
+  return item.metadata?.name || item.status?.permalink || item.spec?.slug || item.spec?.displayName || null;
+}
+
+function readTaxonomiesFromRoot(root: ParentNode, kind: "category" | "tag"): HaloTaxonomyRecord[] | null {
+  const container = root instanceof Document ? (root.getElementById("main") ?? root) : root;
+  const nodes = container.querySelectorAll<HTMLElement>(`li[data-taxonomy-record="${kind}"]`);
+  if (nodes.length === 0) return null;
+  const seen = new Set<string>();
+  const items: HaloTaxonomyRecord[] = [];
+  for (const el of nodes) {
+    const read = (k: keyof DOMStringMap) => el.dataset[k]?.trim() || null;
+    const rawCount = read("taxonomyCount");
+    const parsedCount = rawCount === null ? null : Number.parseInt(rawCount, 10);
+    const postCount = parsedCount !== null && Number.isFinite(parsedCount) && parsedCount >= 0 ? parsedCount : 0;
+    const item: HaloTaxonomyRecord = {
+      metadata: { creationTimestamp: read("taxonomyCreated"), name: read("taxonomyName") },
+      postCount,
+      spec: { displayName: read("taxonomyDisplayName"), slug: read("taxonomySlug") },
+      status: { permalink: read("taxonomyPermalink") },
+    };
+    const key = getTaxonomyKey(item);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    items.push(item);
+  }
+  return items.length > 0 ? items : null;
+}
+
 function inferTaxonomyRoot(items: HaloTaxonomyRecord[], fallback: string) {
   const first = items[0];
   const permalink = first?.status?.permalink?.replace(/\/$/, "");
@@ -84,7 +113,16 @@ export function readPageDataFromDocument(root: ParentNode = document) {
   const raw = el instanceof HTMLScriptElement ? el.textContent?.trim() : "";
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as Partial<HaloPageDataPayload>;
+    const payload = JSON.parse(raw) as Partial<HaloPageDataPayload>;
+    if (payload.categories == null) {
+      const domCategories = readTaxonomiesFromRoot(root, "category");
+      if (domCategories) payload.categories = domCategories;
+    }
+    if (payload.tags == null) {
+      const domTags = readTaxonomiesFromRoot(root, "tag");
+      if (domTags) payload.tags = domTags;
+    }
+    return payload;
   } catch (error) {
     logError("Failed to parse halo page data.", error);
     return null;
@@ -102,8 +140,10 @@ export function syncHaloDataFromDocument(payload = readPageDataFromDocument()) {
   const currentPosts = Array.isArray(payload.currentPosts)
     ? normalizeCurrentPosts(payload.currentPosts, pageType)
     : readCurrentPostsFromDocument();
-  const categories = Array.isArray(payload.categories) ? payload.categories : [];
-  const tags = Array.isArray(payload.tags) ? payload.tags : [];
+  const domCategories = Array.isArray(payload.categories) ? null : readTaxonomiesFromRoot(document, "category");
+  const domTags = Array.isArray(payload.tags) ? null : readTaxonomiesFromRoot(document, "tag");
+  const categories = Array.isArray(payload.categories) ? payload.categories : (domCategories ?? []);
+  const tags = Array.isArray(payload.tags) ? payload.tags : (domTags ?? []);
   const homeUrl = ensureUrl(payload.urls?.home, "/");
 
   const resolvedHome = resolveNavigationUrl(homeUrl, window.location.href);
@@ -128,7 +168,7 @@ export function syncHaloDataFromDocument(payload = readPageDataFromDocument()) {
 
   const haloData: HaloData = {
     categories,
-    categoriesLoaded: Array.isArray(payload.categories),
+    categoriesLoaded: Array.isArray(payload.categories) || domCategories !== null || pageType === "categories",
     currentAuthor: normalizeRef(payload.currentAuthor),
     currentCategory: normalizeRef(payload.currentCategory),
     currentPage: normalizeRef(payload.currentPage),
@@ -141,7 +181,7 @@ export function syncHaloDataFromDocument(payload = readPageDataFromDocument()) {
     pagination: payload.pagination,
     prevPost: payload.prevPost ?? null,
     tags,
-    tagsLoaded: Array.isArray(payload.tags),
+    tagsLoaded: Array.isArray(payload.tags) || domTags !== null || pageType === "tags",
     urls: {
       archives: ensureUrl(payload.urls?.archives, "/archives"),
       categories: ensureUrl(payload.urls?.categories, inferTaxonomyRoot(categories, "/categories")),

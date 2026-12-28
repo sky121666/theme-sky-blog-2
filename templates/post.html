@@ -33,7 +33,18 @@
         <div class="reader-meta mb-2 border-b border-dashed border-terminal-dim pb-2 font-mono text-xs md:mb-4">
           <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 break-words">
             <span th:with="author = ${contributorFinder.getContributor(post.spec.owner)}">
-              Author: <span th:text="${author != null ? author.displayName : post.spec.owner}"></span>
+              Author:
+              <a
+                th:if="${author != null and !#strings.isEmpty(author.permalink)}"
+                rel="author"
+                th:href="@{${author.permalink}}"
+                class="text-inherit no-underline hover:underline"
+                th:text="${author.displayName}"
+              ></a>
+              <span
+                th:unless="${author != null and !#strings.isEmpty(author.permalink)}"
+                th:text="${author != null ? author.displayName : post.spec.owner}"
+              ></span>
             </span>
             <span
               >Published:
@@ -84,6 +95,35 @@
         <!-- Post Content -->
         <div class="terminal-content max-w-full min-w-0">
           <th:block th:replace="~{modules/lazy-content :: html(${post.content.content}, true)}"></th:block>
+        </div>
+
+        <div
+          th:if="${post.status?.lastModifyTime != null or (post.categories != null and !#lists.isEmpty(post.categories)) or (post.tags != null and !#lists.isEmpty(post.tags))}"
+          class="sr-only"
+        >
+          <span th:if="${post.status?.lastModifyTime != null}">
+            Updated:
+            <time
+              th:datetime="${post.status.lastModifyTime}"
+              th:text="${#dates.format(post.status.lastModifyTime, 'yyyy-MM-dd')}"
+            ></time>
+          </span>
+          <nav th:if="${post.categories != null and !#lists.isEmpty(post.categories)}" aria-label="Article categories">
+            <a
+              th:each="category : ${post.categories}"
+              th:href="@{${category.status.permalink}}"
+              th:text="${category.spec.displayName}"
+              tabindex="-1"
+            ></a>
+          </nav>
+          <nav th:if="${post.tags != null and !#lists.isEmpty(post.tags)}" aria-label="Article tags">
+            <a
+              th:each="tag : ${post.tags}"
+              th:href="@{${tag.status.permalink}}"
+              th:text="${tag.spec.displayName}"
+              tabindex="-1"
+            ></a>
+          </nav>
         </div>
       </article>
 

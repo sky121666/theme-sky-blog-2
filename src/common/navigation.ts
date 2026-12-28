@@ -427,7 +427,9 @@ export class PartialPageNavigator {
       const contentType = response.headers.get("content-type") ?? "";
       if (!HTML_CONTENT_TYPE.test(contentType))
         throw new Error(`Navigation request returned unsupported content type: ${contentType || "unknown"}.`);
-      if (shouldBypassPartialNavigation(new URL(response.url || visit.to.url, this.displayedUrl))) {
+      const resolvedUrl = new URL(response.url || visit.to.url, this.displayedUrl);
+      if (shouldBypassPartialNavigation(resolvedUrl)) {
+        visit.meta.fullReloadTarget = resolvedUrl;
         throw new Error("Navigation response redirected outside partial-navigation scope.");
       }
       return response;
@@ -555,6 +557,10 @@ export class PartialPageNavigator {
     client.hooks.replace("visit:fail", (visit, { error }) => {
       releaseSwupNavigationLock(client);
       if (this.active?.visit !== visit) return;
+      if (visit.meta.fullReloadTarget instanceof URL) {
+        this.navigateFully(visit.meta.fullReloadTarget);
+        return;
+      }
       dispatchNav(NAVIGATION_ERROR_EVENT, { ...this.active.detail, error });
       this.finishVisit(visit);
     });

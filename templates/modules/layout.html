@@ -11,56 +11,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <th:block
       th:with="
+        isZh=${#locale.language == 'zh'},
+        seoToolsEnabled=${pluginFinder != null and pluginFinder.available('seo-tools')},
         reading=${post != null or singlePage != null},
+        archiveYear=${archives != null and year != null and !#strings.isEmpty(year) ? year : null},
+        archiveMonth=${archiveYear != null and month != null and !#strings.isEmpty(month) ? month : null},
+        archiveHeading=${archiveYear != null ? (archiveMonth != null ? (isZh ? '归档 ' + archiveYear + '-' + archiveMonth : 'Archives ' + archiveYear + '-' + archiveMonth) : (isZh ? '归档 ' + archiveYear : 'Archives ' + archiveYear)) : (isZh ? '归档' : 'Archives')},
         heading=${post != null ? post.spec.title :
           singlePage != null ? singlePage.spec.title :
           category != null ? category.spec.displayName :
           tag != null ? '#' + tag.spec.displayName :
           author != null ? author.spec.displayName :
-          archives != null ? 'Archives' :
-          categories != null ? 'Categories' :
-          tags != null ? 'Tags' : null},
+          archives != null ? archiveHeading :
+          categories != null ? (isZh ? '分类' : 'Categories') :
+          tags != null ? (isZh ? '标签' : 'Tags') : null},
         listing=${reading ? null :
           category != null or tag != null or author != null ? posts :
           archives != null ? archives :
           categories != null or tags != null ? null : posts},
         pageNumber=${listing != null ? listing.page : 1},
         validPage=${pageNumber == 1 or !#lists.isEmpty(listing.items)},
-        pageTitle=${(heading != null ? heading + ' - ' : '') + (validPage and pageNumber > 1 ? 'Page ' + pageNumber + ' - ' : '') + site.title}"
+        pageTitle=${(heading != null ? heading + ' - ' : '') + (pageNumber > 1 ? (isZh ? '第 ' + pageNumber + ' 页 - ' : 'Page ' + pageNumber + ' - ') : '') + site.title}"
     >
       <title th:text="${pageTitle}"></title>
-      <th:block th:if="${!reading and heading != null and validPage}">
-        <!--/* Leave category titles, configured descriptions and covers to Halo. */-->
-        <th:block th:if="${category == null}">
-          <meta property="og:title" th:content="${pageTitle}" />
-          <meta name="twitter:title" th:content="${pageTitle}" />
-        </th:block>
+      <th:block th:if="${!seoToolsEnabled}">
         <th:block
-          th:if="${category == null or #strings.isEmpty(category.spec.description)}"
-          th:with="
-            summary=${category != null ? '浏览 ' + site.title + '「' + category.spec.displayName + '」分类下的文章' :
-              tag != null ? '浏览 ' + site.title + ' 中带有「' + tag.spec.displayName + '」标签的文章' :
-              author != null ? '浏览 ' + author.spec.displayName + ' 在 ' + site.title + ' 发表的文章' :
-              archives != null ? '按年月浏览 ' + site.title + ' 的文章归档' :
-              categories != null ? '按分类浏览 ' + site.title + ' 的文章' :
-              '按标签查找 ' + site.title + ' 的文章'},
-            description=${summary + (pageNumber > 1 ? '（第 ' + pageNumber + ' 页）' : '') + '。'}"
-        >
-          <meta name="description" th:content="${description}" />
-          <meta property="og:description" th:content="${description}" />
-          <meta name="twitter:description" th:content="${description}" />
-        </th:block>
-        <th:block
-          th:if="${(category == null or #strings.isEmpty(category.spec.cover)) and !#strings.isEmpty(site.logo) and
-            (#strings.startsWith(site.logo, 'https://') or #strings.startsWith(site.logo, 'http://'))}"
-        >
-          <meta property="og:image" th:content="${site.logo}" />
-          <meta name="twitter:image" th:content="${site.logo}" />
-        </th:block>
+          th:replace="~{modules/seo-meta :: head(pageTitle=${pageTitle}, pageNumber=${pageNumber}, validPage=${validPage})}"
+        />
       </th:block>
     </th:block>
     <meta
-      th:if="${(posts != null and posts.total > 0 and #lists.isEmpty(posts.items)) or (archives != null and archives.total > 0 and #lists.isEmpty(archives.items))}"
+      th:if="${(posts != null and posts.total > 0 and #lists.isEmpty(posts.items)) or (archives != null and (archives.total == 0 or (archives.total > 0 and #lists.isEmpty(archives.items)))) or ((category != null or tag != null or author != null) and posts != null and posts.total == 0) or (param['preview-theme'] != null and !#lists.isEmpty(param['preview-theme']))}"
       name="robots"
       content="noindex, follow"
     />
@@ -97,6 +78,7 @@
           th:data-title="${theme.config.basic?.ascii_title_text != null and theme.config.basic.ascii_title_text != '' ? theme.config.basic.ascii_title_text : site.title}"
           th:data-font="${theme.config.basic?.ascii_font != null ? theme.config.basic.ascii_font : 'Standard'}"
           x-text="asciiArt"
+          aria-hidden="true"
           class="terminal-ascii-title hidden text-xs leading-none font-bold whitespace-pre text-terminal-green opacity-80 md:block md:text-sm"
         ></pre>
 
@@ -150,12 +132,7 @@
         <th:block th:replace="${content}" />
         <script id="halo-page-data" type="application/json" th:inline="javascript">
           {
-            "categories": /*[[${categories == null ? null : categories.![{
-              'metadata': {'name': metadata.name, 'creationTimestamp': metadata.creationTimestamp},
-              'spec': {'displayName': spec.displayName, 'slug': spec.slug},
-              'status': {'permalink': status.permalink},
-              'postCount': postCount
-            }]}]]*/ null,
+            "categories": null,
             "currentCategory": {
               "displayName": /*[[${category != null ? category.spec.displayName : null}]]*/ null,
               "permalink": /*[[${category != null ? category.status.permalink : null}]]*/ null,
@@ -193,12 +170,7 @@
               "nextUrl": /*[[${posts != null and !#lists.isEmpty(posts.items) and posts.hasNext() ? posts.nextUrl : (archives != null and !#lists.isEmpty(archives.items) and archives.hasNext() ? archives.nextUrl : null)}]]*/ null
             },
             "prevPost": /*[[${postCursor != null and postCursor.hasPrevious() ? postCursor.previous.status.permalink : null}]]*/ null,
-            "tags": /*[[${tags == null ? null : tags.![{
-              'metadata': {'name': metadata.name, 'creationTimestamp': metadata.creationTimestamp},
-              'spec': {'displayName': spec.displayName, 'slug': spec.slug},
-              'status': {'permalink': status.permalink},
-              'postCount': postCount
-            }]}]]*/ null,
+            "tags": null,
             "urls": {
               "home": /*[[@{/}]]*/ "/",
               "categories": /*[[${site.routes.categoriesUri}]]*/ "/categories",

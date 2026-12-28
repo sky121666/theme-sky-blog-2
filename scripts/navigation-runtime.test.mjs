@@ -513,6 +513,37 @@ test("head-contract plugin adapters reject mismatched assets and preserve malfor
   document.head.innerHTML = "";
   assert.equal(planMusicCardNavigation(modern.head, pageUrl, pageUrl, "post").toLoad, null);
 
+  // SEO metadata sync: profile:*, itemprop, robots/noindex round-trip, and JSON-LD replacement
+  document.head.innerHTML =
+    '<title>Author</title><meta property="profile:username" content="sky"><meta itemprop="name" content="Sky"><meta name="robots" content="noindex, follow"><script type="application/ld+json">{"@type":"ProfilePage"}</script><script src="/app.js"></script>';
+  const postSeoDoc = new DOMParser().parseFromString(
+    '<!doctype html><html><head><title>Post</title><meta property="og:type" content="article"><meta itemprop="image" content="https://blog.example.com/cover.png"><link rel="canonical" href="https://blog.example.com/posts/a"><script type="application/ld+json">{"@type":"BlogPosting"}</script><script src="/app.js"></script></head><body></body></html>',
+    "text/html",
+  );
+  assert.equal(headNavigationContractChanged(postSeoDoc, pageUrl, pageUrl), false);
+  syncPageMetadata(postSeoDoc);
+  assert.equal(document.head.querySelector('meta[property="profile:username"]'), null);
+  assert.equal(document.head.querySelector('meta[name="robots"]'), null);
+  assert.equal(document.head.querySelector('meta[itemprop="name"]'), null);
+  assert.equal(
+    document.head.querySelector('meta[itemprop="image"]')?.getAttribute("content"),
+    "https://blog.example.com/cover.png",
+  );
+  assert.equal(
+    document.head.querySelector('link[rel="canonical"]')?.getAttribute("href"),
+    "https://blog.example.com/posts/a",
+  );
+  assert.equal(
+    document.head.querySelector('script[type="application/ld+json"]')?.textContent,
+    '{"@type":"BlogPosting"}',
+  );
+  // http-equiv meta even with itemprop stays part of executable head contract
+  const httpEquivDoc = new DOMParser().parseFromString(
+    '<!doctype html><html><head><title>Post</title><meta http-equiv="refresh" itemprop="name" content="0;url=/"><script src="/app.js"></script></head><body></body></html>',
+    "text/html",
+  );
+  assert.equal(headNavigationContractChanged(httpEquivDoc, pageUrl, pageUrl), true);
+
   // Malformed href verbatim + empty href skip + syncPageMetadata lang/dir removal
   const weirdDoc = new DOMParser().parseFromString(
     '<!doctype html><html dir="rtl"><head><link rel="stylesheet" href="http://[bad"><link rel="icon" href="  "></head><body></body></html>',
@@ -827,6 +858,58 @@ test("page-data handles malformed JSON, archives flattening, DOM record dedup, a
   r2.remove();
   emptyRec.remove();
 
+  // DOM taxonomy hydration for categories/tags when #halo-page-data omits arrays
+  const taxHost = document.createElement("div");
+  taxHost.innerHTML = `
+    <ul>
+      <li data-taxonomy-record="category" data-taxonomy-name="cat-1" data-taxonomy-created="2026-01-01T00:00:00Z" data-taxonomy-display-name="Dev" data-taxonomy-slug="dev" data-taxonomy-permalink="/categories/dev" data-taxonomy-count="5"></li>
+      <li data-taxonomy-record="category" data-taxonomy-name="cat-1" data-taxonomy-display-name="Dup" data-taxonomy-slug="dev" data-taxonomy-permalink="/categories/dev" data-taxonomy-count="5"></li>
+      <li data-taxonomy-record="category" data-taxonomy-count="-3"></li>
+      <li data-taxonomy-record="tag" data-taxonomy-name="tag-1" data-taxonomy-created="2026-01-02T00:00:00Z" data-taxonomy-display-name="Halo" data-taxonomy-slug="halo" data-taxonomy-permalink="/tags/halo" data-taxonomy-count="invalid"></li>
+    </ul>
+    <script id="halo-page-data" type="application/json">{"pageType":"categories","categories":null,"tags":null,"user":"guest"}</script>
+  `;
+  const hydrated = readPageDataFromDocument(taxHost);
+  assert.deepEqual(hydrated?.categories, [
+    {
+      metadata: { creationTimestamp: "2026-01-01T00:00:00Z", name: "cat-1" },
+      postCount: 5,
+      spec: { displayName: "Dev", slug: "dev" },
+      status: { permalink: "/categories/dev" },
+    },
+  ]);
+  assert.deepEqual(hydrated?.tags, [
+    {
+      metadata: { creationTimestamp: "2026-01-02T00:00:00Z", name: "tag-1" },
+      postCount: 0,
+      spec: { displayName: "Halo", slug: "halo" },
+      status: { permalink: "/tags/halo" },
+    },
+  ]);
+  const syncedCats = syncHaloDataFromDocument(hydrated);
+  assert.equal(syncedCats?.categoriesLoaded, true);
+  assert.equal(syncedCats?.tagsLoaded, true);
+  assert.equal(syncedCats?.urls.categories, "/categories");
+
+  // Missing DOM taxonomy nodes keep null in readPageDataFromDocument; empty categories/tags pages stay loaded
+  const noTaxHost = document.createElement("div");
+  noTaxHost.innerHTML =
+    '<script id="halo-page-data" type="application/json">{"pageType":"index","categories":null,"tags":null,"user":"guest"}</script>';
+  const noTax = readPageDataFromDocument(noTaxHost);
+  assert.equal(noTax?.categories, null);
+  assert.equal(noTax?.tags, null);
+  assert.equal(syncHaloDataFromDocument(noTax)?.categoriesLoaded, false);
+  assert.equal(syncHaloDataFromDocument({ categories: null, pageType: "categories" })?.categoriesLoaded, true);
+  assert.equal(syncHaloDataFromDocument({ tags: null, pageType: "tags" })?.tagsLoaded, true);
+
+  // Legacy inline array in #halo-page-data is preserved verbatim over DOM
+  const inlineTaxHost = document.createElement("div");
+  inlineTaxHost.innerHTML = `
+    <ul><li data-taxonomy-record="category" data-taxonomy-name="dom-cat" data-taxonomy-slug="dom"></li></ul>
+    <script id="halo-page-data" type="application/json">{"pageType":"categories","categories":[{"metadata":{"name":"inline-cat"},"spec":{"slug":"inline"}}],"tags":null}</script>
+  `;
+  assert.equal(readPageDataFromDocument(inlineTaxHost)?.categories?.[0]?.metadata?.name, "inline-cat");
+
   // API error branches & stale rejection dropped after epoch invalidation
   t.mock.method(globalThis, "fetch", async () => new Response("err", { status: 503 }));
   await assert.rejects(fetchRecentHomePosts(), /HTTP 503/);
@@ -918,11 +1001,29 @@ test("PartialPageNavigator handles prefetch TTL/LRU/filters, popstate skip, fetc
   assert.equal(init.signal.aborted, false);
 
   // fetch:request / content:replace error branches trigger NAVIGATION_ERROR
-  for (const path of ["/404", "/json", "/redir", "/nomain", "/nodata"]) {
+  for (const path of ["/404", "/json", "/nomain", "/nodata"]) {
     const errEv = new Promise((r) => document.addEventListener(NAVIGATION_ERROR_EVENT, r, { once: true }));
     nav.navigate(new URL(`https://blog.example.com${path}`));
     await errEv;
   }
+
+  // Redirect outside partial-navigation scope falls back cleanly to full reload without error/status banner
+  let redirErrors = 0;
+  let redirStatuses = 0;
+  const countErr = () => (redirErrors += 1);
+  const countStatus = () => (redirStatuses += 1);
+  document.addEventListener(NAVIGATION_ERROR_EVENT, countErr);
+  document.addEventListener(RUNTIME_STATUS_EVENT, countStatus);
+  const fullReloadEv = new Promise((r) => document.addEventListener(NAVIGATION_FULL_RELOAD_EVENT, r, { once: true }));
+  nav.navigate(new URL("https://blog.example.com/redir"));
+  assert.equal((await fullReloadEv).detail.targetUrl, "https://blog.example.com/login");
+  assert.equal(assigned.at(-1), "https://blog.example.com/login");
+  assert.equal(redirErrors, 0);
+  assert.equal(redirStatuses, 0);
+  document.removeEventListener(NAVIGATION_ERROR_EVENT, countErr);
+  document.removeEventListener(RUNTIME_STATUS_EVENT, countStatus);
+  window.history.replaceState({}, "", "/lru-9");
+  window.dispatchEvent(Object.assign(new window.Event("pageshow"), { persisted: true }));
 
   // popstate same-document & excluded path + pageshow persisted recovery
   window.history.pushState({}, "", "/lru-9#h1");
@@ -933,8 +1034,9 @@ test("PartialPageNavigator handles prefetch TTL/LRU/filters, popstate skip, fetc
   window.dispatchEvent(new window.PopStateEvent("popstate"));
   assert.equal(assigned.at(-1), "https://blog.example.com/login");
   // Duplicate navigateFully is no-op until BFCache pageshow
+  const assignedCount = assigned.length;
   nav.navigateFully(new URL("https://blog.example.com/logout"));
-  assert.equal(assigned.length, 1);
+  assert.equal(assigned.length, assignedCount);
   window.dispatchEvent(Object.assign(new window.Event("pageshow"), { persisted: false }));
   nav.navigate(new URL("https://blog.example.com/ignored"));
   window.dispatchEvent(Object.assign(new window.Event("pageshow"), { persisted: true }));
