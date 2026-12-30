@@ -106,12 +106,14 @@
     {
       "plugin": "plugin-ncm",
       "surface": "music-card",
-      "interfaces": ["script-injection", "js-api"],
+      "interfaces": ["script-injection", "js-api", "css-vars"],
       "sources": {
-        "src/common/head-contract.ts": "data-music-card-api"
+        "src/common/head-contract.ts": "data-music-card-api",
+        "src/styles/base.css": "--ncm-player-accent",
+        "src/styles/content.css": "--ncm-card-accent"
       },
-      "checks": ["20261227-guards", "20261227-ncm-static", "20261227-ncm-browser"],
-      "checkedDigest": "32c41ce4de4c753c07d98694383b5e7d9131f736a314453e0c53c70b6fca8a88"
+      "checks": ["20261230-guards", "20261230-navigation", "20261230-ncm-static"],
+      "checkedDigest": "0924fa2f11f8f80e46410d49bd11aab422e2750fdd13035ef24a77319c407ecf"
     },
     {
       "plugin": "auth-passkey",
@@ -147,12 +149,13 @@
     {
       "plugin": "PluginContactForm",
       "surface": "contact-form-css-variables",
-      "interfaces": ["css-vars"],
+      "interfaces": ["css-vars", "script-injection"],
       "sources": {
-        "src/styles/base.css": "--halo-contact-form-auto-color-modal-bg"
+        "src/styles/base.css": "--halo-contact-form-stack-offset",
+        "src/common/head-contract.ts": "findReusedContactFormLoader"
       },
-      "checks": ["20261227-contactform-static"],
-      "checkedDigest": "c1493c75496acf54e0d18e8a22e5f27a7a021b371c0164e2c026adce5ee041c8"
+      "checks": ["20261230-guards", "20261230-navigation", "20261230-contactform-static"],
+      "checkedDigest": "6b3c43f045c30d52e5611b9a8021681a6622d580d9d77fce224495c145647f55"
     },
     {
       "plugin": "PluginLightGallery",
@@ -464,6 +467,38 @@
       "scope": "PluginContactForm 2.1.2 双代表单 CSS 变量（--halo-contact-form-* / --cf-*）静态核对",
       "evidence": "src/styles/base.css 规范化印章为 surface=css-vars contract=2.1.2 并保留双代 CSS 变量；本地 /archives/editor-feature-demo 探测到注入数为 0（插件处于禁用状态）。",
       "exclusions": "本地插件禁用未做运行态实测；上游 2.1.3 为闭源单选校验修复无公开源码，按规范保持 2.1.2 静态契约。"
+    },
+    "20261230-guards": {
+      "date": "2026-12-30",
+      "kind": "static",
+      "result": "passed",
+      "scope": "PluginContactForm 2.2.0 与 plugin-ncm 1.0.12 静态契约守卫扩容校验",
+      "evidence": "pnpm build && pnpm exec tsc --noEmit && pnpm check（含 node scripts/plugin-contracts.mjs、verify:theme-updates、prettier:check、eslint .）通过；覆盖 ContactForm 10 个自定义元素宿主、双代 CSS 变量、color-scheme、--halo-contact-form-stack-offset 以及 plugin-ncm 零公开限流配置端点轮询守卫。",
+      "exclusions": "仅当前仓库静态契约守卫，不替代实站 2.2.0 / 1.0.12 浏览器运行态复核。"
+    },
+    "20261230-navigation": {
+      "date": "2026-12-30",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "Swup 局部换页、ContactForm 加载器复用与离页清理、plugin-ncm card.js/card.css 复用及印章一致性夹具校验",
+      "evidence": "pnpm test:coverage 55/55 全部通过（行覆盖率 98.18%、分支 88.81%、函数 97.11%）。",
+      "exclusions": "模拟 DOM 夹具不替代真实浏览器渲染、音频出声播放与表单提交写链。"
+    },
+    "20261230-ncm-static": {
+      "date": "2026-12-30",
+      "kind": "static",
+      "result": "passed",
+      "scope": "plugin-ncm 1.0.12 源码差异与三处印章对齐、小播放器/文章卡片水合前选择器及零公开限流端点轮询静态核对",
+      "evidence": "已核对上游 v1.0.10...v1.0.12（a2ba47c4baaa20b0f6432bb5acc1eeb3b36fbf28）源码差异确认前台小播放器、card.css/card.js（含 data-music-page-enabled）与 Swup 协议零破坏；src/common/head-contract.ts、src/styles/base.css 与 src/styles/content.css 印章更新为 1.0.12；全仓零 /apis/api.music.5ee.net/v1alpha1/{branding,providers,config-defaults} 调用；本地 Halo Pro 2.28.1 只读探测已装 plugin-ncm 1.0.11（STARTED）。",
+      "exclusions": "本地已装 1.0.11（已实测版本仍为 1.0.10），1.0.12 待实站升级后人工复核 Folia Emoji 占位封面、LRC 整秒/双括号时间戳与 NAS Showcase 封面票据。"
+    },
+    "20261230-contactform-static": {
+      "date": "2026-12-30",
+      "kind": "static",
+      "result": "passed",
+      "scope": "PluginContactForm 2.2.0 全部 10 个自定义元素宿主双代 CSS 变量（--halo-contact-form-* / --cf-*）、color-scheme、--halo-contact-form-stack-offset、错误提示高亮及加载器复用静态核对",
+      "evidence": "已核对 2.1.3 与 2.2.0 发行说明及商店元数据（requires >=2.28.0）；src/styles/base.css 与 src/common/head-contract.ts 印章更新为 2.2.0，在根与全部 10 个 halo-contact-form* 宿主上同步覆写双代变量、color-scheme（兼容暗色与自定义亮色调色板并高于 :host/@layer 默认语义色）、--halo-contact-form-stack-offset: 5.5rem 及错误提示色（#ef4444/#dc2626）；本地 Halo Pro 2.28.1 只读探测已装 PluginContactForm 2.1.3（DISABLED）。",
+      "exclusions": "闭源发行无公开源码 diff，且本地已装 2.1.3 处于禁用状态，未做运行态实测；2.1.3 单选校验与 2.2.0 前台语义主题色对比度待实站启用并升级后人工复核。"
     }
   }
 }

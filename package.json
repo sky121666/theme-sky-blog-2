@@ -1,7 +1,7 @@
 {
   "name": "theme-sky-blog-2",
   "type": "module",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "license": "MIT",
   "engines": {
     "node": ">=24.15.0",

@@ -107,8 +107,54 @@ const NCM_CARD_CSS_VARIABLES = [
 
 const NCM_PLAYER_CSS_VARIABLES = ["--ncm-player-accent", "--ncm-player-glass-tint"];
 
+const CONTACT_FORM_CSS_VARIABLES = [
+  "--halo-contact-form-auto-color-modal-bg",
+  "--halo-contact-form-color-bg",
+  "--halo-contact-form-color-text",
+  "--halo-contact-form-bg-input",
+  "--halo-contact-form-color-border",
+  "--halo-contact-form-color-input",
+  "--halo-contact-form-color-label",
+  "--halo-contact-form-color-primary",
+  "--halo-contact-form-color-primary-text",
+  "--halo-contact-form-color-error",
+  "--halo-contact-form-color-danger",
+  "--halo-contact-form-border-radius",
+  "--halo-contact-form-font-family",
+  "--halo-contact-form-stack-offset",
+  "--cf-surface",
+  "--cf-surface-muted",
+  "--cf-on-surface",
+  "--cf-muted",
+  "--cf-control-background",
+  "--cf-control-color",
+  "--cf-border",
+  "--cf-primary",
+  "--cf-on-primary",
+  "--cf-danger",
+  "--cf-error",
+  "--cf-radius",
+  "--cf-font-family",
+];
+
+const CONTACT_FORM_HOSTS = [
+  "halo-contact-form",
+  "halo-contact-form-single",
+  "halo-contact-form-auto-loader",
+  "halo-contact-form-auto-display",
+  "halo-contact-form-floating",
+  "halo-contact-form-popup",
+  "halo-contact-form-trigger",
+  "halo-contact-form-legacy",
+  "halo-contact-form-toast",
+  "halo-contact-form-toast-container",
+];
+
 const FORBIDDEN_LOTTERY_API_PATTERN =
   /\bsourceToken\b|\bdrawSource\b|api\.lottery\.xhhao\.com|\/lotteries\/[^'"`\s]*\/recover/;
+
+const FORBIDDEN_NCM_PUBLIC_API_PATTERN =
+  /\/apis\/api\.music\.5ee\.net\/v1alpha1\/(?:branding|providers|config-defaults)/;
 
 function addIssue(issues, area, message) {
   issues.push(`[${area}] ${message}`);
@@ -354,7 +400,7 @@ export function validatePluginContracts(files) {
     "lottery 必须保留空态暗色覆写规则",
   );
 
-  // plugin-ncm 1.0.10 player/card CSS variables, pre-hydration selector, and head attributes
+  // plugin-ncm 1.0.12 player/card CSS variables, pre-hydration selector, and head attributes
   for (const variable of NCM_PLAYER_CSS_VARIABLES) {
     if (!hasCssVariableDeclaration(darkScope, variable)) addIssue(issues, "ncm-css", `缺少小播放器变量 ${variable}`);
   }
@@ -365,6 +411,34 @@ export function validatePluginContracts(files) {
   for (const variable of NCM_CARD_CSS_VARIABLES) {
     if (!hasCssVariableDeclaration(ncmCardScope, variable)) addIssue(issues, "ncm-css", `缺少音乐卡片变量 ${variable}`);
   }
+
+  // PluginContactForm 2.2.0 dual-generation CSS variables, 10 custom element hosts, color-scheme, and stack offset
+  const contactFormHostScope = extractCssRuleBody(
+    baseCss,
+    /html\.terminal-theme\s+:is\([\s\S]*?halo-contact-form-toast-container\s*\)\s*\{/,
+  );
+  for (const variable of CONTACT_FORM_CSS_VARIABLES) {
+    if (!hasCssVariableDeclaration(darkScope, variable))
+      addIssue(issues, "contact-form-css", `暗色根作用域缺少联系表单变量 ${variable}`);
+    if (!hasCssVariableDeclaration(contactFormHostScope, variable))
+      addIssue(issues, "contact-form-css", `自定义元素宿主作用域缺少联系表单变量 ${variable}`);
+  }
+  for (const host of CONTACT_FORM_HOSTS) {
+    expectPattern(
+      issues,
+      "contact-form-css",
+      baseCss,
+      new RegExp(`\\b${host}\\b`),
+      `base.css 必须覆盖联系表单宿主 ${host}`,
+    );
+  }
+  expectIncludes(
+    issues,
+    "contact-form-css",
+    contactFormHostScope,
+    "color-scheme: dark",
+    "联系表单宿主必须同步声明 color-scheme",
+  );
 
   const headContract = files["src/common/head-contract.ts"];
   for (const marker of ["data-music-page-enabled", "data-music-card-api", "data-legacy-card-api"]) {
@@ -439,6 +513,9 @@ export function validateRepository(rootDirectory) {
     const source = readFileSync(resolve(rootDirectory, relPath), "utf8");
     if (FORBIDDEN_LOTTERY_API_PATTERN.test(source)) {
       addIssue(issues, "lottery-api", `不得引用已移除的 lottery 字段或无验证码找回端点：${relPath}`);
+    }
+    if (FORBIDDEN_NCM_PUBLIC_API_PATTERN.test(source)) {
+      addIssue(issues, "ncm-api", `不得直接轮询已接入按 IP 限流的 plugin-ncm 公开配置端点：${relPath}`);
     }
   }
   return { issues };

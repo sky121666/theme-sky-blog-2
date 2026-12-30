@@ -377,7 +377,7 @@ test("auth-passkey 3.0.0 layer compatibility, DOM hooks, OIDC redirect_uri and r
   }
 });
 
-test("lottery 1.1.1 and plugin-ncm 1.0.10 stamps align with unified contract guards", () => {
+test("lottery 1.1.1, plugin-ncm 1.0.12, and PluginContactForm 2.2.0 stamps align with unified contract guards", () => {
   const rootDirectory = fileURLToPath(new URL("..", import.meta.url));
   assert.deepEqual(validateRepository(rootDirectory).issues, []);
 
@@ -385,11 +385,13 @@ test("lottery 1.1.1 and plugin-ncm 1.0.10 stamps align with unified contract gua
   const baseCss = read("src/styles/base.css");
   const headContract = read("src/common/head-contract.ts");
   assert.match(contentCss, /@halo-contract plugin=lottery surface=css-vars contract=1\.1\.1/);
-  assert.match(contentCss, /@halo-contract plugin=plugin-ncm surface=css-vars contract=1\.0\.10/);
-  assert.match(baseCss, /@halo-contract plugin=plugin-ncm surface=css-vars contract=1\.0\.10/);
+  assert.match(contentCss, /@halo-contract plugin=plugin-ncm surface=css-vars contract=1\.0\.12/);
+  assert.match(baseCss, /@halo-contract plugin=plugin-ncm surface=css-vars contract=1\.0\.12/);
+  assert.match(baseCss, /@halo-contract plugin=PluginContactForm surface=css-vars contract=2\.2\.0/);
+  assert.match(headContract, /@halo-contract plugin=PluginContactForm surface=script-injection contract=2\.2\.0/);
   assert.match(
     headContract,
-    /@halo-contract plugin=plugin-ncm surface=script-injection,js-api,custom:music-card contract=1\.0\.10/,
+    /@halo-contract plugin=plugin-ncm surface=script-injection,js-api,custom:music-card contract=1\.0\.12/,
   );
 });
 

@@ -69,26 +69,103 @@ html.terminal-theme.color-scheme-dark {
   --halo-cw-mark-bg-color: color-mix(in srgb, var(--terminal-text) 24%, transparent);
   --halo-cw-content-img-max-width: 100%;
 
-  /* @halo-contract plugin=plugin-ncm surface=css-vars contract=1.0.10 */
+  /* @halo-contract plugin=plugin-ncm surface=css-vars contract=1.0.12 */
   /* plugin-ncm mini-player */
   --ncm-player-accent: var(--terminal-text);
   --ncm-player-glass-tint: color-mix(in srgb, var(--terminal-bg) 88%, var(--terminal-text));
 
-  /* @halo-contract plugin=PluginContactForm surface=css-vars contract=2.1.2 */
-  /* PluginContactForm 2.1.2 */
+  /* @halo-contract plugin=PluginContactForm surface=css-vars contract=2.2.0 */
+  /* PluginContactForm 2.2.0 dual-generation variables & stack offset */
   --halo-contact-form-auto-color-modal-bg: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
+  --halo-contact-form-color-bg: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
+  --halo-contact-form-color-text: var(--terminal-reading-text);
   --halo-contact-form-bg-input: transparent;
   --halo-contact-form-color-border: var(--terminal-dim);
-  --halo-contact-form-color-input: var(--terminal-text);
-  --halo-contact-form-color-label: var(--terminal-dim);
+  --halo-contact-form-color-input: var(--terminal-reading-text);
+  --halo-contact-form-color-label: var(--terminal-secondary);
   --halo-contact-form-color-primary: var(--terminal-text);
+  --halo-contact-form-color-primary-text: var(--terminal-bg);
+  --halo-contact-form-color-error: #ef4444;
+  --halo-contact-form-color-danger: #ef4444;
   --halo-contact-form-border-radius: 0px;
   --halo-contact-form-font-family: var(--terminal-font-family);
+  --halo-contact-form-stack-offset: 5.5rem;
   --cf-surface: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
+  --cf-surface-muted: color-mix(in srgb, var(--terminal-bg) 88%, var(--terminal-text));
   --cf-on-surface: var(--terminal-reading-text);
+  --cf-muted: var(--terminal-secondary);
   --cf-control-background: transparent;
+  --cf-control-color: var(--terminal-reading-text);
   --cf-border: var(--terminal-dim);
   --cf-primary: var(--terminal-text);
+  --cf-on-primary: var(--terminal-bg);
+  --cf-danger: #ef4444;
+  --cf-error: #ef4444;
+  --cf-radius: 0px;
+  --cf-font-family: var(--terminal-font-family);
+}
+
+html.terminal-theme
+  :is(
+    halo-contact-form,
+    halo-contact-form-single,
+    halo-contact-form-auto-loader,
+    halo-contact-form-auto-display,
+    halo-contact-form-floating,
+    halo-contact-form-popup,
+    halo-contact-form-trigger,
+    halo-contact-form-legacy,
+    halo-contact-form-toast,
+    halo-contact-form-toast-container
+  ) {
+  --halo-contact-form-auto-color-modal-bg: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
+  --halo-contact-form-color-bg: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
+  --halo-contact-form-color-text: var(--terminal-reading-text);
+  --halo-contact-form-bg-input: transparent;
+  --halo-contact-form-color-border: var(--terminal-dim);
+  --halo-contact-form-color-input: var(--terminal-reading-text);
+  --halo-contact-form-color-label: var(--terminal-secondary);
+  --halo-contact-form-color-primary: var(--terminal-text);
+  --halo-contact-form-color-primary-text: var(--terminal-bg);
+  --halo-contact-form-color-error: #ef4444;
+  --halo-contact-form-color-danger: #ef4444;
+  --halo-contact-form-border-radius: 0px;
+  --halo-contact-form-font-family: var(--terminal-font-family);
+  --halo-contact-form-stack-offset: 5.5rem;
+  --cf-surface: color-mix(in srgb, var(--terminal-bg) 94%, var(--terminal-text));
+  --cf-surface-muted: color-mix(in srgb, var(--terminal-bg) 88%, var(--terminal-text));
+  --cf-on-surface: var(--terminal-reading-text);
+  --cf-muted: var(--terminal-secondary);
+  --cf-control-background: transparent;
+  --cf-control-color: var(--terminal-reading-text);
+  --cf-border: var(--terminal-dim);
+  --cf-primary: var(--terminal-text);
+  --cf-on-primary: var(--terminal-bg);
+  --cf-danger: #ef4444;
+  --cf-error: #ef4444;
+  --cf-radius: 0px;
+  --cf-font-family: var(--terminal-font-family);
+  color-scheme: dark;
+}
+
+html.terminal-theme:is(.color-scheme-light, [data-color-scheme="light"])
+  :is(
+    halo-contact-form,
+    halo-contact-form-single,
+    halo-contact-form-auto-loader,
+    halo-contact-form-auto-display,
+    halo-contact-form-floating,
+    halo-contact-form-popup,
+    halo-contact-form-trigger,
+    halo-contact-form-legacy,
+    halo-contact-form-toast,
+    halo-contact-form-toast-container
+  ) {
+  --halo-contact-form-color-error: #dc2626;
+  --halo-contact-form-color-danger: #dc2626;
+  --cf-danger: #dc2626;
+  --cf-error: #dc2626;
+  color-scheme: light;
 }
 
 html.terminal-theme,

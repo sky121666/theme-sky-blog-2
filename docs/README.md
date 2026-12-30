@@ -1,8 +1,8 @@
 # 文档总览
 
-**Sky Blog 2 v1.5.3** · 最低支持 Halo `2.28.1+` · 设置入口：**外观 → 主题 → Sky Blog 2 → 主题设置**
+**Sky Blog 2 v1.5.4** · 最低支持 Halo `2.28.1+` · 设置入口：**外观 → 主题 → Sky Blog 2 → 主题设置**
 
-[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-2) · [最新 v1.5.3](./release-1.5.3.md) · [验收记录](./upgrade-2026-09-24.md#latest-2026-12-21)
+[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-2) · [最新 v1.5.4](./release-1.5.4.md) · [验收记录](./upgrade-2026-09-24.md#latest-2026-12-21)
 
 ## 文档索引
 
@@ -17,4 +17,4 @@
 
 ## 历史版本
 
-[v1.5.3](./release-1.5.3.md) · [v1.5.2](./release-1.5.2.md) · [v1.5.1](./release-1.5.1.md) · [v1.5.0](./release-1.5.0.md) · [v1.4.1](./release-1.4.1.md) · [v1.4.0](./release-1.4.0.md) · [v1.3.1](./release-1.3.1.md) · [v1.3.0](./release-1.3.0.md) · [v1.2.13](./release-1.2.13.md)
+[v1.5.4](./release-1.5.4.md) · [v1.5.3](./release-1.5.3.md) · [v1.5.2](./release-1.5.2.md) · [v1.5.1](./release-1.5.1.md) · [v1.5.0](./release-1.5.0.md) · [v1.4.1](./release-1.4.1.md) · [v1.4.0](./release-1.4.0.md) · [v1.3.1](./release-1.3.1.md) · [v1.3.0](./release-1.3.0.md) · [v1.2.13](./release-1.2.13.md)

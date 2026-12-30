@@ -21,6 +21,7 @@ const LG_INIT =
     "",
   );
 
+/* @halo-contract plugin=PluginContactForm surface=script-injection contract=2.2.0 */
 export function findReusedContactFormLoader(currentHead: HTMLHeadElement, nextHead: HTMLHeadElement, origin: string) {
   const owner = 'script[src="/contact-form/embed.js"]';
   const path = "/plugins/PluginContactForm/assets/static/contact-form-loader.iife.js";
@@ -67,7 +68,7 @@ export function findUnusedLightGalleryResources(nextDoc: Document, pageUrl: URL)
   return out;
 }
 
-/* @halo-contract plugin=plugin-ncm surface=script-injection,js-api,custom:music-card contract=1.0.10 */
+/* @halo-contract plugin=plugin-ncm surface=script-injection,js-api,custom:music-card contract=1.0.12 */
 const CARD_ROOT = "/plugins/plugin-ncm/assets/static/";
 function findMusicCardAssets(head: HTMLHeadElement, pageUrl: URL) {
   const styles = head.querySelectorAll<HTMLLinkElement>(
