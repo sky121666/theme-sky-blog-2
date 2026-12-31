@@ -110,6 +110,12 @@ function resolveProgrammaticNavigationUrl(url: string, current = new URL(window.
 
 const isPrimaryClick = (e: MouseEvent) =>
   !e.defaultPrevented && e.button === 0 && !e.ctrlKey && !e.shiftKey && !e.metaKey && !e.altKey;
+const hasNativeLinkTarget = (el: Element) => {
+  const targetAttr = el.getAttribute("target")?.toLowerCase();
+  return el.hasAttribute("download") || Boolean(targetAttr && targetAttr !== "_self");
+};
+const isFullNavigationAnchor = (el: Element) =>
+  Boolean(el.closest('[data-no-swup], [data-navigation="full"], [rel~="external"]'));
 const reportUnsafeNavigation = () =>
   dispatchRuntimeStatus({
     level: "error",
@@ -218,15 +224,7 @@ export class PartialPageNavigator {
     if (event.type === "pointerout" || !anchor || event.buttons > 0) return;
     if (this.fullNavigationPending || currentPageRequiresFullNavigationExit()) return;
     if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
-    const rawHref = anchor.getAttribute("href");
-    if (!rawHref || anchor.hasAttribute("download")) return;
-    const targetAttr = anchor.getAttribute("target")?.toLowerCase();
-    if (
-      (targetAttr && targetAttr !== "_self") ||
-      anchor.closest('[data-no-swup], [data-navigation="full"], [rel~="external"]')
-    )
-      return;
-    if (!resolveNavigationUrl(rawHref, window.location.href)) return;
+    if (hasNativeLinkTarget(anchor) || isFullNavigationAnchor(anchor)) return;
     const target = this.linkTarget(anchor);
     if (target && withoutHash(target) !== withoutHash(this.displayedUrl) && !shouldBypassPartialNavigation(target)) {
       this.hoverTimer = window.setTimeout(() => {
@@ -309,7 +307,7 @@ export class PartialPageNavigator {
 
   private linkTarget(el: Element) {
     const href = el.getAttribute("href");
-    if (!href) return null;
+    if (href === null) return null;
     const rawBase = document.head.querySelector("base[href]")?.getAttribute("href");
     const base = (rawBase && resolveNavigationUrl(rawBase, this.displayedUrl)) || this.displayedUrl;
     const resolved = resolveNavigationUrl(href, base);
@@ -318,8 +316,7 @@ export class PartialPageNavigator {
 
   private ignoreVisit(el?: Element, event?: Event) {
     if (!el || !(event instanceof MouseEvent)) return false;
-    const targetAttr = el.getAttribute("target")?.toLowerCase();
-    if (!isPrimaryClick(event) || el.hasAttribute("download") || (targetAttr && targetAttr !== "_self")) return true;
+    if (!isPrimaryClick(event) || hasNativeLinkTarget(el)) return true;
 
     const target = this.linkTarget(el);
     if (!target) {
@@ -336,7 +333,7 @@ export class PartialPageNavigator {
       this.fullNavigationPending ||
       shouldBypassPartialNavigation(target) ||
       currentPageRequiresFullNavigationExit() ||
-      el.closest('[data-no-swup], [data-navigation="full"], [rel~="external"]')
+      isFullNavigationAnchor(el)
     ) {
       event.preventDefault();
       this.navigateFully(target);
@@ -695,14 +692,17 @@ export function startPartialNavigation() {
 export function navigateWithFullReload(url: string) {
   const target = resolveProgrammaticNavigationUrl(url, navigationController?.currentPageUrl);
   if (!target) return (reportUnsafeNavigation(), false);
-  if (navigationController && (target.protocol === "http:" || target.protocol === "https:")) {
+  const isHttp = target.protocol === "http:" || target.protocol === "https:";
+  if (navigationController && isHttp) {
     return navigationController.navigateFully(target);
   }
-  document.dispatchEvent(
-    new CustomEvent<FullNavigationEventDetail>(NAVIGATION_FULL_RELOAD_EVENT, {
-      detail: { targetUrl: target.toString() },
-    }),
-  );
+  if (isHttp) {
+    document.dispatchEvent(
+      new CustomEvent<FullNavigationEventDetail>(NAVIGATION_FULL_RELOAD_EVENT, {
+        detail: { targetUrl: target.toString() },
+      }),
+    );
+  }
   try {
     window.location.assign(target.href);
   } catch {

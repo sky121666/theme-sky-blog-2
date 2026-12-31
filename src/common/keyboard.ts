@@ -6,14 +6,10 @@ export function isInteractiveEventTarget(event: Event) {
   return event.composedPath().some((t) => t instanceof Element && t !== main && t.matches(INTERACTIVE_SELECTOR));
 }
 
+export function hasIgnoredKeyboardModifiers(event: KeyboardEvent) {
+  return event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.ctrlKey || event.metaKey;
+}
+
 export function shouldIgnoreGlobalKeyboardEvent(event: KeyboardEvent) {
-  return (
-    event.defaultPrevented ||
-    event.isComposing ||
-    event.repeat ||
-    event.altKey ||
-    event.ctrlKey ||
-    event.metaKey ||
-    isInteractiveEventTarget(event)
-  );
+  return hasIgnoredKeyboardModifiers(event) || isInteractiveEventTarget(event);
 }

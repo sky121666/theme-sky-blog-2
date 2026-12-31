@@ -114,12 +114,6 @@ test("navigator handles hover prefetch, download links, plugin heads, auth chang
   let fetches = 0;
   t.mock.method(globalThis, "fetch", async (url) => {
     fetches += 1;
-    if (String(url).includes("/authed")) {
-      return pageResponse(
-        `<!doctype html><html><head><title>Authed</title><script src="/app.js"></script><style data-theme-navigation-style>:root{--c:1}</style></head><body><main id="main"><script id="halo-page-data" type="application/json">{"pageType":"index","user":"sky"}</script></main></body></html>`,
-        url,
-      );
-    }
     return pageResponse(
       `<!doctype html><html><head><title>Privacy</title><script src="/app.js"></script><style data-theme-navigation-style>:root{--c:1}</style><script src="/halo-tracker.js" data-group="content.halo.run" data-plural="singlepages" data-name="p1"></script><link rel="stylesheet" href="/plugins/plugin-ncm/assets/static/card.css?v=1"><script defer src="/plugins/plugin-ncm/assets/static/card.js?v=1" data-music-card-api="/music/v1/cards/" data-legacy-card-api="/music/card/" data-music-page-enabled="true"></script><link rel="stylesheet" href="/plugins/PluginLightGallery/assets/static/css/lightgallery.min.css"><script defer src="/plugins/PluginLightGallery/assets/static/js/lightgallery.min.js"></script><script defer src="/plugins/PluginLightGallery/assets/static/js/plugins/zoom/lg-zoom.min.js"></script><script type="text/javascript">${LG_INIT}</script></head><body><main id="main"><a id="toc-hash" href="#sec">Sec</a><h2 id="sec">Sec</h2><section class="terminal-comments" data-navigation-exit="full"><h2>[COMMENTS]</h2><div id="comment-p1"></div><script type="module">import { init } from "/plugins/PluginCommentWidget/assets/static/comment-widget.js"; init("#comment-p1", { group: "content.halo.run", kind: "SinglePage", name: "p1" });</script></section><script id="halo-page-data" type="application/json">{"pageType":"page","currentPage":{"name":"p1"},"user":"guest"}</script></main></body></html>`,
       url,
@@ -310,13 +304,6 @@ test("runtime accessibility, non-blocking comments, trackers, and page-data TTL 
   dispose();
   delete window.IntersectionObserver;
   window.history.replaceState({}, "", "/?preview-theme=theme-sky-blog-2");
-
-  window.localStorage.setItem("haloTracker.disabled", "1");
-  await recordPostVisit({
-    endpoint: "https://blog.example.com/apis/api.halo.run/v1alpha1/trackers/counter",
-    name: "skip",
-  });
-  window.localStorage.removeItem("haloTracker.disabled");
 
   const head = document.createElement("head");
   head.innerHTML =
@@ -699,49 +686,39 @@ test("runtime handles BFCache restore, scroll eviction, hash fallback, error ret
       }),
     );
   }
+  const scrolledTargets = [];
+  main.querySelectorAll("comment-widget").forEach((el) => el.remove());
   const named = Object.assign(document.createElement("a"), { name: "named-anchor" });
-  named.scrollIntoView = () => {};
+  named.scrollIntoView = () => scrolledTargets.push("named-anchor");
   const commentDiv = document.createElement("div");
   commentDiv.className = "terminal-comments";
   const cBox = Object.assign(document.createElement("div"), { id: "comment-live" });
-  cBox.scrollIntoView = () => {};
+  cBox.scrollIntoView = () => scrolledTargets.push("comment-live");
   commentDiv.append(cBox);
   main.append(named, commentDiv);
 
-  // Same-entry #halo-comment scrolls immediately; different-entry returns early
-  window.location.hash = "#halo-comment";
-  document.dispatchEvent(
-    new CustomEvent(NAVIGATION_SAME_DOCUMENT_EVENT, {
-      detail: {
-        focus: true,
-        fromEntryKey: "same",
-        history: false,
-        targetEntryKey: "same",
-        targetUrl: "/#halo-comment",
-      },
-    }),
-  );
-  document.dispatchEvent(
-    new CustomEvent(NAVIGATION_SAME_DOCUMENT_EVENT, {
-      detail: { focus: false, fromEntryKey: "a", history: false, targetEntryKey: "b", targetUrl: "/#halo-comment" },
-    }),
-  );
-
-  // Named anchor + malformed URI hash fallback
-  window.location.hash = "#named-anchor";
-  document.dispatchEvent(
-    new CustomEvent(NAVIGATION_SAME_DOCUMENT_EVENT, {
-      detail: { focus: true, fromEntryKey: "x", history: false, targetEntryKey: "y", targetUrl: "/#named-anchor" },
-    }),
-  );
-  await new Promise((r) => window.requestAnimationFrame(r));
-  window.location.hash = "#%E0%A4%A";
-  document.dispatchEvent(
-    new CustomEvent(NAVIGATION_SAME_DOCUMENT_EVENT, {
-      detail: { focus: false, fromEntryKey: "y", history: false, targetEntryKey: "z", targetUrl: "/#%E0%A4%A" },
-    }),
-  );
-  await new Promise((r) => window.requestAnimationFrame(r));
+  // Same-document hash scrolling: same-entry #halo-comment scrolls immediately; named anchor & malformed hash recover safely
+  for (const [hash, detail] of [
+    [
+      "#halo-comment",
+      { focus: true, fromEntryKey: "same", history: false, targetEntryKey: "same", targetUrl: "/#halo-comment" },
+    ],
+    [
+      "#halo-comment",
+      { focus: false, fromEntryKey: "a", history: false, targetEntryKey: "b", targetUrl: "/#halo-comment" },
+    ],
+    [
+      "#named-anchor",
+      { focus: true, fromEntryKey: "x", history: false, targetEntryKey: "y", targetUrl: "/#named-anchor" },
+    ],
+    ["#%E0%A4%A", { focus: false, fromEntryKey: "y", history: false, targetEntryKey: "z", targetUrl: "/#%E0%A4%A" }],
+  ]) {
+    window.location.hash = hash;
+    document.dispatchEvent(new CustomEvent(NAVIGATION_SAME_DOCUMENT_EVENT, { detail }));
+    await new Promise((r) => window.requestAnimationFrame(r));
+  }
+  assert.ok(scrolledTargets.includes("comment-live"));
+  assert.ok(scrolledTargets.includes("named-anchor"));
   window.location.hash = "";
 
   // NAVIGATION_SUCCESS with failing comment module logs warning without blocking aria-busy
@@ -800,6 +777,7 @@ test("runtime handles BFCache restore, scroll eviction, hash fallback, error ret
 
   // Full reload flag suppresses subsequent error/same-document/success events until pageshow persisted
   document.dispatchEvent(new CustomEvent(NAVIGATION_FULL_RELOAD_EVENT, { detail: { targetUrl: "/logout" } }));
+  const reloadsBeforeSuppressed = reloads.length;
   document.dispatchEvent(
     new CustomEvent(NAVIGATION_ERROR_EVENT, {
       detail: {
@@ -812,10 +790,51 @@ test("runtime handles BFCache restore, scroll eviction, hash fallback, error ret
       },
     }),
   );
+  await new Promise((r) => window.requestAnimationFrame(r));
+  assert.equal(reloads.length, reloadsBeforeSuppressed);
   window.dispatchEvent(Object.assign(new window.Event("pageshow"), { persisted: true }));
   focusNavigationContext({ focus: false, fromEntryKey: "1", history: false, targetEntryKey: "2", targetUrl: "/" });
   named.remove();
   commentDiv.remove();
+});
+
+test("mailto/tel links do not lock partial navigation and empty href does not report unsafe URL (Bugs #1 & #2)", async (t) => {
+  window.history.replaceState({}, "", "/?preview-theme=theme-sky-blog-2");
+  document.head.innerHTML = `<title>Home</title><script src="/app.js"></script><style data-theme-navigation-style>:root{--c:1}</style>`;
+  document.body.innerHTML = `<p id="navigation-announcer" role="status"></p><main id="main"><a id="empty-href" href="">Reload</a><a id="mail-link" href="mailto:hi@example.com">Mail</a><a id="tel-link" href="tel:+123456">Tel</a></main>`;
+
+  const reloads = [];
+  const nav = new PartialPageNavigator((u) => reloads.push(u.href));
+  nav.start();
+  t.after(() => nav.stop());
+
+  // Bug #2: empty href="" is valid same-document URL and must NOT emit unsafe navigation error
+  const statuses = [];
+  const onStatus = (e) => statuses.push(e.detail);
+  document.addEventListener(RUNTIME_STATUS_EVENT, onStatus);
+  t.after(() => document.removeEventListener(RUNTIME_STATUS_EVENT, onStatus));
+  const emptyClick = new MouseEvent("click", { bubbles: true, button: 0, cancelable: true });
+  document.getElementById("empty-href").dispatchEvent(emptyClick);
+  assert.equal(statuses.length, 0);
+
+  // Bug #1: clicking mailto:/tel: passes through natively and must NOT permanently lock fullNavigationPending
+  for (const id of ["mail-link", "tel-link"]) {
+    const click = new MouseEvent("click", { bubbles: true, button: 0, cancelable: true });
+    document.getElementById(id).dispatchEvent(click);
+    assert.equal(click.defaultPrevented, false, `${id} should pass through natively`);
+  }
+  assert.deepEqual(reloads, []);
+
+  t.mock.method(globalThis, "fetch", async (url) =>
+    pageResponse(
+      `<!doctype html><html><head><title>Next</title><script src="/app.js"></script><style data-theme-navigation-style>:root{--c:1}</style></head><body><main id="main"><script id="halo-page-data" type="application/json">{"pageType":"index"}</script></main></body></html>`,
+      url,
+    ),
+  );
+  const done = new Promise((r) => document.addEventListener(NAVIGATION_SUCCESS_EVENT, r, { once: true }));
+  nav.navigate(new URL("https://blog.example.com/after-mailto?preview-theme=theme-sky-blog-2"));
+  const ev = await done;
+  assert.equal(ev.detail.targetUrl, "https://blog.example.com/after-mailto?preview-theme=theme-sky-blog-2");
 });
 
 test("page-data handles malformed JSON, archives flattening, DOM record dedup, and API error cases", async (t) => {

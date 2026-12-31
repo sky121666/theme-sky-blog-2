@@ -13,8 +13,7 @@ export function getSuggestions(input: string, currentPath: string, isPost?: bool
   const dirPart = slash >= 0 ? rawArg.slice(0, slash + 1) : "";
   const fileLower = (slash >= 0 ? rawArg.slice(slash + 1) : rawArg).toLowerCase();
   const lookupPath = dirPart ? resolvePath(dirPart, currentPath) : normalizePath(currentPath);
-  const rawContent = getDirectoryContent(lookupPath);
-  if (!rawContent) return [];
+  const rawContent = getDirectoryContent(lookupPath) ?? [];
 
   const dirContent =
     !dirPart && lookupPath === "~/blog" && window.haloData?.pageType === "index"

@@ -46,14 +46,18 @@ function clearActiveEffects() {
   }
 }
 
-function measureSourceTitleRect(detail: NavigationEventDetail): SourceTitleRect | null {
-  if (detail.history || prefersReducedMotion()) return null;
-  let targetPathname: string;
+function toPathname(raw: string): string | null {
   try {
-    targetPathname = new URL(detail.targetUrl, window.location.href).pathname;
+    return new URL(raw, window.location.href).pathname;
   } catch {
     return null;
   }
+}
+
+function measureSourceTitleRect(detail: NavigationEventDetail): SourceTitleRect | null {
+  if (detail.history || prefersReducedMotion()) return null;
+  const targetPathname = toPathname(detail.targetUrl);
+  if (!targetPathname) return null;
 
   const candidate =
     detail.triggerElement?.closest<HTMLElement>(".home-file-row:not(.terminal-directory-row)") ??
@@ -62,12 +66,7 @@ function measureSourceTitleRect(detail: NavigationEventDetail): SourceTitleRect 
 
   const anchor =
     candidate instanceof HTMLAnchorElement ? candidate : candidate.querySelector<HTMLAnchorElement>("a[href]");
-  if (!anchor) return null;
-  try {
-    if (new URL(anchor.href, window.location.href).pathname !== targetPathname) return null;
-  } catch {
-    return null;
-  }
+  if (!anchor || toPathname(anchor.href) !== targetPathname) return null;
 
   const titleEl =
     candidate.querySelector<HTMLElement>("[data-source-title], .home-file-title span") ??
@@ -78,29 +77,15 @@ function measureSourceTitleRect(detail: NavigationEventDetail): SourceTitleRect 
 }
 
 function findReturnedPostRow(main: HTMLElement, fromPermalink: string): HTMLElement | null {
-  let expectedPath: string;
-  try {
-    expectedPath = new URL(fromPermalink, window.location.href).pathname;
-  } catch {
-    return null;
-  }
+  const expectedPath = toPathname(fromPermalink);
+  if (!expectedPath) return null;
   for (const row of main.querySelectorAll<HTMLElement>("[data-post-record][data-post-permalink]")) {
     const raw = row.dataset.postPermalink;
     if (!raw) continue;
-    try {
-      if (new URL(raw, window.location.href).pathname === expectedPath)
-        return row.closest<HTMLElement>(".home-file-row") ?? row;
-    } catch {
-      // Ignore malformed dataset permalink.
-    }
+    if (toPathname(raw) === expectedPath) return row.closest<HTMLElement>(".home-file-row") ?? row;
   }
   for (const link of main.querySelectorAll<HTMLAnchorElement>(".home-file-row a[href], a.home-file-row[href]")) {
-    try {
-      if (new URL(link.href, window.location.href).pathname === expectedPath)
-        return link.closest<HTMLElement>(".home-file-row");
-    } catch {
-      // Ignore malformed href.
-    }
+    if (toPathname(link.href) === expectedPath) return link.closest<HTMLElement>(".home-file-row");
   }
   return null;
 }

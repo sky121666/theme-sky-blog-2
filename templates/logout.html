@@ -4,17 +4,28 @@
     xmlns:th="https://www.thymeleaf.org"
     th:replace="~{gateway_fragments/layout :: layout(title = ${(#locale.language == 'zh' ? '退出登录' : 'Sign out') + ' - ' + site.title}, head = ~{::head}, body = ~{::body})}"
   >
-    <head>
+    <th:block th:fragment="head">
       <style>
-        /* 覆盖 main.css 中 .auth-form-terminal button 的 !important 样式 */
         .auth-form-terminal .logout-btn {
-          margin-top: 0 !important;
-          padding: 0.75rem 1rem !important;
-          width: auto !important;
-          flex: 1 !important;
+          margin-top: 0;
+          width: auto;
+          flex: 1;
+        }
+
+        .auth-form-terminal .logout-abort-btn {
+          color: var(--terminal-text);
+          border-color: var(--terminal-text);
+          text-decoration: none;
+        }
+
+        .auth-form-terminal .logout-abort-btn:hover,
+        .auth-form-terminal .logout-abort-btn:focus-visible {
+          color: var(--terminal-text);
+          background: color-mix(in srgb, var(--terminal-text) 12%, transparent);
+          text-decoration: none;
         }
       </style>
-    </head>
+    </th:block>
     <th:block th:fragment="body">
       <div class="terminal-login-wrapper w-full">
         <!-- The Form Container -->
@@ -43,38 +54,25 @@
               <!-- Confirm Logout Button -->
               <button
                 type="submit"
-                class="logout-btn terminal-btn-primary group relative flex items-center justify-center overflow-hidden transition-all duration-300"
+                class="logout-btn group relative flex items-center justify-center overflow-hidden border-2 border-terminal-green px-4 py-3 font-bold tracking-widest text-terminal-green uppercase transition-all hover:bg-terminal-green hover:text-terminal-black"
               >
-                <!-- Holographic scanline effect -->
-                <div
-                  class="absolute inset-0 -translate-y-full bg-gradient-to-b from-transparent via-terminal-black/20 to-transparent transition-transform duration-1000 group-hover:translate-y-full"
-                ></div>
-
                 <span
-                  class="relative z-10 flex items-center justify-center leading-none font-bold tracking-widest whitespace-nowrap"
+                  class="relative z-10 flex items-center justify-center font-mono leading-none font-bold tracking-widest whitespace-nowrap"
                 >
-                  <span class="mr-2 text-terminal-black opacity-50 transition-opacity group-hover:opacity-100"
-                    >[Y]</span
-                  >
+                  <span class="mr-2 opacity-75 transition-opacity group-hover:opacity-100">[Y]</span>
                   CONFIRM
                 </span>
-
-                <!-- Decorative corners -->
-                <div class="absolute top-0 left-0 h-2 w-2 border-t-2 border-l-2 border-terminal-black opacity-50"></div>
-                <div
-                  class="absolute right-0 bottom-0 h-2 w-2 border-r-2 border-b-2 border-terminal-black opacity-50"
-                ></div>
               </button>
 
               <!-- Cancel / Provide an easy way to go back -->
               <a
                 th:href="@{/}"
-                class="group relative flex !h-auto flex-1 items-center justify-center overflow-hidden border border-terminal-green px-4 py-3 text-terminal-green transition-all duration-300 hover:bg-terminal-green/10"
+                class="logout-abort-btn group relative flex !h-auto flex-1 items-center justify-center overflow-hidden border border-terminal-green px-4 py-3 text-terminal-green transition-all duration-300 hover:bg-terminal-green/10"
               >
                 <span
-                  class="relative z-10 flex items-center justify-center leading-none font-bold tracking-widest whitespace-nowrap"
+                  class="relative z-10 flex items-center justify-center font-mono leading-none font-bold tracking-widest whitespace-nowrap"
                 >
-                  <span class="mr-2 text-terminal-green/50 transition-colors group-hover:text-terminal-green">[N]</span>
+                  <span class="mr-2 opacity-75 transition-opacity group-hover:opacity-100">[N]</span>
                   ABORT
                 </span>
 

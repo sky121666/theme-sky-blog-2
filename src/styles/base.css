@@ -148,26 +148,6 @@ html.terminal-theme
   color-scheme: dark;
 }
 
-html.terminal-theme:is(.color-scheme-light, [data-color-scheme="light"])
-  :is(
-    halo-contact-form,
-    halo-contact-form-single,
-    halo-contact-form-auto-loader,
-    halo-contact-form-auto-display,
-    halo-contact-form-floating,
-    halo-contact-form-popup,
-    halo-contact-form-trigger,
-    halo-contact-form-legacy,
-    halo-contact-form-toast,
-    halo-contact-form-toast-container
-  ) {
-  --halo-contact-form-color-error: #dc2626;
-  --halo-contact-form-color-danger: #dc2626;
-  --cf-danger: #dc2626;
-  --cf-error: #dc2626;
-  color-scheme: light;
-}
-
 html.terminal-theme,
 body {
   background-color: var(--terminal-bg);
@@ -559,16 +539,6 @@ strong,
   }
 }
 
-/* Terminal Cursor */
-.cursor {
-  display: inline-block;
-  width: 10px;
-  height: 1.2em;
-  background-color: var(--terminal-text);
-  vertical-align: middle;
-  animation: cursor 1s infinite step-end;
-}
-
 /* CRT Flicker Keyframes (distinct from Tailwind's interactive `flicker` utility) */
 @keyframes crt-flicker {
   0%,
@@ -587,11 +557,6 @@ strong,
   }
 }
 
-/* Terminal Input Caret */
-.caret-terminal-green {
-  caret-color: var(--terminal-text);
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -607,7 +572,6 @@ strong,
   }
 
   .animate-flicker,
-  .animate-scanline,
   .animate-pulse,
   .animate-blink,
   .animate-cursor {
@@ -626,9 +590,4 @@ input::placeholder {
 
 input:focus::placeholder {
   color: transparent;
-}
-
-/* Fix text wrapping */
-.whitespace-nowrap {
-  white-space: nowrap;
 }

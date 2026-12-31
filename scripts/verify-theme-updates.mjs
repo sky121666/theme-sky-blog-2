@@ -102,7 +102,7 @@ const checks = [
     file: "templates/modules/layout.html",
     message: "authentication links must bypass partial navigation via data-navigation=full",
     test: (content) =>
-      /th:href="@\{\/login\}"[\s\S]*?data-navigation="full"/.test(content) &&
+      /th:href="@\{\/login\}"[^>]*data-navigation="full"/.test(content) &&
       /th:href="@\{\/logout\}"[^>]*data-navigation="full"/.test(content),
   },
   {

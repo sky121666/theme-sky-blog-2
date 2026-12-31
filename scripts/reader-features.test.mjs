@@ -83,7 +83,7 @@ test("TOC deduplicates duplicate author IDs (C4), updates on DOM mutations, and 
   dup2.remove();
 });
 
-test("binary-search scroll-spy, reading progress, and post keyboard shortcuts work accurately", async () => {
+test("binary-search scroll-spy, reading progress, and post keyboard shortcuts work accurately", async (t) => {
   const main = document.getElementById("main");
   const viewer = Alpine.$data(document.getElementById("viewer"));
   const content = document.querySelector(".terminal-content");
@@ -106,11 +106,16 @@ test("binary-search scroll-spy, reading progress, and post keyboard shortcuts wo
   assert.equal(viewer.readingProgress, 50);
   assert.equal(viewer.activeHeadingId, hB.id);
 
-  // Hash-override at scroll limit + PageUp & Shift+Space branches
+  // Hash-override at scroll limit + offscreen bottom hash ignored when scrolled back to top (Bug #5)
   window.location.hash = `#${encodeURIComponent("章节 #2%")}`;
   main.scrollTop = 1000;
   viewer.syncActiveHeading(0, 500, main);
   assert.equal(viewer.activeHeadingId, "章节 #2%");
+  existingH2.getBoundingClientRect = () => ({ top: 900 });
+  main.scrollTop = 0;
+  viewer.syncActiveHeading(0, 500, main);
+  assert.equal(viewer.activeHeadingId, hB.id);
+  existingH2.getBoundingClientRect = () => ({ top: 320 });
   window.location.hash = "";
 
   const scrolls = [];
@@ -163,11 +168,30 @@ test("binary-search scroll-spy, reading progress, and post keyboard shortcuts wo
     }),
   );
 
+  const beforeJumpScrolls = scrolls.length;
   scrollMainToTop();
   scrollMainToBottom();
+  assert.deepEqual(scrolls.slice(beforeJumpScrolls), [
+    ["to", 0],
+    ["to", 1500],
+  ]);
   assert.equal(scrollToArticleHeading(99), "jump: heading 99 not found");
   assert.equal(scrollToArticleHeading(1), null);
-  assert.match(await copyArticleLink(), /Copy|Link:/);
+
+  const origClipboard = Object.getOwnPropertyDescriptor(window.navigator, "clipboard");
+  t.after(() => {
+    if (origClipboard) Object.defineProperty(window.navigator, "clipboard", origClipboard);
+    else delete window.navigator.clipboard;
+  });
+  Object.defineProperty(window.navigator, "clipboard", { configurable: true, value: undefined });
+  assert.equal(await copyArticleLink(), "Copy unavailable. Link: https://blog.example.com/article");
+  let writtenLink = "";
+  Object.defineProperty(window.navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: async (value) => (writtenLink = value) },
+  });
+  assert.equal(await copyArticleLink(), "Copied current article link.");
+  assert.equal(writtenLink, "https://blog.example.com/article");
   assert.match((await dispatchCommand("toc", "", "~/blog")).output, /Alpha/);
 });
 

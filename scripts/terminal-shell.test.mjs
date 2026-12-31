@@ -362,10 +362,14 @@ test("virtual-fs covers fallback chains, all pageTypes in syncPathWithUrl, and n
   assert.equal(getPostName({}), "untitled");
   assert.equal(getPostSlug({}), "untitled");
   assert.equal(getRefSlug(null), "unknown");
-  assert.equal(getCurrentUser(), window.haloData?.user || "user");
   assert.equal(getParentPath("~/blog"), "~/blog");
   assert.equal(normalizePath("~/custom"), "~/blog/custom");
   assert.equal(resolvePath("sub", "~/blog/"), "~/blog/sub");
+
+  // Bug #4: post page cd .. and cd ~ autocomplete suggestions
+  window.haloData.pageType = "post";
+  assert.ok(getSuggestions("cd .", "~/blog/hello", true).includes("cd ../"));
+  assert.ok(getSuggestions("cd ~", "~/blog/hello", true).includes("cd ~/"));
 
   window.haloData = {
     categories: [

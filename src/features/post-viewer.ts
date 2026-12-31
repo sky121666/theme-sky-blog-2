@@ -26,10 +26,6 @@ export function registerPostViewerComponent() {
       stopTrackingToc: null as (() => void) | null,
       tocItems: [] as ArticleTocItem[],
 
-      get scrollBehavior(): ScrollBehavior {
-        return getPreferredScrollBehavior();
-      },
-
       destroy() {
         this.unbindListeners();
         this.stopTrackingToc?.();
@@ -58,10 +54,10 @@ export function registerPostViewerComponent() {
         };
         if (event.key in byMap) {
           event.preventDefault();
-          main.scrollBy({ behavior: this.scrollBehavior, top: byMap[event.key] });
+          main.scrollBy({ behavior: getPreferredScrollBehavior(), top: byMap[event.key] });
         } else if (event.key === "End" || event.key === "Home") {
           event.preventDefault();
-          main.scrollTo({ behavior: this.scrollBehavior, top: event.key === "End" ? main.scrollHeight : 0 });
+          main.scrollTo({ behavior: getPreferredScrollBehavior(), top: event.key === "End" ? main.scrollHeight : 0 });
         }
       },
 
@@ -181,7 +177,8 @@ export function registerPostViewerComponent() {
             const targetEl = resolveEl(hashIdx);
             const atLimit = Boolean(main && height > 0 && Math.ceil(main.scrollTop + height) >= main.scrollHeight);
             const targetTop = targetEl ? targetEl.getBoundingClientRect().top : Infinity;
-            if (!nextActiveId || (atLimit && targetTop >= top && targetTop < top + height)) nextActiveId = decoded;
+            const targetVisible = targetTop >= top && targetTop < top + height;
+            if (targetVisible && (!nextActiveId || atLimit)) nextActiveId = decoded;
           }
         }
 

@@ -42,7 +42,7 @@ const { logError, logWarn } = await import("../src/common/logger.ts");
 const { NAVIGATION_COMPLETE_EVENT, NAVIGATION_FULL_RELOAD_EVENT, NAVIGATION_START_EVENT } =
   await import("../src/common/navigation.ts");
 const { RUNTIME_STATUS_EVENT, dispatchPageReady } = await import("../src/common/runtime-events.ts");
-const { disconnectSearchModalObserver, initUiActions } = await import("../src/common/ui-actions.ts");
+const { initUiActions } = await import("../src/common/ui-actions.ts");
 const { setCopyButtonState } = await import("../src/features/code-blocks.ts");
 const { canLoadAsciiTitle, registerAsciiTitleComponent } = await import("../src/features/ascii-title.ts");
 const { initContinuity, resetContinuityForTests } = await import("../src/features/continuity.ts");
@@ -94,6 +94,9 @@ test("ascii-title, figlet-fonts, typewriter, and logger utilities operate cleanl
   document.head.append(origScript);
   const ascii = document.getElementById("ascii");
   assert.equal(canLoadAsciiTitle(ascii), true);
+  ascii.setAttribute("aria-hidden", "true");
+  assert.equal(canLoadAsciiTitle(ascii), true);
+  ascii.removeAttribute("aria-hidden");
   ascii.hidden = true;
   assert.equal(canLoadAsciiTitle(ascii), false);
   ascii.hidden = false;
@@ -114,14 +117,21 @@ test("ascii-title, figlet-fonts, typewriter, and logger utilities operate cleanl
   const tw = document.getElementById("tw");
   await t.waitFor(() => assert.equal(tw.textContent, "ls"));
 
-  // C19: typewriter preserves Unicode surrogate pairs (emoji) without lone surrogates
+  // C19: typewriter preserves Unicode surrogate pairs (emoji) without lone surrogates on intermediate ticks
   const emojiTw = document.createElement("span");
   emojiTw.setAttribute("x-data", "typewriter('🚀ok', 5)");
   emojiTw.setAttribute("x-text", "display");
   document.body.append(emojiTw);
+  const snapshots = [];
+  const obs = new MutationObserver(() => snapshots.push(emojiTw.textContent));
+  obs.observe(emojiTw, { characterData: true, childList: true, subtree: true });
   Alpine.initTree(emojiTw);
   await t.waitFor(() => assert.equal(emojiTw.textContent, "🚀ok"));
-  assert.equal(/[\uD800-\uDFFF]/.test(emojiTw.textContent.replace("🚀", "")), false);
+  obs.disconnect();
+  assert.ok(snapshots.length >= 2, "should capture intermediate typewriter ticks");
+  for (const snap of [...snapshots, emojiTw.textContent]) {
+    assert.equal(snap.isWellFormed(), true, `lone surrogate detected in "${snap}"`);
+  }
 
   document.documentElement.setAttribute("data-debug", "");
   const logs = [];
@@ -155,13 +165,22 @@ test("file-list keyboard navigation, FLIP continuity, and returned-row highlight
   outside.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "j" }));
   assert.equal(sawInteractive, true);
 
-  // Exercise ArrowUp wrap + reducedMotion continuity & typewriter branches
+  // Exercise ArrowUp wrap + reducedMotion typewriter branch with real assertions
   window.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "ArrowUp" }));
+  await Promise.resolve();
+  assert.equal(document.activeElement, firstLink);
+  window.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "ArrowUp" }));
+  await Promise.resolve();
+  assert.equal(document.activeElement, document.getElementById("second"));
+
   reducedMotion = true;
   const rmTw = document.createElement("span");
-  rmTw.setAttribute("x-data", "typewriter('fast', 10)");
+  rmTw.setAttribute("x-data", "typewriter('fast', 50)");
+  rmTw.setAttribute("x-text", "display");
   document.body.append(rmTw);
   Alpine.initTree(rmTw);
+  await Alpine.nextTick();
+  assert.equal(rmTw.textContent, "fast");
   reducedMotion = false;
 
   // Forward FLIP + cancellation + back return flash
@@ -314,12 +333,11 @@ test("ui-actions handle SearchWidget focus & style, source-back depth, and copy-
   wrapper.replaceChildren(secondForm);
   await Promise.resolve();
   assert.equal(secondForm.shadowRoot.querySelector("style[data-theme-search-selected]"), null);
-  // Pending observer cancels cleanly on navigation start or explicit disconnect
+  // Pending observer cancels cleanly on navigation start
   wrapper.replaceChildren();
   searchBtn.click();
   document.dispatchEvent(new CustomEvent(NAVIGATION_START_EVENT, { detail: { targetUrl: "/posts/c" } }));
   document.dispatchEvent(new CustomEvent(NAVIGATION_COMPLETE_EVENT, { detail: { targetUrl: "/posts/c" } }));
-  disconnectSearchModalObserver();
 
   // C15: fileListNav Enter passes through download and target="_blank" without preventDefault
   const first = document.getElementById("first");

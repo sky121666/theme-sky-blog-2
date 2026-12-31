@@ -41,10 +41,16 @@
         </div>
         <div class="terminal-shell-header-meta mt-2 flex flex-wrap gap-x-4 gap-y-2">
           <div th:if="${theme.config.features?.show_login != false}" class="text-xs text-terminal-dim">
-            <a th:if="${#authentication.name == 'anonymousUser'}" th:href="@{/login}" class="hover:text-terminal-green"
+            <a
+              th:if="${#authentication.name == 'anonymousUser'}"
+              th:href="@{/login}"
+              class="inline-flex min-h-10 items-center hover:text-terminal-green md:min-h-0"
               >[LOGIN]</a
             >
-            <a th:if="${#authentication.name != 'anonymousUser'}" th:href="@{/logout}" class="hover:text-terminal-green"
+            <a
+              th:if="${#authentication.name != 'anonymousUser'}"
+              th:href="@{/logout}"
+              class="inline-flex min-h-10 items-center hover:text-terminal-green md:min-h-0"
               >[LOGOUT]</a
             >
           </div>
@@ -73,34 +79,11 @@
           <th:block th:replace="~{modules/layout :: siteLinks}" />
         </nav>
         <div class="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
-          <div th:if="${theme.config.footer?.icp}">
-            <a
-              href="https://beian.miit.gov.cn/"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
-              th:text="${theme.config.footer.icp}"
-            ></a>
-          </div>
-          <div th:if="${theme.config.footer?.police_icp}">
-            <a
-              href="http://www.beian.gov.cn/portal/registerSystemInfo"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
-            >
-              <span th:text="${theme.config.footer.police_icp}"></span>
-            </a>
-          </div>
-          <div>
-            &copy; <span th:text="${#dates.year(#dates.createNow())}"></span> <span th:text="${site.title}"></span>
-          </div>
+          <th:block th:replace="~{modules/layout :: footerMeta}" />
         </div>
       </footer>
     </div>
-    <th:block th:if="${theme.config.footer?.custom_head}">
-      <th:block th:utext="${theme.config.footer.custom_head}"></th:block>
-    </th:block>
+    <th:block th:replace="~{modules/layout :: customFooterCode}" />
     <halo:footer />
   </body>
 </html>

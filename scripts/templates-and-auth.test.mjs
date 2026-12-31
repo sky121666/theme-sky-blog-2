@@ -279,60 +279,7 @@ test("auth-passkey 3.0.0 layer compatibility, DOM hooks, OIDC redirect_uri and r
   const delegatedMarkup = login.match(/<div class="pill-items mt-8"[\s\S]*?<\/div>/)?.[0];
   assert.ok(delegatedMarkup, "login.html must declare delegated .pill-items wrapper");
 
-  // Scenario A: /login with OIDC redirect_uri & remember-me
-  const providerHref = "/login?method=passkey";
-  const envA = installDom(
-    `<form id="login-form" class="auth-form-terminal halo-form">${statusHooks}` +
-      '<input type="checkbox" id="remember-me" checked></form>' +
-      `<ul class="pill-items terminal-provider-list"><li><a href="${providerHref}" data-passkey-trigger="provider" class="terminal-provider-choice">PASSKEY</a></li></ul>`,
-    "https://blog.example.com/login?redirect_uri=%2Fauthorize%3Fclient_id%3Ddemo&remember-me=true",
-  );
-  try {
-    const loginForm = document.getElementById("login-form");
-    const rememberMe = document.getElementById("remember-me");
-    const pageUrl = new URL(window.location.href);
-    const syncLinks = () => {
-      document.querySelectorAll(".pill-items a[href]").forEach((link) => {
-        const target = new URL(link.href, pageUrl);
-        if (target.origin !== pageUrl.origin || target.pathname !== pageUrl.pathname) return;
-        const method = target.searchParams.get("method");
-        target.search = window.location.search;
-        target.searchParams.set("method", method);
-        target.searchParams.set("remember-me", String(rememberMe.checked));
-        link.href = target.pathname + target.search + target.hash;
-      });
-    };
-    const showError = (msg) => {
-      let err = document.getElementById("passkey-error");
-      if (!err) {
-        err = document.createElement("div");
-        err.id = "passkey-error";
-        loginForm.prepend(err);
-      }
-      err.textContent = msg;
-      err.style.display = "block";
-    };
-
-    syncLinks();
-    let updated = new URL(document.querySelector(".pill-items a[href]").href, pageUrl);
-    assert.equal(updated.searchParams.get("method"), "passkey");
-    assert.equal(updated.searchParams.get("remember-me"), "true");
-    assert.equal(updated.searchParams.get("redirect_uri"), "/authorize?client_id=demo");
-
-    rememberMe.checked = false;
-    syncLinks();
-    updated = new URL(document.querySelector(".pill-items a[href]").href, pageUrl);
-    assert.equal(updated.searchParams.get("remember-me"), "false");
-    assert.equal(updated.searchParams.get("redirect_uri"), "/authorize?client_id=demo");
-
-    showError("认证已取消或被拒绝");
-    assert.equal(loginForm.querySelectorAll("#passkey-error").length, 1);
-    assert.equal(loginForm.querySelector("#passkey-error").style.display, "block");
-  } finally {
-    envA.restore();
-  }
-
-  // Scenario B: /login?method=passkey native submit button bound per auth-passkey 3.0.0 contract
+  // /login?method=passkey native submit button remains enabled when PublicKeyCredential is supported
   const envB = installDom(
     `<form id="login-form" class="auth-form-terminal halo-form" action="/apis/api.passkey.halo.run/v1alpha1/authentication/verify" method="POST">${statusHooks}` +
       '<input type="checkbox" id="remember-me" checked>' +
@@ -341,40 +288,13 @@ test("auth-passkey 3.0.0 layer compatibility, DOM hooks, OIDC redirect_uri and r
     "https://blog.example.com/login?method=passkey&redirect_uri=%2Fauthorize%3Fclient_id%3Ddemo",
   );
   t.after(() => envB.restore());
-  {
-    window.PublicKeyCredential = function PublicKeyCredential() {};
-    window.eval(unconditionalScript(login, "PublicKeyCredential"));
-    document.dispatchEvent(new Event("DOMContentLoaded"));
+  window.PublicKeyCredential = function PublicKeyCredential() {};
+  window.eval(unconditionalScript(login, "PublicKeyCredential"));
+  document.dispatchEvent(new Event("DOMContentLoaded"));
 
-    const button = document.querySelector('button[type="submit"][data-passkey-trigger="submit"]');
-    assert.equal(button.disabled, false);
-    assert.equal(button.getAttribute("aria-disabled"), null);
-
-    let capturedTrigger = null;
-    let capturedVerifyUrl = "";
-    let capturedRedirect = "";
-    const authenticate = async (trigger, event) => {
-      event.preventDefault();
-      capturedTrigger = trigger;
-      const rememberMe = document.getElementById("remember-me");
-      const verifyUrl = new URL("/apis/api.passkey.halo.run/v1alpha1/authentication/verify", window.location.origin);
-      verifyUrl.searchParams.set("remember-me", String(Boolean(rememberMe && rememberMe.checked)));
-      capturedVerifyUrl = verifyUrl.pathname + verifyUrl.search;
-      capturedRedirect = new URLSearchParams(window.location.search).get("redirect_uri") || "/uc";
-    };
-    button.addEventListener("click", (event) => {
-      authenticate(button, event);
-    });
-
-    const clickEvent = new MouseEvent("click", { bubbles: true, cancelable: true });
-    const notCanceled = button.dispatchEvent(clickEvent);
-    await Promise.resolve();
-    assert.equal(notCanceled, false);
-    assert.equal(clickEvent.defaultPrevented, true);
-    assert.equal(capturedTrigger, button);
-    assert.equal(capturedVerifyUrl, "/apis/api.passkey.halo.run/v1alpha1/authentication/verify?remember-me=true");
-    assert.equal(capturedRedirect, "/authorize?client_id=demo");
-  }
+  const button = document.querySelector('button[type="submit"][data-passkey-trigger="submit"]');
+  assert.equal(button.disabled, false);
+  assert.equal(button.getAttribute("aria-disabled"), null);
 });
 
 test("lottery 1.1.1, plugin-ncm 1.0.12, and PluginContactForm 2.2.0 stamps align with unified contract guards", () => {

@@ -111,7 +111,7 @@
 }
 
 .terminal-gateway #login-form .form-input-stack input {
-  padding-inline-end: 2.75rem;
+  padding-inline-end: 2.75rem !important;
 }
 
 .terminal-gateway #login-form > .form-item > button[type="submit"] {
@@ -253,7 +253,7 @@
   margin-bottom: 1.5rem;
 }
 
-.terminal-gateway .auth-form-terminal a {
+.terminal-gateway .auth-form-terminal a:not(.logout-abort-btn) {
   color: var(--terminal-dim);
   font-size: 0.8rem;
   text-decoration: none;
@@ -261,7 +261,7 @@
 }
 
 @media (hover: hover) {
-  .terminal-gateway .auth-form-terminal a:hover {
+  .terminal-gateway .auth-form-terminal a:not(.logout-abort-btn):hover {
     color: var(--terminal-text);
     border-bottom-style: solid;
   }
@@ -551,7 +551,7 @@
 
 /* Ensure input has right padding for icon */
 .auth-form-terminal .form-input-stack input {
-  padding-right: 2.5rem !important;
+  padding-inline-end: 2.5rem !important;
 }
 
 /* ========================================

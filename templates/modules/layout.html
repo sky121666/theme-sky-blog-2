@@ -7,7 +7,6 @@
 >
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <th:block
       th:with="
@@ -336,35 +335,40 @@
               </button>
             </nav>
             <div class="flex flex-col text-right md:flex-row md:gap-4 md:text-left">
-              <div th:if="${theme.config.footer?.icp}">
-                <a
-                  href="https://beian.miit.gov.cn/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
-                  th:text="${theme.config.footer.icp}"
-                ></a>
-              </div>
-              <div th:if="${theme.config.footer?.police_icp}">
-                <a
-                  href="http://www.beian.gov.cn/portal/registerSystemInfo"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
-                >
-                  <span th:text="${theme.config.footer.police_icp}"></span>
-                </a>
-              </div>
-              <div>
-                &copy; <span th:text="${#dates.year(#dates.createNow())}"></span> <span th:text="${site.title}"></span>
-              </div>
+              <th:block th:fragment="footerMeta">
+                <div th:if="${theme.config.footer?.icp}">
+                  <a
+                    href="https://beian.miit.gov.cn/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
+                    th:text="${theme.config.footer.icp}"
+                  ></a>
+                </div>
+                <div th:if="${theme.config.footer?.police_icp}">
+                  <a
+                    href="http://www.beian.gov.cn/portal/registerSystemInfo"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex min-h-10 items-center transition-colors hover:text-terminal-green md:min-h-0"
+                  >
+                    <span th:text="${theme.config.footer.police_icp}"></span>
+                  </a>
+                </div>
+                <div>
+                  &copy; <span th:text="${#dates.year(#dates.createNow())}"></span>
+                  <span th:text="${site.title}"></span>
+                </div>
+              </th:block>
             </div>
           </footer>
         </div>
       </div>
     </div>
-    <th:block th:if="${theme.config.footer?.custom_head}">
-      <th:block th:utext="${theme.config.footer.custom_head}"></th:block>
+    <th:block th:fragment="customFooterCode">
+      <th:block th:if="${theme.config.footer?.custom_head}">
+        <th:block th:utext="${theme.config.footer.custom_head}"></th:block>
+      </th:block>
     </th:block>
     <halo:footer />
   </body>

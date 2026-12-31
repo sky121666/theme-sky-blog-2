@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { installDom } from "./dom-test-helpers.mjs";
 
@@ -545,7 +546,7 @@ test("Property 8 [I9, Bug SinglePage/Post resource bijection]: tracker and comme
   );
 });
 
-test("Property 9 [I10, Bugs code-block idempotency, FLIP spatial bounds, ASCII stale gen]: UI transforms stay idempotent and bounded", async () => {
+test("Property 9 [I10, Bugs code-block idempotency, FLIP spatial bounds, ASCII stale gen]: UI transforms stay idempotent and bounded", async (t) => {
   await forAll(
     "codeblock-and-flip-bounds",
     (rng) => ({
@@ -617,4 +618,41 @@ test("Property 9 [I10, Bugs code-block idempotency, FLIP spatial bounds, ASCII s
     },
     120,
   );
+
+  // ASCII title: <pre aria-hidden="true"> renders normally, and stale generation responses are discarded
+  const origMatchMedia = window.matchMedia;
+  const origFetch = globalThis.fetch;
+  const standardFlf = readFileSync(new URL("../node_modules/figlet/fonts/Standard.flf", import.meta.url), "utf8");
+  t.after(() => {
+    window.matchMedia = origMatchMedia;
+    globalThis.fetch = origFetch;
+  });
+  window.matchMedia = () => ({ addEventListener() {}, matches: true, removeEventListener() {} });
+
+  globalThis.fetch = async () => new Response(standardFlf, { status: 200 });
+  const visibleAscii = document.createElement("pre");
+  visibleAscii.setAttribute("aria-hidden", "true");
+  visibleAscii.setAttribute("x-data", "asciiTitle('SKY', 'Standard')");
+  visibleAscii.setAttribute("x-text", "asciiArt");
+  document.body.append(visibleAscii);
+  Alpine.initTree(visibleAscii);
+  await t.waitFor(() => assert.ok(visibleAscii.textContent.length > 5));
+  Alpine.destroyTree(visibleAscii);
+  visibleAscii.remove();
+
+  let resolveStaleFetch;
+  globalThis.fetch = () => new Promise((resolve) => (resolveStaleFetch = resolve));
+  const staleAscii = document.createElement("pre");
+  staleAscii.setAttribute("aria-hidden", "true");
+  staleAscii.setAttribute("x-data", "asciiTitle('STALE', 'Slant')");
+  staleAscii.setAttribute("x-text", "asciiArt");
+  document.body.append(staleAscii);
+  Alpine.initTree(staleAscii);
+  const staleData = Alpine.$data(staleAscii);
+  await t.waitFor(() => assert.ok(resolveStaleFetch));
+  Alpine.destroyTree(staleAscii);
+  staleAscii.remove();
+  resolveStaleFetch(new Response(standardFlf, { status: 200 }));
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(staleData.asciiArt, "");
 });

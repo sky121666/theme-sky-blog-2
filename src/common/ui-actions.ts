@@ -44,10 +44,6 @@ function armSearchFocusRestoration(trigger: HTMLElement) {
   cancelSearchFocusRestoration = cleanup;
 }
 
-export function disconnectSearchModalObserver() {
-  cancelSearchStyleObservation?.();
-}
-
 function styleSearchSelectedResults() {
   const modal = document.querySelector("search-modal")?.shadowRoot;
   if (!modal) return;

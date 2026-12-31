@@ -1,5 +1,9 @@
 import Alpine from "../common/alpine.ts";
-import { isInteractiveEventTarget, shouldIgnoreGlobalKeyboardEvent } from "../common/keyboard.ts";
+import {
+  hasIgnoredKeyboardModifiers,
+  isInteractiveEventTarget,
+  shouldIgnoreGlobalKeyboardEvent,
+} from "../common/keyboard.ts";
 import { getPreferredScrollBehavior } from "../common/motion.ts";
 import {
   NAVIGATION_COMPLETE_EVENT,
@@ -45,17 +49,7 @@ export function registerFileListNavComponent() {
     },
 
     handleKeydown(event: KeyboardEvent) {
-      if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.repeat ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey
-      ) {
-        return;
-      }
+      if (hasIgnoredKeyboardModifiers(event) || event.shiftKey) return;
       const inCurrentList =
         event.target instanceof Element && this.$el.contains(event.target) && event.target.closest("[data-nav-item]");
       if ((shouldIgnoreGlobalKeyboardEvent(event) && !inCurrentList) || this.items.length === 0) return;

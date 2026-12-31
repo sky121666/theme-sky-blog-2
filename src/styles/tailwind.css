@@ -13,7 +13,6 @@
   --font-mono: var(--terminal-font-family);
 
   --animate-cursor: cursor 1s infinite step-end;
-  --animate-scanline: scanline 8s linear infinite;
   --animate-flicker: flicker 0.15s infinite;
 
   @keyframes cursor {
@@ -23,15 +22,6 @@
     }
     50% {
       opacity: 1;
-    }
-  }
-
-  @keyframes scanline {
-    0% {
-      transform: translateY(0%);
-    }
-    100% {
-      transform: translateY(100%);
     }
   }
 

@@ -16,6 +16,7 @@ import { syncHaloDataFromDocument } from "./page-data.ts";
 import { cleanupPluginGlobalHosts, enhanceContentImages } from "./plugin-content.ts";
 import {
   hydrateColdCommentPage,
+  isHaloCommentHash,
   loadPostCommentWidget,
   observePostComments,
   recordPostVisit,
@@ -84,11 +85,7 @@ function restoreScrollPosition(detail: NavigationEventDetail) {
   cancelPendingScroll();
   const saved = detail.history ? scrollPositions.get(detail.targetEntryKey) : undefined;
   const rawHash = window.location.hash.slice(1);
-  if (
-    !saved &&
-    rawHash &&
-    (rawHash === "halo-comment" || Boolean(new URLSearchParams(rawHash).get("halo-comment")?.trim()))
-  ) {
+  if (!saved && rawHash && isHaloCommentHash(rawHash)) {
     const comment = document.querySelector<HTMLElement>(
       '#main comment-widget, #main .terminal-comments > div[id^="comment-"]',
     );

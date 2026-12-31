@@ -9,7 +9,7 @@ const MEDIA_QUERY = "(min-width: 768px)";
 export function canLoadAsciiTitle(element?: HTMLElement | null) {
   if (!element?.isConnected || !window.matchMedia(MEDIA_QUERY).matches) return false;
   for (let cur: HTMLElement | null = element; cur; cur = cur.parentElement) {
-    if (cur.hidden || cur.getAttribute("aria-hidden") === "true") return false;
+    if (cur.hidden || (cur !== element && cur.getAttribute("aria-hidden") === "true")) return false;
     const style = window.getComputedStyle(cur);
     if (style.display === "none" || style.visibility === "hidden") return false;
   }

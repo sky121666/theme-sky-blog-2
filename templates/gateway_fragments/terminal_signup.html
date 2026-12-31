@@ -446,29 +446,6 @@
         });
       }
 
-      document.querySelectorAll(".toggle-password-btn").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          const targetId = this.getAttribute("data-target");
-          const input = document.getElementById(targetId);
-          const hiddenIcon = this.querySelector(".password-hidden-icon");
-          const displayIcon = this.querySelector(".password-display-icon");
-
-          if (input.type === "password") {
-            input.type = "text";
-            hiddenIcon.style.display = "block";
-            displayIcon.style.display = "none";
-            this.setAttribute("aria-pressed", "true");
-            this.setAttribute("aria-label", "隐藏密码");
-          } else {
-            input.type = "password";
-            hiddenIcon.style.display = "none";
-            displayIcon.style.display = "block";
-            this.setAttribute("aria-pressed", "false");
-            this.setAttribute("aria-label", "显示密码");
-          }
-        });
-      });
-
       if (typeof setupPasswordConfirmation === "function") {
         setupPasswordConfirmation("password", "confirmPassword");
       }

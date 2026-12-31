@@ -28,7 +28,7 @@ export function findReusedContactFormLoader(currentHead: HTMLHeadElement, nextHe
   const sel = `script[defer][src*="${path}?build="]`;
   const loader = currentHead.querySelector<HTMLScriptElement>(sel);
   if (!loader) return undefined;
-  const src = resolveNavigationUrl(loader.getAttribute("src") ?? loader.src, origin);
+  const src = resolveNavigationUrl(loader.getAttribute("src")!, origin);
   return src?.origin === origin &&
     src.pathname === path &&
     currentHead.querySelector(owner) &&

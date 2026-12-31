@@ -78,31 +78,4 @@
       </div>
     </div>
   </div>
-
-  <script>
-    (function () {
-      const toggleButton = document.querySelector(".login-password-toggle-button");
-      const passwordInput = document.getElementById("plainPassword");
-      const hiddenIcon = document.querySelector(".password-hidden-icon");
-      const displayIcon = document.querySelector(".password-display-icon");
-
-      if (toggleButton && passwordInput && hiddenIcon && displayIcon) {
-        toggleButton.addEventListener("click", function () {
-          if (passwordInput.type === "password") {
-            passwordInput.type = "text";
-            hiddenIcon.style.display = "block";
-            displayIcon.style.display = "none";
-            toggleButton.setAttribute("aria-pressed", "true");
-            toggleButton.setAttribute("aria-label", "隐藏密码");
-          } else {
-            passwordInput.type = "password";
-            hiddenIcon.style.display = "none";
-            displayIcon.style.display = "block";
-            toggleButton.setAttribute("aria-pressed", "false");
-            toggleButton.setAttribute("aria-label", "显示密码");
-          }
-        });
-      }
-    })();
-  </script>
 </div>

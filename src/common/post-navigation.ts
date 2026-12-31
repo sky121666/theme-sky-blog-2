@@ -117,6 +117,10 @@ export function hasCommentPageParam(search = window.location.search): boolean {
   return Number.isInteger(page) && page > 0;
 }
 
+export function isHaloCommentHash(rawHash: string): boolean {
+  return rawHash === "halo-comment" || Boolean(new URLSearchParams(rawHash).get("halo-comment")?.trim());
+}
+
 function mountCommentWidget(container: HTMLElement, kind: ContentResourceKind, name: string) {
   const widget = document.createElement("comment-widget") as HTMLElement & Record<string, string>;
   widget.group = POST_GROUP;
@@ -159,7 +163,7 @@ export function observePostComments(main: HTMLElement, { containerId, kind = "Po
   };
   const showForHash = () => {
     const hash = window.location.hash.slice(1);
-    if (hash !== "halo-comment" && !new URLSearchParams(hash).get("halo-comment")?.trim()) return false;
+    if (!isHaloCommentHash(hash)) return false;
     mount();
     if (hash === "halo-comment") {
       window.requestAnimationFrame(() => {
