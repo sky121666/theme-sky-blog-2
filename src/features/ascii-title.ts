@@ -1,6 +1,5 @@
-import figlet from "figlet";
 import Alpine from "../common/alpine.ts";
-import { registerFigletFont } from "../common/figlet-fonts.ts";
+import { loadFiglet, registerFigletFont } from "../common/figlet-fonts.ts";
 import { logError } from "../common/logger.ts";
 import { PAGE_READY_EVENT, type PageReadyDetail } from "../common/runtime-events.ts";
 
@@ -55,8 +54,9 @@ export function registerAsciiTitleComponent() {
       if (!this.title || this.asciiArt || !canLoadAsciiTitle(this.$el)) return;
       const gen = ++this.renderGeneration;
       let selectedFont;
+      let figlet;
       try {
-        selectedFont = await registerFigletFont(this.font);
+        [selectedFont, figlet] = await Promise.all([registerFigletFont(this.font), loadFiglet()]);
       } catch (error) {
         if (gen === this.renderGeneration) {
           logError("Failed to load Figlet font.", error);

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { inflateRawSync } from "node:zlib";
 
 export const PACKAGE_FORBIDDEN_PATTERNS = [
   /^pnpm-lock\.yaml$/,
@@ -28,7 +29,7 @@ export const REQUIRED_PACKAGE_FILES = [
   "templates/archives.html",
   "templates/assets/images/theme-icon.png",
   "templates/assets/main.css",
-  "templates/assets/main.iife.js",
+  "templates/assets/main.js",
   "templates/author.html",
   "templates/categories.html",
   "templates/category.html",
@@ -43,6 +44,7 @@ export const REQUIRED_PACKAGE_FILES = [
   ...REQUIRED_FIGLET_FONTS.map((f) => `templates/assets/fonts/${f}.flf`),
 ];
 
+const FIGLET_CHUNK_PATTERN = /^templates\/assets\/figlet-[^/]+\.js$/;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
 const RELEASE_PATH_PATTERN = /^dist\/[A-Za-z0-9][A-Za-z0-9._+-]*\.zip$/;
 export const FIXED_ARCHIVE_TIME = new Date("2000-01-01T00:00:00.000Z");
@@ -83,6 +85,9 @@ export function validatePackageEntries(entries) {
   for (const req of REQUIRED_PACKAGE_FILES) {
     if (!seen.has(req)) errors.push(`Missing required package file: ${req}`);
   }
+  if (!normalized.some((e) => FIGLET_CHUNK_PATTERN.test(e))) {
+    errors.push("Missing required dynamic figlet chunk in templates/assets/figlet-*.js");
+  }
   if (!normalized.some((e) => e.startsWith("templates/") && e.endsWith(".html"))) {
     errors.push("Package must contain at least one template HTML file");
   }
@@ -94,6 +99,7 @@ export function validatePackageMetadata({
   expectedName,
   expectedPackageName,
   expectedVersion,
+  figletChunkBytes,
   packageFileName,
   packageBytes,
   packageManifest,
@@ -114,12 +120,14 @@ export function validatePackageMetadata({
     if (!Number.isSafeInteger(assetSizes[asset]) || assetSizes[asset] <= 0)
       errors.push(`Required package asset is empty: ${asset}`);
   }
+  if (!Number.isSafeInteger(figletChunkBytes) || figletChunkBytes <= 0)
+    errors.push("Required dynamic figlet chunk is missing or empty");
   if (!Number.isSafeInteger(packageBytes) || packageBytes <= 0)
     errors.push("Compressed theme package size is missing or invalid");
   if (errors.length === 0) {
     const fontBytes = REQUIRED_FIGLET_FONTS.reduce((sum, f) => sum + assetSizes[`templates/assets/fonts/${f}.flf`], 0);
     console.info(
-      `Package bytes: css=${assetSizes["templates/assets/main.css"]}, js=${assetSizes["templates/assets/main.iife.js"]}, icon=${assetSizes["templates/assets/images/theme-icon.png"]}, figlet=${fontBytes}, zip=${packageBytes}`,
+      `Package bytes: css=${assetSizes["templates/assets/main.css"]}, js=${assetSizes["templates/assets/main.js"]}, figlet-chunk=${figletChunkBytes}, icon=${assetSizes["templates/assets/images/theme-icon.png"]}, figlet=${fontBytes}, zip=${packageBytes}`,
     );
   }
   return errors;
@@ -152,4 +160,57 @@ export function validatePackageIntegrityRecord({ expectedPackagePath, expectedSh
   if (m[2] !== expectedPackagePath)
     errors.push(`Integrity manifest path ${m[2]} does not match ${expectedPackagePath}`);
   return errors;
+}
+
+const ZIP_EOCD_SIG = 0x06054b50;
+const ZIP_CD_SIG = 0x02014b50;
+const ZIP_LOCAL_SIG = 0x04034b50;
+
+export function parseZipCentralDirectory(buffer) {
+  const minOffset = Math.max(0, buffer.length - 65557);
+  let eocdOffset = -1;
+  for (let offset = buffer.length - 22; offset >= minOffset; offset -= 1) {
+    if (buffer.readUInt32LE(offset) === ZIP_EOCD_SIG) {
+      eocdOffset = offset;
+      break;
+    }
+  }
+  if (eocdOffset === -1) {
+    throw new Error("Invalid ZIP archive: End of Central Directory record not found");
+  }
+
+  const entryCount = buffer.readUInt16LE(eocdOffset + 10);
+  const cdOffset = buffer.readUInt32LE(eocdOffset + 16);
+  const entries = [];
+  let cursor = cdOffset;
+  for (let i = 0; i < entryCount; i += 1) {
+    if (cursor + 46 > buffer.length || buffer.readUInt32LE(cursor) !== ZIP_CD_SIG) {
+      throw new Error(`Invalid ZIP Central Directory header at offset ${cursor}`);
+    }
+    const compressionMethod = buffer.readUInt16LE(cursor + 10);
+    const compressedSize = buffer.readUInt32LE(cursor + 20);
+    const uncompressedSize = buffer.readUInt32LE(cursor + 24);
+    const nameLength = buffer.readUInt16LE(cursor + 28);
+    const extraLength = buffer.readUInt16LE(cursor + 30);
+    const commentLength = buffer.readUInt16LE(cursor + 32);
+    const localHeaderOffset = buffer.readUInt32LE(cursor + 42);
+    const name = buffer.subarray(cursor + 46, cursor + 46 + nameLength).toString("utf8");
+    entries.push({ compressedSize, compressionMethod, localHeaderOffset, name, uncompressedSize });
+    cursor += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
+}
+
+export function readZipEntryText(buffer, entry) {
+  const local = entry.localHeaderOffset;
+  if (local + 30 > buffer.length || buffer.readUInt32LE(local) !== ZIP_LOCAL_SIG) {
+    throw new Error(`Invalid ZIP local file header for ${entry.name}`);
+  }
+  const nameLength = buffer.readUInt16LE(local + 26);
+  const extraLength = buffer.readUInt16LE(local + 28);
+  const dataStart = local + 30 + nameLength + extraLength;
+  const payload = buffer.subarray(dataStart, dataStart + entry.compressedSize);
+  if (entry.compressionMethod === 0) return payload.toString("utf8");
+  if (entry.compressionMethod === 8) return inflateRawSync(payload).toString("utf8");
+  throw new Error(`Unsupported ZIP compression method ${entry.compressionMethod} for ${entry.name}`);
 }

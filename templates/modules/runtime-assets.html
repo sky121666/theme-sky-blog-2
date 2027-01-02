@@ -4,4 +4,8 @@
   rel="stylesheet"
   th:href="@{/assets/main.css(v=${theme.spec.version},r='3cf6556dfe55')}"
 />
-<script th:fragment="script" th:src="@{/assets/main.iife.js(v=${theme.spec.version},r='1b3d78e3c147')}" defer></script>
+<script
+  th:fragment="script"
+  type="module"
+  th:src="@{/assets/main.js(v=${theme.spec.version},r='abf2c2f4ec0f')}"
+></script>

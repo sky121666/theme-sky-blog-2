@@ -1,7 +1,7 @@
 {
   "name": "theme-sky-blog-2",
   "type": "module",
-  "version": "1.5.5",
+  "version": "1.5.6",
   "license": "MIT",
   "engines": {
     "node": ">=24.15.0",
@@ -10,7 +10,7 @@
   "scripts": {
     "build": "node scripts/check-release.mjs --when-publishing && tsc && vite build && node scripts/build-theme-package.mjs && pnpm verify:package -- --strict-dist",
     "build-only": "tsc && vite build",
-    "check": "pnpm test:coverage && pnpm verify:plugin-contracts && pnpm prettier:check && pnpm verify:theme-updates && pnpm lint",
+    "check": "node scripts/run-checks.mjs",
     "check:release": "node scripts/check-release.mjs",
     "dev": "vite build --watch",
     "lint": "eslint .",

@@ -5,7 +5,7 @@
 [![Halo](https://img.shields.io/badge/Halo-2.28.1%2B-00ff00)](https://halo.run)
 [![License](https://img.shields.io/badge/License-MIT-green)](https://github.com/sky121666/theme-sky-blog-2/blob/main/LICENSE)
 
-[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-2) · [Halo 应用市场](https://www.halo.run/store/apps/app-1xzraibt) · [Releases](https://github.com/sky121666/theme-sky-blog-2/releases) · [v1.5.5 更新说明](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.5/docs/release-1.5.5.md) · [文档总览](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.5/docs/README.md)
+[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-2) · [Halo 应用市场](https://www.halo.run/store/apps/app-1xzraibt) · [Releases](https://github.com/sky121666/theme-sky-blog-2/releases) · [v1.5.6 更新说明](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.6/docs/release-1.5.6.md) · [文档总览](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.6/docs/README.md)
 
 ## 安装
 
@@ -38,7 +38,7 @@
 | 通用指令 | `search [关键词]` · `back` · `help` · `clear`             | 打开搜索弹窗、返回上页、查看帮助、清屏                      |
 | 阅读键   | `j`/`↓` · `k`/`↑` · `Space`/`PgDn` · `Home`/`End` · `Esc` | 正文滚动、翻页、首尾跳转；`Esc` 退出命令框                  |
 
-完整配置与命令清单见 [使用指南](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.5/docs/guide.md)。
+完整配置与命令清单见 [使用指南](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.6/docs/guide.md)。
 
 ## 插件适配
 
@@ -56,7 +56,7 @@
 | `PluginLightGallery`    | `1.2.1`                                   | 沿用现有正文与 Swup 兼容                                                                                                                |
 | `seo-tools`             | `1.12.1`（静态契约核对）                  | 双层 `th:block` 互斥守卫避免与内置 `seo-meta` 重复输出；Swup 同步 `profile:*`/`itemprop`/`JSON-LD`/`canonical` 与站外重定向静默回退     |
 
-未适配相册、商城、KaTeX、Mermaid、限制阅读与 AI 页面工坊等第三方插件。详情见 [插件适配说明](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.5/docs/plugins.md)。
+未适配相册、商城、KaTeX、Mermaid、限制阅读与 AI 页面工坊等第三方插件。详情见 [插件适配说明](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.6/docs/plugins.md)。
 
 ## 开发
 

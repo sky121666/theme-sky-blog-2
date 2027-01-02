@@ -13,6 +13,14 @@ export function registerPostViewerComponent() {
     let rawItems: ArticleTocItem[] = [];
     let headingEls: (HTMLElement | null)[] = [];
     const idToIndex = new Map<string, number>();
+    let headingOffsets = new Float64Array(0);
+    let hasMissingHeadings = false;
+    let layoutValid = false;
+    let snapBodyOffsetTop = 0;
+    let snapBodyHeight = 0;
+    let snapMainHeight = 0;
+    let snapMainScrollHeight = 0;
+    let lastScrollTop = Number.NaN;
 
     return {
       activeHeadingId: "",
@@ -80,17 +88,110 @@ export function registerPostViewerComponent() {
         const content = this.$el.querySelector<HTMLElement>(".terminal-content");
         if (this.stopTrackingProgress || !main || !content) return;
 
-        const update = () => {
-          const body = content.getBoundingClientRect();
-          const mainTop = main.getBoundingClientRect().top + main.clientTop;
-          const viewportBottom = mainTop + main.clientHeight;
+        const resolveHeadingEl = (idx: number) => {
+          let el = headingEls[idx];
+          if (!el || !el.isConnected) {
+            const found = document.getElementById(rawItems[idx].id);
+            el = headingEls[idx] = found && this.$el.contains(found) ? found : null;
+          }
+          return el;
+        };
+
+        const measureLayout = () => {
+          const mainRect = main.getBoundingClientRect();
+          const mainTop = mainRect.top + main.clientTop;
+          const bodyRect = content.getBoundingClientRect();
+          const scrollTop = main.scrollTop;
+          snapMainHeight = main.clientHeight;
+          snapMainScrollHeight = main.scrollHeight;
+          snapBodyOffsetTop = bodyRect.top - mainTop + scrollTop;
+          snapBodyHeight = bodyRect.height ?? bodyRect.bottom - bodyRect.top;
+
+          const count = rawItems.length;
+          if (headingOffsets.length !== count) headingOffsets = new Float64Array(count);
+          hasMissingHeadings = false;
+          for (let i = 0; i < count; i += 1) {
+            const el = resolveHeadingEl(i);
+            if (el) {
+              headingOffsets[i] = el.getBoundingClientRect().top - mainTop + scrollTop;
+            } else {
+              headingOffsets[i] = Number.NaN;
+              hasMissingHeadings = true;
+            }
+          }
+          lastScrollTop = scrollTop;
+          layoutValid = snapMainHeight > 0 && snapBodyHeight > 0;
+        };
+
+        const syncFromSnapshot = (scrollTop: number) => {
+          const scrolled = scrollTop + snapMainHeight - snapBodyOffsetTop;
           this.readingProgress =
-            main.clientHeight === 0 || viewportBottom < body.top
+            snapMainHeight === 0 || scrolled < 0
               ? 0
-              : viewportBottom >= body.bottom
+              : scrolled >= snapBodyHeight
                 ? 100
-                : Math.floor(((viewportBottom - body.top) / body.height) * 100);
-          this.syncActiveHeading(mainTop, main.clientHeight, main);
+                : Math.floor((scrolled / snapBodyHeight) * 100);
+
+          const count = rawItems.length;
+          if (count === 0) {
+            if (this.activeHeadingId) this.activeHeadingId = "";
+            return;
+          }
+
+          const threshold = scrollTop + Math.min(120, Math.max(32, snapMainHeight * 0.25));
+          let best = -1;
+          if (!hasMissingHeadings) {
+            let lo = 0;
+            let hi = count - 1;
+            while (lo <= hi) {
+              const mid = (lo + hi) >> 1;
+              if (headingOffsets[mid] <= threshold) {
+                best = mid;
+                lo = mid + 1;
+              } else {
+                hi = mid - 1;
+              }
+            }
+          } else {
+            for (let i = 0; i < count; i += 1) {
+              if (headingOffsets[i] <= threshold) best = i;
+            }
+          }
+          let nextActiveId = best >= 0 ? rawItems[best].id : "";
+
+          if (window.location.hash.length > 1) {
+            let decoded = window.location.hash.slice(1);
+            try {
+              decoded = decodeURIComponent(decoded);
+            } catch {
+              // Keep raw hash.
+            }
+            const hashIdx = idToIndex.get(decoded);
+            if (hashIdx !== undefined) {
+              const targetTop = headingOffsets[hashIdx] - scrollTop;
+              const atLimit = snapMainHeight > 0 && Math.ceil(scrollTop + snapMainHeight) >= snapMainScrollHeight;
+              const targetVisible = targetTop >= 0 && targetTop < snapMainHeight;
+              if (targetVisible && (!nextActiveId || atLimit)) nextActiveId = decoded;
+            }
+          }
+
+          if (!nextActiveId && snapMainHeight > 0 && headingOffsets[0] - scrollTop < snapMainHeight) {
+            nextActiveId = rawItems[0].id;
+          }
+          if (this.activeHeadingId !== nextActiveId) this.activeHeadingId = nextActiveId;
+        };
+
+        let pendingScroll = false;
+        const update = () => {
+          const wasScroll = pendingScroll;
+          pendingScroll = false;
+          const scrollTop = main.scrollTop;
+          if (!layoutValid || (wasScroll && scrollTop === lastScrollTop)) {
+            measureLayout();
+          } else {
+            lastScrollTop = scrollTop;
+          }
+          syncFromSnapshot(main.scrollTop);
         };
         const schedule = () => {
           this.scrollFrameId ??= window.requestAnimationFrame(() => {
@@ -98,20 +199,30 @@ export function registerPostViewerComponent() {
             update();
           });
         };
+        const scheduleScroll = () => {
+          pendingScroll = true;
+          schedule();
+        };
+        const scheduleRelayout = () => {
+          layoutValid = false;
+          schedule();
+        };
 
-        const observer = window.ResizeObserver ? new window.ResizeObserver(schedule) : null;
+        const observer = window.ResizeObserver ? new window.ResizeObserver(scheduleRelayout) : null;
         for (const el of [main, this.$el, content]) observer?.observe(el);
-        main.addEventListener("scroll", schedule, { passive: true });
-        window.addEventListener("resize", schedule);
+        main.addEventListener("scroll", scheduleScroll, { passive: true });
+        window.addEventListener("resize", scheduleRelayout);
         window.addEventListener("hashchange", schedule);
         document.addEventListener(NAVIGATION_SAME_DOCUMENT_EVENT, schedule);
         this.stopTrackingProgress = () => {
+          layoutValid = false;
           observer?.disconnect();
-          main.removeEventListener("scroll", schedule);
-          window.removeEventListener("resize", schedule);
+          main.removeEventListener("scroll", scheduleScroll);
+          window.removeEventListener("resize", scheduleRelayout);
           window.removeEventListener("hashchange", schedule);
           document.removeEventListener(NAVIGATION_SAME_DOCUMENT_EVENT, schedule);
         };
+        layoutValid = false;
         update();
       },
 
@@ -205,6 +316,7 @@ export function registerPostViewerComponent() {
       updateToc(items: ArticleTocItem[]) {
         const focused = document.activeElement;
         rawItems = items;
+        layoutValid = false;
         idToIndex.clear();
         headingEls = items.map((item, idx) => {
           idToIndex.set(item.id, idx);

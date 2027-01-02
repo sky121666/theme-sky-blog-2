@@ -5,7 +5,7 @@ import { installDom } from "./dom-test-helpers.mjs";
 
 let reducedMotion = false;
 const environment =
-  installDom(`<!doctype html><html><head><script src="https://blog.example.com/themes/theme-sky-blog-2/assets/main.iife.js?v=1.4.0"></script></head><body>
+  installDom(`<!doctype html><html><head><script type="module" src="https://blog.example.com/themes/theme-sky-blog-2/assets/main.js?v=1.4.0"></script></head><body>
   <header><pre id="ascii" x-data="asciiTitle('SKY', 'Standard')" x-text="asciiArt"></pre></header>
   <span id="tw" x-data="typewriter('ls', 10)" x-text="display"></span>
   <button id="search-btn" data-terminal-action="search">Search</button>

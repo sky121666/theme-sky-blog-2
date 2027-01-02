@@ -1,11 +1,13 @@
-import figlet from "figlet";
 import figletFonts from "../../figlet-fonts.json" with { type: "json" };
+
+type FigletModule = typeof import("figlet").default;
 
 const SUPPORTED_FIGLET_FONTS = figletFonts;
 type SupportedFigletFont = (typeof SUPPORTED_FIGLET_FONTS)[number];
 
 const supportedFontSet = new Set<string>(SUPPORTED_FIGLET_FONTS);
 const fontLoads = new Map<SupportedFigletFont, Promise<void>>();
+let figletPromise: Promise<FigletModule> | null = null;
 const THEME_ASSET_PATH = /\/themes\/[^/]+\/assets\/[^/]+\.(?:js|css)$/i;
 const GENERIC_ASSET_PATH = /\/assets\/[^/]+\.(?:js|css)$/i;
 const initialScript =
@@ -13,7 +15,27 @@ const initialScript =
     ? document.currentScript
     : null;
 
+function resolveModuleAssetUrl(): URL | null {
+  try {
+    if (typeof import.meta !== "undefined" && import.meta.url) {
+      const url = new URL(import.meta.url);
+      if (
+        (url.protocol === "http:" || url.protocol === "https:") &&
+        (THEME_ASSET_PATH.test(url.pathname) || GENERIC_ASSET_PATH.test(url.pathname))
+      ) {
+        return url;
+      }
+    }
+  } catch {
+    // Ignore malformed or unsupported import.meta.url.
+  }
+  return null;
+}
+
 function resolveAssetBaseUrl(): URL | null {
+  const moduleUrl = resolveModuleAssetUrl();
+  if (moduleUrl) return moduleUrl;
+
   const activeScript = document.currentScript instanceof HTMLScriptElement ? document.currentScript : null;
   for (const script of [activeScript, initialScript]) {
     if (!script?.src || (script === initialScript && !script.isConnected)) continue;
@@ -55,13 +77,23 @@ export function normalizeFigletFont(font: string): SupportedFigletFont {
   return supportedFontSet.has(font) ? (font as SupportedFigletFont) : "Standard";
 }
 
+export function loadFiglet(): Promise<FigletModule> {
+  figletPromise ??= import("figlet")
+    .then((mod) => mod.default)
+    .catch((err: unknown) => {
+      figletPromise = null;
+      throw err;
+    });
+  return figletPromise;
+}
+
 export function registerFigletFont(font: string): Promise<SupportedFigletFont> {
   const selected = normalizeFigletFont(font);
   const cached = fontLoads.get(selected);
   if (cached) return cached.then(() => selected);
 
-  const load = fetch(getFigletFontUrl(selected))
-    .then(async (res) => {
+  const load = Promise.all([loadFiglet(), fetch(getFigletFontUrl(selected))])
+    .then(async ([figlet, res]) => {
       if (!res.ok) throw new Error(`Figlet font request returned HTTP ${res.status}.`);
       figlet.parseFont(selected, await res.text());
     })

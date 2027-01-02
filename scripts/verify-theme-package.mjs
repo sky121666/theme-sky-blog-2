@@ -1,22 +1,14 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import {
-  appendFileSync,
-  createReadStream,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { text } from "node:stream/consumers";
 
 import {
   REQUIRED_PACKAGE_FILES,
   createPackageIntegrityRecord,
+  parseZipCentralDirectory,
+  readZipEntryText,
   validatePackageEntries,
   validatePackageMetadata,
   validatePackageSelection,
@@ -55,14 +47,13 @@ function fail(errors) {
   process.exit(1);
 }
 
-async function runArchiveCommand(command, args, readOutput) {
-  const child = spawn(command, args, { stdio: ["ignore", readOutput ? "pipe" : "inherit", "inherit"] });
+async function runArchiveCheck(command, args) {
+  const child = spawn(command, args, { stdio: ["ignore", "inherit", "inherit"] });
   try {
-    const [[code, signal], output] = await Promise.all([once(child, "close"), readOutput?.(child.stdout)]);
+    const [code, signal] = await once(child, "close");
     if (code !== 0) {
       throw new Error(`${command} ${args.join(" ")} failed (${signal ?? `exit ${code}`})`);
     }
-    return output;
   } catch (error) {
     if (error.code === "ENOENT") {
       throw new Error(`Missing ${command} command. Install unzip or run this check in CI.`, { cause: error });
@@ -71,33 +62,31 @@ async function runArchiveCommand(command, args, readOutput) {
   }
 }
 
-async function countBytes(stream) {
-  let bytes = 0;
-  for await (const chunk of stream) {
-    bytes += chunk.byteLength;
-  }
-  return bytes;
-}
-
 const distPackageNames = readdirSync("dist", { withFileTypes: true })
   .filter((entry) => entry.isFile() && entry.name.endsWith(".zip"))
   .map((entry) => entry.name);
 fail(validatePackageSelection({ allowHistorical, distPackageNames, expectedPackageName: packageFileName }));
 
-await runArchiveCommand("unzip", ["-tqq", packagePath]);
-
-const listing = await runArchiveCommand("zipinfo", ["-1", packagePath], text);
-const entries = listing.split(/\r?\n/).filter(Boolean);
+// Run CRC integrity check concurrently with in-memory Central Directory parsing & SHA-256 hashing.
+const crcCheckPromise = runArchiveCheck("unzip", ["-tqq", packagePath]);
+const zipBuffer = readFileSync(packagePath);
+const cdEntries = parseZipCentralDirectory(zipBuffer);
+const entries = cdEntries.map((entry) => entry.name);
 fail(validatePackageEntries(entries));
 
-const packagedTheme = parseThemeMetadata(
-  await runArchiveCommand("unzip", ["-p", packagePath, "theme.yaml"], text),
-  `${packagePath}:theme.yaml`,
-);
+const entryMap = new Map(cdEntries.map((entry) => [entry.name, entry]));
+const themeEntry = entryMap.get("theme.yaml");
+if (!themeEntry) {
+  fail(["Missing required package file: theme.yaml"]);
+}
+const packagedTheme = parseThemeMetadata(readZipEntryText(zipBuffer, themeEntry), `${packagePath}:theme.yaml`);
+
 const assetSizes = {};
 for (const asset of REQUIRED_PACKAGE_FILES.filter((entry) => entry.startsWith("templates/assets/"))) {
-  assetSizes[asset] = await runArchiveCommand("unzip", ["-p", packagePath, asset], countBytes);
+  assetSizes[asset] = entryMap.get(asset)?.uncompressedSize ?? 0;
 }
+const figletChunkEntry = cdEntries.find((entry) => /^templates\/assets\/figlet-[^/]+\.js$/.test(entry.name));
+const figletChunkBytes = figletChunkEntry?.uncompressedSize ?? 0;
 
 fail(
   validatePackageMetadata({
@@ -105,18 +94,17 @@ fail(
     expectedName: expectedTheme.name,
     expectedPackageName: readThemePackageName(),
     expectedVersion: expectedTheme.version,
+    figletChunkBytes,
     packageFileName,
-    packageBytes: statSync(packagePath).size,
+    packageBytes: zipBuffer.byteLength,
     packageManifest,
     packagedTheme,
   }),
 );
 
-const packageHash = createHash("sha256");
-for await (const chunk of createReadStream(packagePath)) {
-  packageHash.update(chunk);
-}
-const packageSha256 = packageHash.digest("hex");
+const packageSha256 = createHash("sha256").update(zipBuffer).digest("hex");
+await crcCheckPromise;
+
 const integrityRecord = createPackageIntegrityRecord({
   packagePath: `dist/${packageFileName}`,
   sha256: packageSha256,

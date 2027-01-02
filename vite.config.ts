@@ -16,7 +16,7 @@ export default defineConfig({
       name: "theme-runtime-assets",
       writeBundle(_options, bundle) {
         const stylesheet = bundle["main.css"];
-        const script = bundle["main.iife.js"];
+        const script = bundle["main.js"];
         if (stylesheet?.type !== "asset" || script?.type !== "chunk") {
           throw new Error("Cannot version the theme assets because the main stylesheet or script is missing.");
         }
@@ -48,7 +48,11 @@ export default defineConfig({
   rel="stylesheet"
   th:href="@{/assets/main.css(v=\${theme.spec.version},r='${revision(stylesheet.source)}')}"
 />
-<script th:fragment="script" th:src="@{/assets/main.iife.js(v=\${theme.spec.version},r='${revision(script.code)}')}" defer></script>
+<script
+  th:fragment="script"
+  type="module"
+  th:src="@{/assets/main.js(v=\${theme.spec.version},r='${revision(script.code)}')}"
+></script>
 `,
         );
       },
@@ -57,11 +61,16 @@ export default defineConfig({
   build: {
     outDir,
     emptyOutDir: true,
-    lib: {
-      entry: path.resolve(__dirname, "src/main.ts"),
-      name: "main",
-      fileName: "main",
-      formats: ["iife"],
+    cssCodeSplit: false,
+    rollupOptions: {
+      input: path.resolve(__dirname, "src/main.ts"),
+      output: {
+        format: "es",
+        entryFileNames: "main.js",
+        chunkFileNames: "[name]-[hash].js",
+        assetFileNames: (assetInfo) =>
+          assetInfo.names.some((n) => n.endsWith(".css")) ? "main.css" : "[name][extname]",
+      },
     },
   },
 });

@@ -11,6 +11,8 @@ import { buildThemePackage } from "./build-theme-package.mjs";
 import {
   REQUIRED_PACKAGE_FILES,
   createPackageIntegrityRecord,
+  parseZipCentralDirectory,
+  readZipEntryText,
   validatePackageEntries,
   validatePackageIntegrityRecord,
   validatePackageMetadata,
@@ -46,8 +48,10 @@ test("package selection, entries, metadata, and SHA-256 integrity records reject
     1,
   );
 
-  assert.deepEqual(validatePackageEntries(REQUIRED_PACKAGE_FILES), []);
-  assert.ok(validatePackageEntries([...REQUIRED_PACKAGE_FILES, "../escape", "package.json"]).length >= 2);
+  const validEntries = [...REQUIRED_PACKAGE_FILES, "templates/assets/figlet-abc123.js"];
+  assert.deepEqual(validatePackageEntries(validEntries), []);
+  assert.ok(validatePackageEntries(REQUIRED_PACKAGE_FILES).length >= 1);
+  assert.ok(validatePackageEntries([...validEntries, "../escape", "package.json"]).length >= 2);
 
   const sizes = Object.fromEntries(
     REQUIRED_PACKAGE_FILES.filter((f) => f.startsWith("templates/assets/")).map((f) => [f, 128]),
@@ -58,6 +62,7 @@ test("package selection, entries, metadata, and SHA-256 integrity records reject
       expectedName: "theme-sky-blog-2",
       expectedPackageName: "theme-sky-blog-2-1.4.0.zip",
       expectedVersion: "1.4.0",
+      figletChunkBytes: 256,
       packageBytes: 2048,
       packageFileName: "theme-sky-blog-2-1.4.0.zip",
       packageManifest: { name: "theme-sky-blog-2", version: "1.4.0" },
@@ -148,18 +153,25 @@ test("single-pass package builder and ESLint matcher rules handle sources, exclu
     "templates/pages/关于 页面.html",
     "theme.yaml",
   ]);
-  const digest1 = createHash("sha256")
-    .update(await readFile(first.packagePath))
-    .digest("hex");
+  const zipBytes = await readFile(first.packagePath);
+  const digest1 = createHash("sha256").update(zipBytes).digest("hex");
   const second = buildThemePackage({ rootDir: dir });
   const digest2 = createHash("sha256")
     .update(await readFile(second.packagePath))
     .digest("hex");
   assert.equal(digest1, digest2);
 
+  const cdEntries = parseZipCentralDirectory(zipBytes);
+  assert.deepEqual(
+    cdEntries.map((e) => e.name),
+    first.files,
+  );
+  const themeEntry = cdEntries.find((e) => e.name === "theme.yaml");
+  assert.match(readZipEntryText(zipBytes, themeEntry), /version: 1\.5\.2/);
+
   const eslint = new ESLint({ cwd: root, cache: false, fix: false });
   assert.equal(await eslint.isPathIgnored("src/common/navigation.ts"), false);
-  assert.equal(await eslint.isPathIgnored("templates/assets/main.iife.js"), true);
+  assert.equal(await eslint.isPathIgnored("templates/assets/main.js"), true);
 });
 
 test("resolveRuntimeAssetVersions falls back to preview-theme when the theme is not active", async (t) => {
@@ -173,9 +185,9 @@ test("resolveRuntimeAssetVersions falls back to preview-theme when the theme is 
   });
 
   const themeHtml =
-    '<link href="/themes/theme-sky-blog-2/assets/main.css?v=1.5.0&r=abc"><script src="/themes/theme-sky-blog-2/assets/main.iife.js?v=1.5.0&r=def"></script>';
+    '<link href="/themes/theme-sky-blog-2/assets/main.css?v=1.5.0&r=abc"><script type="module" src="/themes/theme-sky-blog-2/assets/main.js?v=1.5.0&r=def"></script>';
   const otherHtml =
-    '<link href="/themes/theme-sky-blog-1/assets/main.css?v=3.0.12"><script src="/themes/theme-sky-blog-1/assets/main.iife.js?v=3.0.12"></script>';
+    '<link href="/themes/theme-sky-blog-1/assets/main.css?v=3.0.12"><script src="/themes/theme-sky-blog-1/assets/main.js?v=3.0.12"></script>';
 
   const requestedUrls = [];
   globalThis.fetch = async (url) => {
