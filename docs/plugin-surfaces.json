@@ -88,10 +88,11 @@
       "surface": "shiki-minimum-halo-version",
       "interfaces": ["custom:minimum-halo"],
       "sources": {
-        "theme.yaml": "requires: \">=2.28.1\""
+        "theme.yaml": "requires: \">=2.28.1\"",
+        "src/common/head-contract.ts": "custom:minimum-halo"
       },
-      "checks": ["20261227-minimum"],
-      "checkedDigest": "6738ef9f567b0000a611853675ee31d54d1608ae925c525e0fc7229edb2ce544"
+      "checks": ["20270102-minimum"],
+      "checkedDigest": "ea6d313f9029647027c0175eaf14cd9b669b364c764219fd2415503e441f870c"
     },
     {
       "plugin": "editor-hyperlink-card",
@@ -112,8 +113,8 @@
         "src/styles/base.css": "--ncm-player-accent",
         "src/styles/content.css": "--ncm-card-accent"
       },
-      "checks": ["20261230-guards", "20261230-navigation", "20261230-ncm-static"],
-      "checkedDigest": "0924fa2f11f8f80e46410d49bd11aab422e2750fdd13035ef24a77319c407ecf"
+      "checks": ["20270102-guards", "20270102-navigation", "20270102-ncm-static"],
+      "checkedDigest": "014219cb1033740840b30486f2a5de53ed57f9023fa0849a55657743665dfb22"
     },
     {
       "plugin": "auth-passkey",
@@ -166,6 +167,17 @@
       },
       "checks": ["20261227-guards", "20261227-lightgallery-browser"],
       "checkedDigest": "7635c47321d14c67482745e4fd76133f79eb96dc8d9b09467ca7dbd7f2c3bde2"
+    },
+    {
+      "plugin": "seo-tools",
+      "surface": "seo-tools-mutual-exclusion",
+      "interfaces": ["availability-guard", "script-injection"],
+      "sources": {
+        "templates/modules/layout.html": "pluginFinder.available('seo-tools')",
+        "src/common/head-contract.ts": "profile:"
+      },
+      "checks": ["20270102-guards", "20270102-navigation", "20270102-seotools-static"],
+      "checkedDigest": "35676673a46b8e6339fe9c22a3d9663e32339206576748c5a1eee86f7393d947"
     }
   ],
   "checks": {
@@ -499,6 +511,46 @@
       "scope": "PluginContactForm 2.2.0 全部 10 个自定义元素宿主双代 CSS 变量（--halo-contact-form-* / --cf-*）、color-scheme、--halo-contact-form-stack-offset、错误提示高亮及加载器复用静态核对",
       "evidence": "已核对 2.1.3 与 2.2.0 发行说明及商店元数据（requires >=2.28.0）；src/styles/base.css 与 src/common/head-contract.ts 印章更新为 2.2.0，在根与全部 10 个 halo-contact-form* 宿主上同步覆写双代变量、color-scheme（兼容暗色与自定义亮色调色板并高于 :host/@layer 默认语义色）、--halo-contact-form-stack-offset: 5.5rem 及错误提示色（#ef4444/#dc2626）；本地 Halo Pro 2.28.1 只读探测已装 PluginContactForm 2.1.3（DISABLED）。",
       "exclusions": "闭源发行无公开源码 diff，且本地已装 2.1.3 处于禁用状态，未做运行态实测；2.1.3 单选校验与 2.2.0 前台语义主题色对比度待实站启用并升级后人工复核。"
+    },
+    "20270102-guards": {
+      "date": "2027-01-02",
+      "kind": "static",
+      "result": "passed",
+      "scope": "seo-tools 1.12.1 互斥守卫与 Swup 元数据白名单、plugin-ncm 1.0.13 印章及 shiki custom:minimum-halo 静态契约守卫校验",
+      "evidence": "pnpm build && pnpm exec tsc --noEmit && pnpm check（含 node scripts/plugin-contracts.mjs、verify:theme-updates、prettier:check、eslint .）通过。",
+      "exclusions": "仅当前仓库静态契约守卫，不替代实站 1.12.1 / 1.0.13 浏览器运行态复核。"
+    },
+    "20270102-navigation": {
+      "date": "2027-01-02",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "Swup 局部换页、seo-tools profile:*/itemprop/JSON-LD 元数据同步、越界重定向静默回退与 plugin-ncm 1.0.13 契约夹具校验",
+      "evidence": "pnpm test:coverage 56/56 全部通过。",
+      "exclusions": "模拟 DOM 夹具不替代实站浏览器渲染、微信/QQ 分享或音频播放。"
+    },
+    "20270102-minimum": {
+      "date": "2027-01-02",
+      "kind": "static",
+      "result": "passed",
+      "scope": "shiki 最低核心版本声明与 custom:minimum-halo 印章核对",
+      "evidence": "theme.yaml 声明 requires: >=2.28.1（高于 shiki 1.5.2 的 >=2.26.0），src/common/head-contract.ts 印章已补入 custom:minimum-halo。",
+      "exclusions": "仅静态声明与印章核对，未在最低版本环境运行。"
+    },
+    "20270102-ncm-static": {
+      "date": "2027-01-02",
+      "kind": "static",
+      "result": "passed",
+      "scope": "plugin-ncm 1.0.13 源码差异与三处印章对齐、小播放器/文章卡片水合前选择器及零限流端点轮询静态核对",
+      "evidence": "已核对上游 v1.0.12...v1.0.13（77131e2e4f0eb8a2b162accfda9a44c7ac0484f1）发行说明与源码差异，确认前台小播放器、card.css/card.js 与 Swup 协议零破坏；src/common/head-contract.ts、src/styles/base.css 与 src/styles/content.css 印章更新为 1.0.13。",
+      "exclusions": "未做 1.0.13 实站浏览器运行态实测（已实测版本仍为 1.0.10）；1.0.13 待实站升级后人工复核。"
+    },
+    "20270102-seotools-static": {
+      "date": "2027-01-02",
+      "kind": "static",
+      "result": "passed",
+      "scope": "seo-tools 1.12.1 双层 th:block 互斥守卫与 Swup profile:*/itemprop/JSON-LD 元数据同步静态核对",
+      "evidence": "已核对 seo-tools 1.12.1 官方发行说明与元数据（requires >=2.28.0）；templates/modules/layout.html 与 src/common/head-contract.ts 补写 1.12.1 印章，scripts/plugin-contracts.mjs 新增双层 th:block 互斥与 profile:/itemprop 静态守卫并通过。",
+      "exclusions": "闭源发行无公开源码 diff，未做 1.12.1 实站运行态复核；实际注入标签、微信/QQ 分享与跨站重定向待实站升级后人工复核。"
     }
   }
 }

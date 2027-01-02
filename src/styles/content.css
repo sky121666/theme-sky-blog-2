@@ -1115,7 +1115,7 @@ html.terminal-theme hyperlink-inline-card {
   --vote-shadow: none;
 }
 
-/* @halo-contract plugin=plugin-ncm surface=css-vars contract=1.0.12 */
+/* @halo-contract plugin=plugin-ncm surface=css-vars contract=1.0.13 */
 .terminal-theme
   .terminal-content
   :is(.ncm-card[data-music-card], .music-card[data-music-card], .ncm-card[data-ncm-card]) {

@@ -444,6 +444,27 @@ export function validatePluginContracts(files) {
   for (const marker of ["data-music-page-enabled", "data-music-card-api", "data-legacy-card-api"]) {
     expectIncludes(issues, "ncm-head", headContract, marker, `head-contract.ts 必须校验 ${marker}`);
   }
+
+  // seo-tools 1.12.1 mutual exclusion guard and Swup head metadata whitelist
+  expectIncludes(
+    issues,
+    "seo-tools-guard",
+    layout,
+    "pluginFinder.available('seo-tools')",
+    "布局模板必须检测 seo-tools 可用性以避免重复 SEO 标签",
+  );
+  expectPattern(
+    issues,
+    "seo-tools-guard",
+    layout,
+    /<th:block\s+th:if="\$\{!seoToolsEnabled\}">\s*<th:block\b[^>]*th:replace="~\{modules\/seo-meta\b/,
+    "seo-tools 互斥守卫必须将外层 th:if 与内层 th:replace 拆分在不同 <th:block> 上",
+  );
+  if (/<th:block\b[^>]*\bth:if="\$\{!seoToolsEnabled\}"[^>]*\bth:replace=/.test(layout)) {
+    addIssue(issues, "seo-tools-guard", '不得将 th:if="${!seoToolsEnabled}" 与 th:replace 写在同一 <th:block> 标签上');
+  }
+  expectIncludes(issues, "seo-tools-head", headContract, '"profile:"', "head-contract.ts 必须同步 profile:* 元数据");
+  expectIncludes(issues, "seo-tools-head", headContract, '"itemprop"', "head-contract.ts 必须同步 itemprop 元数据");
   const navigation = files["src/common/navigation.ts"];
   const postNavigation = files["src/common/post-navigation.ts"];
   const runtime = files["src/common/runtime.ts"];

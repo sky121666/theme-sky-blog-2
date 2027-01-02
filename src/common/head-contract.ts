@@ -68,7 +68,7 @@ export function findUnusedLightGalleryResources(nextDoc: Document, pageUrl: URL)
   return out;
 }
 
-/* @halo-contract plugin=plugin-ncm surface=script-injection,js-api,custom:music-card contract=1.0.12 */
+/* @halo-contract plugin=plugin-ncm surface=script-injection,js-api,custom:music-card contract=1.0.13 */
 const CARD_ROOT = "/plugins/plugin-ncm/assets/static/";
 function findMusicCardAssets(head: HTMLHeadElement, pageUrl: URL) {
   const styles = head.querySelectorAll<HTMLLinkElement>(
@@ -141,6 +141,7 @@ export function loadMusicCardAssets({
   document.head.append(link, script);
 }
 
+/* @halo-contract plugin=seo-tools surface=script-injection contract=1.12.1 */
 function isPageMetadataElement(el: Element) {
   const tag = el.tagName.toLowerCase();
   if (tag === "title") return true;
@@ -167,7 +168,7 @@ function isInertInlineStyleElement(el: Element) {
   return el.tagName.toLowerCase() === "style" && !el.hasAttribute(THEME_NAVIGATION_STYLE_ATTRIBUTE);
 }
 
-/* @halo-contract plugin=shiki surface=script-injection contract=1.5.2 */
+/* @halo-contract plugin=shiki surface=script-injection,custom:minimum-halo contract=1.5.2 */
 export function getHeadNavigationContractSignatures(root: Document, baseUrl: URL, ignored: readonly Element[] = []) {
   return Array.from(root.head?.children ?? [])
     .filter((el) => !ignored.includes(el) && !isPageMetadataElement(el) && !isInertInlineStyleElement(el))

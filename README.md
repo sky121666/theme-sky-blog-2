@@ -1,6 +1,6 @@
 # Sky Blog 2
 
-复古终端风格 Halo `2.28.1+` 博客主题。Swup 4 局部切页、全键盘指令导航、8 套内置终端配色与 10 项已集成插件适配。
+复古终端风格 Halo `2.28.1+` 博客主题。Swup 4 局部切页、全键盘指令导航、8 套内置终端配色与 11 项已集成插件适配。
 
 [![Halo](https://img.shields.io/badge/Halo-2.28.1%2B-00ff00)](https://halo.run)
 [![License](https://img.shields.io/badge/License-MIT-green)](https://github.com/sky121666/theme-sky-blog-2/blob/main/LICENSE)
@@ -45,7 +45,7 @@
 | 插件                    | 版本                                      | 适配内容                                                                                                                                |
 | ----------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `PluginCommentWidget`   | `3.6.0`                                   | 高亮/图片变量、`?comment-page=` 直达与分页回退兼容、离页清放大层                                                                        |
-| `plugin-ncm`            | `1.0.12`（静态契约核对；已实测 `1.0.10`） | 强校验 `data-music-page-enabled`、Swup 握手不断歌、补齐 `.music-card[data-music-card]` 水合前暗色变量消除 CLS（零公开配置端点轮询）     |
+| `plugin-ncm`            | `1.0.13`（静态契约核对；已实测 `1.0.10`） | 强校验 `data-music-page-enabled`、Swup 握手不断歌、补齐 `.music-card[data-music-card]` 水合前暗色变量消除 CLS（零公开配置端点轮询）     |
 | `auth-passkey`          | `3.0.0`（已实测只读渲染）                 | 双入口兼容（`>=3.0.0` 原生按钮 / `<3.0.0` 或直接 `/login` 委托回退）、四必保钩子、OIDC/`remember-me` 与不支持态禁用（须控制台独立启用） |
 | `PluginSearchWidget`    | `1.8.0`                                   | `[SEARCH]` / `search` 命令打开、`Esc` 焦点恢复、暗色变量                                                                                |
 | `shiki`                 | `1.5.2`                                   | 冷载与 Swup 自动升级高亮、横向滚动边界                                                                                                  |
@@ -54,6 +54,7 @@
 | `lottery`               | `1.1.1`（已实测空态）                     | 暗色变量（`--lottery-bg` / `--lottery-text`）与空态样式（零 `sourceToken`/`drawSource`/`/recover` 调用）                                |
 | `PluginContactForm`     | `2.2.0`（静态契约核对）                   | 覆盖 10 个自定义元素宿主双代变量（`--halo-contact-form-*` / `--cf-*`）、`color-scheme`、`--halo-contact-form-stack-offset` 与离页清弹窗 |
 | `PluginLightGallery`    | `1.2.1`                                   | 沿用现有正文与 Swup 兼容                                                                                                                |
+| `seo-tools`             | `1.12.1`（静态契约核对）                  | 双层 `th:block` 互斥守卫避免与内置 `seo-meta` 重复输出；Swup 同步 `profile:*`/`itemprop`/`JSON-LD`/`canonical` 与站外重定向静默回退     |
 
 未适配相册、商城、KaTeX、Mermaid、限制阅读与 AI 页面工坊等第三方插件。详情见 [插件适配说明](https://github.com/sky121666/theme-sky-blog-2/blob/v1.5.5/docs/plugins.md)。
 

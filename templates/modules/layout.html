@@ -33,6 +33,7 @@
         pageTitle=${(heading != null ? heading + ' - ' : '') + (pageNumber > 1 ? (isZh ? '第 ' + pageNumber + ' 页 - ' : 'Page ' + pageNumber + ' - ') : '') + site.title}"
     >
       <title th:text="${pageTitle}"></title>
+      <!--/* @halo-contract plugin=seo-tools surface=availability-guard contract=1.12.1 */-->
       <th:block th:if="${!seoToolsEnabled}">
         <th:block
           th:replace="~{modules/seo-meta :: head(pageTitle=${pageTitle}, pageNumber=${pageNumber}, validPage=${validPage})}"
